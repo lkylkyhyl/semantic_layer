@@ -1,0 +1,16 @@
+sid,qualified,valid,error,cls_precision,cls_recall,cls_f1,rel_precision,rel_recall,rel_f1,attr_precision,attr_recall,attr_f1,macro_f1
+micro__attributes__boolean_relation__process,9,True,,1.0,0.1,0.1818,0.0,0.0,0.0,0.0,0.0,0.0,0.0606
+micro__attributes__boolean_relation__software,0,False,"AssertionError: Could not parse condition: trailing token(s) of name in {Desktop,Studio,Pro,Beta,Enterprise,Lite,Cloud,Mobile,Viewer,Insiders,CLI}. Make sure to wrap the condition in single quotes.",0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0
+micro__basic__no_fk_available__movie_director_with_attributes,2,False,AssertionError: Could not parse condition: director.name IN ['SELECT DISTINCT director FROM movie']. Make sure to wrap the condition in single quotes.,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0
+micro__basic__no_pk_available__person_attributes,0,False,AssertionError: Could not parse condition: parsed via regex between street number and suffix. Make sure to wrap the condition in single quotes.,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0
+micro__complex__scenario_c__beverage_supplier,0,False,TypeError: SQLAttribute.__init__() missing 1 required positional argument: 'table',0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0
+micro__complex__scenario_e__paper,2,True,,1.0,1.0,1.0,1.0,1.0,1.0,0.5455,1.0,0.7059,0.902
+micro__complex__scenario_f__reviewer,2,True,,1.0,0.5,0.6667,0.0,0.0,0.0,0.3333,0.375,0.3529,0.3399
+micro__hierarchy__denormalized__reviewer_1,4,True,,0.6667,0.6667,0.6667,1.0,1.0,1.0,0.1429,0.3333,0.2,0.6222
+micro__nm_tables__no_constraints__course_requirement,0,False,TypeError: SQLAttribute.__init__() missing 1 required positional argument: 'table',0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0
+micro__normalized__multiple_concepts_same_table__person_organization,1,False,"BadSyntax: at line 105 of <>:
+Bad syntax (expected '.' or '}' or ']' at end of statement) at ^ in:
+""...b'  \n    d2rq:condition ""person_organization.person_role IN [""'^b'\'CEO\'"", ""\'Director\'"", ""\'Manager\'""]"";\n    d2rq:column ""person'...""",0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0
+micro__normalized__same_concept_in_same_table__friendship,0,False,"AssertionError: Could not parse condition: city = SPLIT_PART(address, ',', 2) trimmed. Make sure to wrap the condition in single quotes.",0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0
+micro__one_to_n__binary_n1__product_order,0,False,"AssertionError: Could not parse condition: split_part(name,' ',1) IN ('Tool','Device','Thingamajig','Widget','Instrument','Gadget','Contraption','Doohickey'). Make sure to wrap the condition in single quotes.",0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0
+micro__one_to_n__binary_reflexive_n1__boss_employee,2,False,TypeError: SQLAttribute.__init__() missing 1 required positional argument: 'table',0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0

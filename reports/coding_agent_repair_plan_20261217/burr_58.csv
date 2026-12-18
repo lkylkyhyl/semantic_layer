@@ -1,0 +1,59 @@
+﻿scenario_id,status,cause,sec,syntax_passes,input_peak,retries,retry_delay_s,denied,tool_errors,main,normalized,split,overflow_input_lower_bound,repair_focus
+micro__attributes__boolean_relation__beverages,invalid_prediction,IndexError,34.36,1,27735,0,0,0,0,0.0,0.0,micro,0,join vs condition
+micro__attributes__boolean_relation__process,invalid_prediction,IndexError,104.32,1,33107,0,0,1,2,0.0,0.0,micro,0,join vs condition
+micro__attributes__boolean_relation__software,ok,-,32.46,1,25965,0,0,0,0,0.1333,0.1333,micro,0,control
+micro__attributes__composite_attributes__person,ok,-,35.02,1,34409,0,0,1,1,0.7619,0.7619,micro,0,control
+micro__attributes__cryptic_attribute_names__person,ok,-,73.12,1,46175,0,0,2,2,0.8444,0.8444,micro,0,control
+micro__attributes__multi_value_attributes__hobbies,invalid_prediction,BadSyntax,100.91,1,23443,0,0,6,6,0.0,0.8333,micro,0,XSD datatype
+micro__attributes__weak_entity__hotel,ok,-,29.21,1,25257,0,0,0,0,1.0,1.0,micro,0,control
+micro__basic__attributes__person,ok,-,35.82,1,20785,0,0,0,0,1.0,1.0,micro,0,control
+micro__basic__no_fk_available__movie_director_simple,ok,-,32.96,1,27738,0,0,0,0,1.0,1.0,micro,0,control
+micro__basic__no_fk_available__movie_director_with_attributes,ok,-,43.33,1,19322,0,0,0,0,0.9524,0.9524,micro,0,control
+micro__basic__no_pk_available__company,ok,-,37.87,1,22087,0,0,0,0,1.0,1.0,micro,0,control
+micro__basic__no_pk_available__person,ok,-,27.15,1,21698,0,0,0,0,0.6667,0.6667,micro,0,control
+micro__basic__no_pk_available__person_attributes,ok,-,61.71,1,37831,0,0,1,1,1.0,1.0,micro,0,control
+micro__basic__relationship__movie_director_simple,ok,-,27.31,1,18351,0,0,1,1,1.0,1.0,micro,0,control
+micro__basic__relationship__movie_director_with_attributes,invalid_prediction,BadSyntax,73.43,1,20285,0,0,1,1,0.0,0.9524,micro,0,XSD datatype
+micro__basic__table__company,ok,-,31.91,1,21834,0,0,0,0,1.0,1.0,micro,0,control
+micro__basic__table__person,ok,-,32.16,1,22167,0,0,0,0,0.6667,0.6667,micro,0,control
+micro__basic__table__shop,ok,-,35.27,1,22335,0,0,0,0,0.6667,0.6667,micro,0,control
+micro__basic__table__stadium,no_output,no_output,57.35,0,23787,0,0,4,5,0.0,0.0,micro,0,work/out target
+micro__complex__scenario_a__friendship,ok,-,52.64,1,22992,0,0,0,0,0.4306,0.4306,micro,0,control
+micro__complex__scenario_b__university,ok,-,91.25,1,23156,0,0,2,2,0.8042,0.8042,micro,0,control
+micro__complex__scenario_c__beverage_supplier,ok,-,36.62,1,23924,0,0,0,0,0.3056,0.3056,micro,0,control
+micro__complex__scenario_c__component_supplier,invalid_prediction,BadSyntax,106.52,1,26044,0,0,3,3,0.0,0.3056,micro,0,XSD datatype
+micro__complex__scenario_d__hotel,ok,-,37.47,1,19450,0,0,0,0,0.7556,0.7556,micro,0,control
+micro__complex__scenario_e__paper,ok,-,50.09,1,21058,0,0,1,1,1.0,1.0,micro,0,control
+micro__complex__scenario_f__reviewer,ok,-,91.25,1,23573,0,0,1,1,0.5804,0.5804,micro,0,control
+micro__hierarchy__complete_redundancy__reviewer_1,ok,-,137.57,1,44529,0,0,3,3,0.4444,0.4444,micro,0,control
+micro__hierarchy__denormalized__reviewer_1,ok,-,32.96,1,27010,0,0,1,1,1.0,1.0,micro,0,control
+micro__hierarchy__each_combination__reviewer_1,invalid_prediction,BadSyntax,117.29,1,36155,0,0,0,0,0.0,0.3122,micro,0,XSD datatype
+micro__hierarchy__normalized__reviewer_1,invalid_prediction,BadSyntax,73.67,1,33261,0,0,3,4,0.0,0.4444,micro,0,XSD datatype
+micro__hierarchy__two_tables__reviewer_1,ok,-,43.88,1,22057,0,0,1,1,0.8889,0.8889,micro,0,control
+micro__nm_tables__additional_attributes__group_1,ok,-,49.39,1,20491,0,0,1,1,0.8889,0.8889,micro,0,control
+micro__nm_tables__composite_keys__university_1,ok,-,111.28,1,23918,0,0,6,7,1.0,1.0,micro,0,control
+micro__nm_tables__general__course_requirement,ok,-,28.11,1,23336,0,0,0,0,1.0,1.0,micro,0,control
+micro__nm_tables__general__customer_preference,ok,-,42.13,1,20295,0,0,1,2,1.0,1.0,micro,0,control
+micro__nm_tables__general__employee_skill,ok,-,34.62,1,24777,0,0,0,0,1.0,1.0,micro,0,control
+micro__nm_tables__general__person_conference,ok,-,31.82,1,23434,0,0,1,1,0.6667,0.6667,micro,0,control
+micro__nm_tables__general__product_feature,ok,-,28.31,1,18927,0,0,0,0,1.0,1.0,micro,0,control
+micro__nm_tables__no_constraints__course_requirement,ok,-,50.34,1,23169,0,0,1,1,1.0,1.0,micro,0,control
+micro__nm_tables__ternary_relation__textbook_course_instructor,invalid_prediction,BadSyntax,47.89,1,20800,0,0,1,1,0.0,0.8571,micro,0,XSD datatype
+micro__normalized__first_normal_form__person_address,ok,-,72.22,1,43296,0,0,1,1,0.5222,0.5222,micro,0,control
+micro__normalized__multiple_concepts_same_table__library,ok,-,87.15,1,23707,0,0,2,2,0.619,0.619,micro,0,control
+micro__normalized__multiple_concepts_same_table__person_organization,ok,-,72.92,1,30906,0,0,1,1,0.6111,0.6111,micro,0,control
+micro__normalized__redundancy__person_address,ok,-,90.15,1,55583,0,0,0,0,0.4267,0.4267,micro,0,control
+micro__normalized__same_concept_in_same_table__friendship,ok,-,53.7,1,20698,0,0,0,0,0.6667,0.6667,micro,0,control
+micro__normalized__same_concept_multiple_tables__library,invalid_prediction,BadSyntax,87.65,1,45402,0,0,1,1,0.0,0.9524,micro,0,XSD datatype
+micro__normalized__second_normal_form__person_address,ok,-,74.63,1,32012,0,0,2,2,0.8148,0.8148,micro,0,control
+micro__normalized__third_normal_form__person_address,invalid_prediction,BadSyntax,64.21,1,20832,0,0,2,2,0.0,0.6413,micro,0,XSD datatype
+micro__one_to_n__binary_n1__product_order,invalid_prediction,BadSyntax,44.84,1,20686,0,0,1,1,0.0,1.0,micro,0,XSD datatype
+micro__one_to_n__binary_n1_with_extra_table__extra_attribute,ok,-,47.99,1,20732,0,0,1,1,0.6667,0.6667,micro,0,control
+micro__one_to_n__binary_n1_with_extra_table__product_order,ok,-,242.44,1,51504,0,0,10,11,1.0,1.0,micro,0,control
+micro__one_to_n__binary_reflexive_n1__boss_employee,ok,-,28.41,1,25561,0,0,1,1,0.6667,0.6667,micro,0,control
+micro__one_to_one__binary_one_to_one_single_relation__marriage,ok,-,134.01,1,23631,0,0,6,6,0.5556,0.5556,micro,0,control
+micro__one_to_one__binary_one_to_one_two_relations__marriage,ok,-,63.16,1,27455,0,0,0,0,0.4667,0.4667,micro,0,control
+real_world__iswc,ok,-,162.91,1,27402,0,0,0,1,0.5486,0.5486,real_world,0,control
+real_world__mondial,invalid_prediction,BadSyntax,380.87,1,45623,0,0,3,4,0.0,0.5018,real_world,0,XSD datatype
+real_world__npd,parse_error:Malformed mapping,parse_error,1442.11,0,90119,10,185.4,3,3,0.0,0.0,real_world,99073,context overflow
+real_world__rba,invalid_prediction,BadSyntax,115.29,1,26847,0,0,0,0,0.0,0.1479,real_world,0,XSD datatype

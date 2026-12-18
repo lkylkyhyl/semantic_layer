@@ -1,0 +1,36 @@
+{
+  "stage": "stage1",
+  "lang": "zh",
+  "primary_language": "zh-CN",
+  "template_options": {
+    "schema_version": 1,
+    "phase": "template",
+    "lang": "zh",
+    "default_mode": "free_design",
+    "explicit_workspace_roots": []
+  },
+  "recommend": {
+    "canvas": "ppt169"
+  },
+  "audience": {
+    "value": "课题组导师、师兄及研究团队成员，熟悉语义层与 DABstep/KramaBench 基准背景，当前需要快速对齐最新实验原始数据与实测口径"
+  },
+  "communication_intent": {
+    "value": "以纯客观数据汇报为主（先不做归因分析或方法论推导）：核心完整呈现 DABstep 200 题全量实测结果（Batch 1 r3、无锁 Batch 2 r4、Pooled 200、外部 adc 参照、9 大任务族明细、配对显著性检验与工程遥测），末尾附 KramaBench 10 题 T1 黄金子集数据仅作跨领域参考"
+  },
+  "audience_outcome": {
+    "value": "听众能在一轮汇报内清晰掌握当前 DABstep 200 题各评测臂的真实得分分布、任务族差异、统计检验结果与运行成本，并明确 KramaBench 10 题金标的参考位置，为后续独立讨论分析建立统一的数据事实底座"
+  },
+  "core_message": {
+    "value": "基于统一 qwen3.8-27b-fp8 实测，完整对齐 DABstep 200 题（本地 6 臂 + 外部 adc 5 臂）阶段性基准数据，KramaBench 10 题 T1 金标附作跨领域参考"
+  },
+  "delivery_context": {
+    "value": "主要为组会现场有主讲的 10–15 分钟阶段性数据汇报；次要为会后团队成员独立翻查数据的留档材料"
+  },
+  "artifact_afterlife": {
+    "value": "作为当前阶段实验数据的内部对齐记录与后续分析/论文写表的事实留档"
+  },
+  "content_divergence": {
+    "value": "严格忠实于当前一手实测数据，纯呈现事实、表格与图表，不添加未验证的归因分析、方法推导或主观结论"
+  }
+}

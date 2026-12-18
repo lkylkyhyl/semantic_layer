@@ -1,0 +1,36 @@
+{
+  "stage": "stage1",
+  "lang": "zh",
+  "primary_language": "zh-CN",
+  "template_options": {
+    "schema_version": 1,
+    "phase": "template",
+    "lang": "zh",
+    "default_mode": "free_design",
+    "explicit_workspace_roots": []
+  },
+  "recommend": {
+    "canvas": "ppt169"
+  },
+  "audience": {
+    "value": "导师及数据库/语义层研究课题组成员，熟悉本体构建、数据湖与大模型评测，关注实验公平性与方法真实优势边界"
+  },
+  "communication_intent": {
+    "value": "按既定汇报结构依次介绍三大正交评测基准（组成、评测方式、评测内容，各一页）、三种同模型对比基线方法（一页）、基线全量实测数据（C 采用工程修复版），最后完整呈现 WitnessGraph v1.1 的质量、速度与成本实测对比，支撑课题组客观评估当前进展与下一步方向"
+  },
+  "audience_outcome": {
+    "value": "听众清晰理解三大基准的组成与评分机制、认可工程修复版基线的严格公平性，并准确把握 WitnessGraph v1.1 的核心竞争优势（100% 确定性交付、3–30× 速度与 10–50× Token 成本优势）及下一步清晰提升空间"
+  },
+  "core_message": {
+    "value": "在统一 Qwen3.8-27B 与工程修复强基线的公平配对评测下，WitnessGraph v1.1 实现 357/357（100%）零失败交付与数量级速度/成本优势并在三基准均居第一，同时精准暴露出 OB 属性语义/层次与 Burr 真实大库的明确升级靶点"
+  },
+  "delivery_context": {
+    "value": "主要为有主讲的 10–15 分钟组会阶段汇报；次要为会后课题组查阅的实验对照存档"
+  },
+  "artifact_afterlife": {
+    "value": "作为阶段进展汇报存档、组会讨论依据及论文实验设计与 v1.2 迭代的数据参照"
+  },
+  "content_divergence": {
+    "value": ""
+  }
+}

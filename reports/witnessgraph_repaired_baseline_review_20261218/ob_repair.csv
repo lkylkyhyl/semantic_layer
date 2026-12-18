@@ -1,0 +1,5 @@
+﻿group,n,Cplus,C,full_gain
+both_success,38,0.5259294,0.5247113,-0.0004661
+newly_success,34,0.4201449,0.0,0.1140346
+lost_success,8,0,0.5883208,-0.0419843
+both_failed,19,0,0.0,0.0

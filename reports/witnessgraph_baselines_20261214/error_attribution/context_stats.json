@@ -1,0 +1,164 @@
+{
+ "card_scheme": {
+  "amount_pct": {
+   "GlobalCard": 8.835118392880723,
+   "NexPay": 8.93423361705542,
+   "SwiftCharge": 9.607886286472347,
+   "TransactPlus": 9.676953948785123
+  },
+  "count_pct": {
+   "GlobalCard": 7.698857736240914,
+   "NexPay": 7.879267736749922,
+   "SwiftCharge": 8.024466613267313,
+   "TransactPlus": 7.70606217915441
+  }
+ },
+ "merchant": {
+  "amount_pct": {
+   "Belles_cookbook_store": 9.295703489994374,
+   "Crossfit_Hanna": 8.907926426646743,
+   "Golfclub_Baron_Friso": 9.348991220901489,
+   "Martinis_Fine_Steakhouse": 9.133950753228477,
+   "Rafa_AI": 9.390414371244233
+  },
+  "count_pct": {
+   "Belles_cookbook_store": 7.733968804159446,
+   "Crossfit_Hanna": 7.8456265075536376,
+   "Golfclub_Baron_Friso": 7.683436644082456,
+   "Martinis_Fine_Steakhouse": 8.004346251358204,
+   "Rafa_AI": 7.69425187752744
+  }
+ },
+ "col": {
+  "ID": {
+   "null": 0,
+   "empty": 0,
+   "counts": {}
+  },
+  "card_scheme": {
+   "null": 0,
+   "empty": 0,
+   "counts": {}
+  },
+  "account_type": {
+   "null": 0,
+   "empty": 720,
+   "counts": {}
+  },
+  "capture_delay": {
+   "null": 500,
+   "empty": 0,
+   "counts": {
+    "None": 500,
+    ">5": 92,
+    "<3": 103,
+    "manual": 91,
+    "immediate": 110,
+    "3-5": 104
+   }
+  },
+  "monthly_fraud_level": {
+   "null": 900,
+   "empty": 0,
+   "counts": {
+    "None": 900,
+    ">8.3%": 21,
+    "<7.2%": 26,
+    "7.2%-7.7%": 24,
+    "7.7%-8.3%": 29
+   }
+  },
+  "monthly_volume": {
+   "null": 800,
+   "empty": 0,
+   "counts": {
+    "None": 800,
+    ">5m": 55,
+    "<100k": 47,
+    "100k-1m": 46,
+    "1m-5m": 52
+   }
+  },
+  "merchant_category_code": {
+   "null": 0,
+   "empty": 127,
+   "counts": {}
+  },
+  "is_credit": {
+   "null": 100,
+   "empty": 0,
+   "counts": {
+    "False": 441,
+    "None": 100,
+    "True": 459
+   }
+  },
+  "aci": {
+   "null": 0,
+   "empty": 112,
+   "counts": {}
+  },
+  "fixed_amount": {
+   "null": 0,
+   "empty": 0,
+   "counts": {}
+  },
+  "rate": {
+   "null": 0,
+   "empty": 0,
+   "counts": {}
+  },
+  "intracountry": {
+   "null": 561,
+   "empty": 0,
+   "counts": {
+    "None": 561,
+    "0.0": 214,
+    "1.0": 225
+   }
+  }
+ },
+ "mcc_missing": [
+  3003,
+  5412,
+  5736,
+  5911,
+  7231,
+  8000,
+  8742
+ ],
+ "mcc_unique": 49,
+ "null_any": 998,
+ "empty_any": 792,
+ "outside": [
+  "GB",
+  "US"
+ ],
+ "acquirer_count": {
+  "GB": 1,
+  "US": 3,
+  "NL": 2,
+  "IT": 1,
+  "FR": 1
+ },
+ "cards": [
+  "GlobalCard",
+  "NexPay",
+  "SwiftCharge",
+  "TransactPlus"
+ ],
+ "acquirers_per_merchant": {
+  "4": 1,
+  "2": 16,
+  "1": 13
+ },
+ "nrows": [
+  138236,
+  138236,
+  30,
+  1000,
+  8,
+  769
+ ],
+ "mcc_merchants": 7
+}

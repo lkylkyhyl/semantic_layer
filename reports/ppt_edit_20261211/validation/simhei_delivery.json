@@ -1,0 +1,157 @@
+﻿{
+  "schema": "ppt-master.pptx-delivery-check.v1",
+  "status": "passed-with-advisories",
+  "file": {
+    "path": "D:\\semantic_layer\\reports\\ppt_edit_20261211\\exports\\weekly_report_factocontract_20261211_simhei.pptx",
+    "bytes": 77279
+  },
+  "package": {
+    "zip_integrity": "passed",
+    "corrupt_member": null,
+    "duplicate_parts": [],
+    "canonical_part_collisions": [],
+    "parts": {
+      "entries": 59,
+      "unique": 59,
+      "slides": 10,
+      "notes": 10,
+      "masters": 1,
+      "layouts": 1,
+      "media": 0
+    },
+    "relationships": {
+      "problems": []
+    }
+  },
+  "slides": {
+    "count": 10,
+    "hidden_count": 0,
+    "hidden": []
+  },
+  "fonts": {
+    "theme": {
+      "title": {
+        "latin": "SimHei",
+        "ea": "SimHei",
+        "cs": "SimHei",
+        "scripts": {
+          "Jpan": "SimHei",
+          "Hang": "SimHei",
+          "Hans": "SimHei",
+          "Hant": "SimHei"
+        }
+      },
+      "body": {
+        "latin": "SimHei",
+        "ea": "SimHei",
+        "cs": "SimHei",
+        "scripts": {
+          "Jpan": "SimHei",
+          "Hang": "SimHei",
+          "Hans": "SimHei",
+          "Hant": "SimHei"
+        }
+      }
+    },
+    "declared": {
+      "latin": [
+        {
+          "value": "黑体",
+          "count": 520
+        },
+        {
+          "value": "+mn-lt",
+          "count": 27
+        },
+        {
+          "value": "SimHei",
+          "count": 4
+        },
+        {
+          "value": "+mj-lt",
+          "count": 1
+        }
+      ],
+      "ea": [
+        {
+          "value": "黑体",
+          "count": 520
+        },
+        {
+          "value": "+mn-ea",
+          "count": 27
+        },
+        {
+          "value": "SimHei",
+          "count": 4
+        },
+        {
+          "value": "+mj-ea",
+          "count": 1
+        }
+      ],
+      "cs": [
+        {
+          "value": "黑体",
+          "count": 520
+        },
+        {
+          "value": "+mn-cs",
+          "count": 27
+        },
+        {
+          "value": "SimHei",
+          "count": 4
+        },
+        {
+          "value": "+mj-cs",
+          "count": 1
+        }
+      ]
+    },
+    "embedded_parts": [],
+    "portability_advisory_faces": [
+      "黑体"
+    ]
+  },
+  "media": {
+    "embedded_count": 0,
+    "external_count": 0,
+    "embedded": [],
+    "external": [],
+    "uncompressed_bytes": 0,
+    "archive_compressed_bytes": 0,
+    "share_of_archive": 0.0,
+    "share_of_uncompressed_parts": 0.0,
+    "top_contributors": []
+  },
+  "motion": {
+    "transitions": {
+      "carrier_slide_count": 0,
+      "visual_effect_slide_count": 0,
+      "timed_advance_slide_count": 0,
+      "carrier_slides": [],
+      "visual_effect_slides": [],
+      "timed_advance_slides": [],
+      "effects": {}
+    },
+    "object_animations": {
+      "timing_slide_count": 0,
+      "object_animation_slide_count": 0,
+      "audio_timing_slide_count": 0,
+      "timing_slides": [],
+      "object_animation_slides": [],
+      "audio_timing_slides": []
+    }
+  },
+  "errors": [],
+  "advisories": [
+    {
+      "code": "font_portability",
+      "message": "Some fonts declared or referenced by the presentation are outside the common Office/OS portability set; target-system availability was not verified.",
+      "faces": [
+        "黑体"
+      ]
+    }
+  ]
+}

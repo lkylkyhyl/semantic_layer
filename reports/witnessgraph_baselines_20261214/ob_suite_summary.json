@@ -1,0 +1,310 @@
+{
+  "coding_agent_27b": {
+    "total": 99,
+    "ok": 46,
+    "errors": 0,
+    "statuses": {
+      "audit_failed": 26,
+      "format_error": 4,
+      "no_output": 5,
+      "ok": 46,
+      "timeout": 18
+    },
+    "score": {
+      "score_t1_rc": 0,
+      "report_rc": 0,
+      "score_dir": "/data/workspace/yanmy/witnessgraph_baselines_20261213/full_runs/ob_t1_full/coding_agent_27b/scores-11metrics",
+      "records": 99,
+      "missing": [],
+      "parse_errors": {},
+      "prediction_parse_errors": {
+        "bi-bench/111676720": "ScannerError: mapping values are not allowed here\n  in \"<unicode string>\", line 208, column 122:\n     ... a concatenated treatment profile: the sequence of distinct drug- ... \n                                         ^",
+        "bi-bench/113826403": "ParserError: while parsing a block mapping\n  in \"<unicode string>\", line 425, column 9:\n          - vendor_name: EOB\n            ^\nexpected <block end>, but found ','\n  in \"<unicode string>\", line 427, column 83:\n     ... : \"file ends with 5 empty rows ',,\\\"\\\",,'; they parse as all-NUL ... \n        ",
+        "bi-bench/120119190": "ParserError: while parsing a flow mapping\n  in \"<unicode string>\", line 32, column 215:\n     ...  extract.\", custom_extensions: [{vendor_name: EOB, data: '{\"valu ... \n                                         ^\nexpected ',' or '}', but got '{'\n  in \"<unicode string>\", line 34, column 203:\n     ... on",
+        "bi-bench/121745354": "ScannerError: mapping values are not allowed here\n  in \"<unicode string>\", line 7, column 24:\n    description: Mixed lake: (a) women's health survey samp ... \n                           ^",
+        "bi-bench/121745354-1": "ParserError: while parsing a block mapping\n  in \"<unicode string>\", line 893, column 9:\n          - vendor_name: EOB\n            ^\nexpected <block end>, but found '<scalar>'\n  in \"<unicode string>\", line 894, column 451:\n     ... ay name (name variants such as 'Rodrigo Santos' vs 'RODRIGO DOMI ... \n",
+        "bi-bench/147354242": "ParserError: while parsing a block mapping\n  in \"<unicode string>\", line 439, column 9:\n          - vendor_name: EOB\n            ^\nexpected <block end>, but found '}'\n  in \"<unicode string>\", line 440, column 252:\n     ... le continues to 2022-07-14).\"'  }\n                                         ^",
+        "bi-bench/162319649": "ScannerError: mapping values are not allowed here\n  in \"<unicode string>\", line 67, column 35:\n            description: Discount flag: 0 = no discount (6025 rows), 1 ... \n                                      ^",
+        "bi-bench/296511271": "ScannerError: mapping values are not allowed here\n  in \"<unicode string>\", line 256, column 44:\n     ... tion: Item-level measure records: an import value and a quantity ... \n                                         ^",
+        "bi-bench/481604864": "ParserError: while parsing a block mapping\n  in \"<unicode string>\", line 152, column 13:\n              - vendor_name: EOB\n                ^\nexpected <block end>, but found '<scalar>'\n  in \"<unicode string>\", line 153, column 45:\n     ... data: '{\"note\": \"raw header is '7 Day Rolling Average deaths' ",
+        "bi-bench/543577582": "ScannerError: mapping values are not allowed here\n  in \"<unicode string>\", line 410, column 38:\n     ... escription: Empty leftover table: a single header column named ' ... \n                                         ^",
+        "kramabench/archeology": "ScannerError: mapping values are not allowed here\n  in \"<unicode string>\", line 173, column 36:\n            description: Capital status: 'primary' (250), 'admin' (3625 ... \n                                       ^"
+      }
+    },
+    "nonzero_agent_exits": [
+      {
+        "dataset": "bi-bench",
+        "unit": "103904845",
+        "status": "audit_failed",
+        "agent_exit": 1,
+        "context_limit_exceeded": true
+      },
+      {
+        "dataset": "bi-bench",
+        "unit": "111676720",
+        "status": "format_error",
+        "agent_exit": 1,
+        "context_limit_exceeded": true
+      },
+      {
+        "dataset": "bi-bench",
+        "unit": "113826403",
+        "status": "timeout",
+        "agent_exit": -9,
+        "context_limit_exceeded": false
+      },
+      {
+        "dataset": "bi-bench",
+        "unit": "120119190",
+        "status": "timeout",
+        "agent_exit": -9,
+        "context_limit_exceeded": false
+      },
+      {
+        "dataset": "bi-bench",
+        "unit": "120507295",
+        "status": "timeout",
+        "agent_exit": -9,
+        "context_limit_exceeded": false
+      },
+      {
+        "dataset": "bi-bench",
+        "unit": "121745354",
+        "status": "format_error",
+        "agent_exit": 1,
+        "context_limit_exceeded": true
+      },
+      {
+        "dataset": "bi-bench",
+        "unit": "121745354-1",
+        "status": "timeout",
+        "agent_exit": -9,
+        "context_limit_exceeded": false
+      },
+      {
+        "dataset": "bi-bench",
+        "unit": "131131207",
+        "status": "audit_failed",
+        "agent_exit": 1,
+        "context_limit_exceeded": true
+      },
+      {
+        "dataset": "bi-bench",
+        "unit": "138548946",
+        "status": "audit_failed",
+        "agent_exit": 1,
+        "context_limit_exceeded": true
+      },
+      {
+        "dataset": "bi-bench",
+        "unit": "138743598",
+        "status": "timeout",
+        "agent_exit": -9,
+        "context_limit_exceeded": false
+      },
+      {
+        "dataset": "bi-bench",
+        "unit": "147354242",
+        "status": "audit_failed",
+        "agent_exit": 1,
+        "context_limit_exceeded": true
+      },
+      {
+        "dataset": "bi-bench",
+        "unit": "151159190",
+        "status": "timeout",
+        "agent_exit": -9,
+        "context_limit_exceeded": false
+      },
+      {
+        "dataset": "bi-bench",
+        "unit": "159612708",
+        "status": "audit_failed",
+        "agent_exit": -9,
+        "context_limit_exceeded": false
+      },
+      {
+        "dataset": "bi-bench",
+        "unit": "162319649",
+        "status": "timeout",
+        "agent_exit": -9,
+        "context_limit_exceeded": false
+      },
+      {
+        "dataset": "bi-bench",
+        "unit": "168584084",
+        "status": "timeout",
+        "agent_exit": -9,
+        "context_limit_exceeded": false
+      },
+      {
+        "dataset": "bi-bench",
+        "unit": "181749291-1",
+        "status": "format_error",
+        "agent_exit": 1,
+        "context_limit_exceeded": true
+      },
+      {
+        "dataset": "bi-bench",
+        "unit": "194321012",
+        "status": "ok",
+        "agent_exit": 1,
+        "context_limit_exceeded": true
+      },
+      {
+        "dataset": "bi-bench",
+        "unit": "195439535-1",
+        "status": "timeout",
+        "agent_exit": -9,
+        "context_limit_exceeded": false
+      },
+      {
+        "dataset": "bi-bench",
+        "unit": "226605615",
+        "status": "timeout",
+        "agent_exit": -9,
+        "context_limit_exceeded": false
+      },
+      {
+        "dataset": "bi-bench",
+        "unit": "229334275",
+        "status": "no_output",
+        "agent_exit": 1,
+        "context_limit_exceeded": true
+      },
+      {
+        "dataset": "bi-bench",
+        "unit": "244046227",
+        "status": "timeout",
+        "agent_exit": -9,
+        "context_limit_exceeded": false
+      },
+      {
+        "dataset": "bi-bench",
+        "unit": "253297541",
+        "status": "audit_failed",
+        "agent_exit": 1,
+        "context_limit_exceeded": true
+      },
+      {
+        "dataset": "bi-bench",
+        "unit": "254342705",
+        "status": "no_output",
+        "agent_exit": 1,
+        "context_limit_exceeded": true
+      },
+      {
+        "dataset": "bi-bench",
+        "unit": "254957695",
+        "status": "audit_failed",
+        "agent_exit": -9,
+        "context_limit_exceeded": false
+      },
+      {
+        "dataset": "bi-bench",
+        "unit": "255513606",
+        "status": "audit_failed",
+        "agent_exit": -9,
+        "context_limit_exceeded": false
+      },
+      {
+        "dataset": "bi-bench",
+        "unit": "280113507",
+        "status": "audit_failed",
+        "agent_exit": -9,
+        "context_limit_exceeded": false
+      },
+      {
+        "dataset": "bi-bench",
+        "unit": "296511271",
+        "status": "no_output",
+        "agent_exit": 1,
+        "context_limit_exceeded": true
+      },
+      {
+        "dataset": "bi-bench",
+        "unit": "302735597",
+        "status": "timeout",
+        "agent_exit": -9,
+        "context_limit_exceeded": false
+      },
+      {
+        "dataset": "bi-bench",
+        "unit": "329063214",
+        "status": "timeout",
+        "agent_exit": -9,
+        "context_limit_exceeded": false
+      },
+      {
+        "dataset": "bi-bench",
+        "unit": "365351831",
+        "status": "audit_failed",
+        "agent_exit": 1,
+        "context_limit_exceeded": true
+      },
+      {
+        "dataset": "bi-bench",
+        "unit": "481604864",
+        "status": "format_error",
+        "agent_exit": 1,
+        "context_limit_exceeded": true
+      },
+      {
+        "dataset": "bi-bench",
+        "unit": "514950901",
+        "status": "timeout",
+        "agent_exit": -9,
+        "context_limit_exceeded": false
+      },
+      {
+        "dataset": "bi-bench",
+        "unit": "543577582",
+        "status": "timeout",
+        "agent_exit": -9,
+        "context_limit_exceeded": false
+      },
+      {
+        "dataset": "fdabench",
+        "unit": "professional_basketball",
+        "status": "timeout",
+        "agent_exit": -9,
+        "context_limit_exceeded": false
+      },
+      {
+        "dataset": "kramabench",
+        "unit": "archeology",
+        "status": "timeout",
+        "agent_exit": -9,
+        "context_limit_exceeded": false
+      },
+      {
+        "dataset": "kramabench",
+        "unit": "astronomy",
+        "status": "no_output",
+        "agent_exit": 1,
+        "context_limit_exceeded": true
+      },
+      {
+        "dataset": "kramabench",
+        "unit": "biomedical",
+        "status": "audit_failed",
+        "agent_exit": -9,
+        "context_limit_exceeded": false
+      },
+      {
+        "dataset": "kramabench",
+        "unit": "legal",
+        "status": "no_output",
+        "agent_exit": 1,
+        "context_limit_exceeded": true
+      },
+      {
+        "dataset": "kramabench",
+        "unit": "wildfire",
+        "status": "timeout",
+        "agent_exit": -9,
+        "context_limit_exceeded": false
+      }
+    ]
+  }
+}

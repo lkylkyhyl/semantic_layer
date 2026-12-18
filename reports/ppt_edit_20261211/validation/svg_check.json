@@ -1,0 +1,264 @@
+﻿
+[SCAN] Checking 10 round-trip output SVG page(s) for edited-text horizontal capacity (single-line width per positioned line; vertical wrapping is not modeled)...
+
+[OK] slide_01.svg - Passed
+   viewBox: 0 0 1280 720 | text calibration: 0.0% (0/20 unchanged source texts)
+
+[WARN] slide_02.svg - Passed (with warnings)
+   viewBox: 0 0 1280 720 | text calibration: 0.0% (0/0 unchanged source texts)
+   [WARN] Cannot verify owning frame for edited <text> (x=66, y=147.4; text='工作一（12/08–12/10）｜Dec…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=66, y=172.7; text='• 规模与增益：在 4 个公开基准共 1…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=66, y=200.2; text='• 同步/异步分化：强状态依赖过程（检索…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=66, y=227.7; text='• 轨迹归因结论：多数共同错题已读取关键…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=66, y=319.4; text='工作二（12/10–12/11 通宵）｜…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=66, y=344.7; text='• 规模与开销：用免费 4 端口 27B…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=66, y=372.2; text='• 准确率结果：静态删减未带来一致提分—…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=66, y=399.7; text='• 核心教训：DuckDB 解析报错直接…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=66, y=491.4; text='新方向重点｜FactoContract：…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=66, y=516.7; text='• 目标与定位：面向 VLDB / SI…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=66, y=538.7; text='语义层。'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=66, y=566.2; text='• 离线编译：直接编译原始表/手册/PD…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=66, y=593.7; text='• 在线执行与核验：算子级因子化多解释引…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=48, y=683; text='实验边界与成本：heldout_195_…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+
+[WARN] slide_03.svg - Passed (with warnings)
+   viewBox: 0 0 1280 720 | text calibration: 0.0% (0/0 unchanged source texts)
+   [WARN] <text> (x=796, y=324.43; text='输出（2 动作）：KEEP（保留全部）、…') exceeds owning frame <rect> on the horizontal axis: estimated text (796.0, 313.6)-(1242.6, 345.8), frame (48.0, 118.0)-(1232.0, 440.0), overflow horizontal 0.9%; shorten or reflow the edited text, or enlarge its owning frame; frame inferred from a containing rect sibling; set data-pptx-bounds on the authored text group to declare its bounds
+   [WARN] <text> (x=796, y=401.43; text='输出（6 动作）：CONTINUE、VE…') exceeds owning frame <rect> on the horizontal axis: estimated text (796.0, 390.6)-(1234.5, 422.8), frame (48.0, 118.0)-(1232.0, 440.0), overflow horizontal 0.2%; shorten or reflow the edited text, or enlarge its owning frame; frame inferred from a containing rect sibling; set data-pptx-bounds on the authored text group to declare its bounds
+   [WARN] Cannot verify owning frame for edited <text> (x=64, y=482.52; text='决策模型统一输入 / 输出（gemini…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=64, y=506; text='• 统一结构化输入：单次调用发送 tas…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=64, y=526.5; text='预算）、trace（最近 5 条工具调用…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=64, y=547; text='≤6 个合法离散候选动作）。'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=64, y=573.5; text='• 统一输出机制：调用 /v1beta/…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=64, y=594; text='动作的校准概率分布并选最优动作 ID（0…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=64, y=614.5; text='）。'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=672, y=482.52; text='同步 / 异步测量方式与统一实验配置'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=672, y=506; text='• 同步 DM（R3 / C4 / G3…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=672, y=531.5; text='• 异步 DM（R4 / C5 / G4…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=672, y=552; text='验；返回时若主进程已推进导致版本过期，则…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=672, y=577.5; text='• 统一主底座：主模型 Qwen3.8-…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=672, y=598; text='模态页图缓存全臂共享（SHA-256 校…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=48, y=683; text='离线缓存：FinanceBench 5,…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+
+[WARN] slide_04.svg - Passed (with warnings)
+   viewBox: 0 0 1280 720 | text calibration: 0.0% (0/0 unchanged source texts)
+   [WARN] Cannot verify owning frame for edited <text> (x=66, y=490.52; text='建图 Stage 3A 离线建图指标与相…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=66, y=514.82; text='• Stage 3A 建图耗时 / 验卡…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=66, y=535.02; text='；同步 G3 提速至 22.08s（−9…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=66, y=555.22; text='但抢跑丢弃 1,326,891 tok。'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=66, y=580.92; text='• 离线建图本身有效：对比无建图纯检索基…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=66, y=601.12; text='+5.27 pp（p=0.0026），在…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=674, y=490.52; text='核心对比规律：同步与异步按过程特性分化'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=674, y=514.82; text='• 检索与建图偏向同步：强状态依赖过程中…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=674, y=535.02; text='变化（+4/+1/+2/+1），异步 R…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=674, y=555.22; text='FinMMDocR −2、建图 −5）。'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=674, y=580.92; text='• 超长文剪枝异步最优：DocFinQA…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=674, y=601.12; text='37.7%，净 +5）、耗时降低（49.…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=674, y=621.32; text='77.5k）。'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=48, y=683; text='注：准确率按各臂全分母展示；* 同步子集…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+
+[WARN] slide_05.svg - Passed (with warnings)
+   viewBox: 0 0 1280 720 | text calibration: 0.0% (0/0 unchanged source texts)
+   [WARN] Cannot verify owning frame for edited <text> (x=66, y=146.96; text='检索（Search）｜为何整体提分有限，…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=66, y=171.85; text='• 最显著原因 1（问题不在“没找到证据…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=66, y=193.05; text='51.4% 全部打开），DABstep …'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=66, y=219.25; text='• 执行与轮次瓶颈：68.3%（280/…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=66, y=245.45; text='• 最显著原因 2（强状态依赖致异步作废…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=66, y=266.65; text='耗 +34%）并拉低准确率。'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=66, y=344.96; text='上下文剪枝（Prune）｜为何异步 C5…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=66, y=369.85; text='• 最显著原因（延迟容忍 + 无阻塞后台…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=66, y=396.05; text='• 实测收益：在 DocFinQA 35…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=66, y=417.25; text='扰，实现准确率（38.9% vs 37.…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=66, y=492.96; text='离线建图（Construct）｜为何异步…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=66, y=517.85; text='• 最显著原因 1（强状态耦合下大量重算…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=66, y=539.05; text='23.94s vs 22.08s）与下游…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=66, y=565.75; text='• 最显著原因 2（零样本浅层动作菜单的…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=66, y=586.95; text='外救回仅 3 题（0.7%），90.5%…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=48, y=683; text='注：离线归因基于全 7 阶段共同未解错题…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+
+[WARN] slide_06.svg - Passed (with warnings)
+   viewBox: 0 0 1280 720 | text calibration: 0.0% (0/0 unchanged source texts)
+   [WARN] Cannot verify owning frame for edited <text> (x=48, y=136; text='OntologyBench（arXiv:…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] <text> (x=890, y=210.43; text='纯做题 +0.00 pp（p=1.0）；…') exceeds owning frame <rect> on the horizontal axis: estimated text (890.0, 199.6)-(1245.5, 214.9), frame (48.0, 148.0)-(1232.0, 344.0), overflow horizontal 1.1%; shorten or reflow the edited text, or enlarge its owning frame; frame inferred from a containing rect sibling; set data-pptx-bounds on the authored text group to declare its bounds
+   [WARN] Cannot verify owning frame for edited <text> (x=48, y=370; text='核心发现：压缩 3.5 倍稳定减少 18…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=64, y=418.78; text='最显著归因 1｜静态校验失败绝不能删表 …'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=64, y=442.47; text='• 现象与代价：用 DuckDB 静态重…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=64, y=463.67; text='藏或删除难解析表，在 KramaBenc…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=64, y=484.87; text='18.5 pp（p=0.031）。'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=64, y=512.07; text='• 典型误藏案例：关键业务表 12011…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=64, y=533.27; text='KramaBench 科学数据表被解析报…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=64, y=560.47; text='• 对新方案的硬约束：目录层必须永不删表…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=64, y=581.67; text='置。'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=672, y=418.78; text='最显著归因 2｜被动静态文本无法阻止执行…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=672, y=442.47; text='• 现象与规模：对 802 对分歧轨迹逐…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=672, y=463.67; text='已经明确写在 YAML 内，27B 在代…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=672, y=490.87; text='• 典型执行案例：bird210 已算对…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=672, y=512.07; text='选条件；bird296 手写输出 CSV…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=672, y=539.27; text='• 对新方案的硬约束：必须从静态只读说明…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=672, y=560.47; text='渲染器。'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=48, y=683; text='注：表中左值为不扣沙盒审计分的纯做题准确…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+
+[WARN] slide_07.svg - Passed (with warnings)
+   viewBox: 0 0 1280 720 | text calibration: 0.0% (0/0 unchanged source texts)
+   [WARN] Cannot verify owning frame for edited <text> (x=66, y=142.08; text='1. 语义层漏规则 / 误删表'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=66, y=165.88; text='永不删表目录 + 5 类物理槽位探针 +…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=66, y=185.08; text='删与常见物理缺失；原文未写口径显式标 O…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=467.33, y=142.08; text='2. 给了规则仍做不对（核心重点）'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=467.33, y=165.88; text='按需菜单依赖打包 + 可覆写算子 + 因…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=467.33, y=185.08; text='绑定确定性渲染器 + 差异记录回原文核对…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=868.67, y=142.08; text='3. 其他硬限制（严格剥离）'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=868.67, y=165.88; text='轮数截断、27B 算术噪声、读图漏数与题…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=868.67, y=185.08; text='修截断协议、公平预算、前提账本与 Ope…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=66, y=261.97; text='离线编译 K_v = A(D_v, E_…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=66, y=285.17; text='① 可执行算子：带输入/输出类型与粒度 …'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=66, y=304.37; text='overridable} 正交解耦。'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=66, y=327.57; text='② 5 类有限未决槽位 Slot：S1 …'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=66, y=350.77; text='在线签发 Checked_C(y) ⇔ …'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=66, y=369.97; text='算出同一规范答案 y 的世界。'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=66, y=393.17; text='• 签发与出口：全合法世界一致（不含截断…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=66, y=416.37; text='复杂度与 1.5× 加速盈亏：物理节点求…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=66, y=435.57; text='1)P − O ≥ T_R/3。'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=48, y=683; text='拟投稿方向与题名：VLDB / SIGM…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+
+[WARN] slide_08.svg - Passed (with warnings)
+   viewBox: 0 0 1280 720 | text calibration: 0.0% (0/0 unchanged source texts)
+   [WARN] Cannot verify owning frame for edited <text> (x=58, y=135; text='1. 确定答案理论'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=58, y=155; text='Certain Answers / c-…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=58, y=176; text='支撑 Checked_C 全域一致签发'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=297.2, y=135; text='2. 来源半环与代数'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=297.2, y=155; text='Provenance Semirings…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=297.2, y=176; text='支撑多根隔离与精确值来源独立'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=536.4, y=135; text='3. 多查询优化代价'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=536.4, y=155; text='MQO Cost Model'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=536.4, y=176; text='支撑因子化共享与 1.5× 盈亏门控'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=775.6, y=135; text='4. 基于模型诊断'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=775.6, y=155; text='Reiter (1987) 最小击中集'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=775.6, y=176; text='支撑差异事实坐标位掩码聚焦核查'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=1014.8, y=135; text='5. 部分求值理论'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=1014.8, y=155; text='Scope Preservation'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=1014.8, y=176; text='支撑显式参数覆写与作用域保持'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] <text> (x=665, y=250.08; text='Bundle: (contract_id…') exceeds owning frame <rect> on the horizontal axis: estimated text (665.0, 239.4)-(1266.0, 254.5), frame (48.0, 198.0)-(1232.0, 354.0), overflow horizontal 2.9%; shorten or reflow the edited text, or enlarge its owning frame; frame inferred from a containing rect sibling; set data-pptx-bounds on the authored text group to declare its bounds
+   [WARN] <text> (x=665, y=321.39; text='① Checked_C（核验值 + 覆盖…') exceeds owning frame <rect> on the horizontal axis: estimated text (665.0, 310.7)-(1236.0, 342.4), frame (48.0, 198.0)-(1232.0, 354.0), overflow horizontal 0.3%; shorten or reflow the edited text, or enlarge its owning frame; frame inferred from a containing rect sibling; set data-pptx-bounds on the authored text group to declare its bounds
+   [WARN] Cannot verify owning frame for edited <text> (x=48, y=383; text='DABstep 手册 §5 算例｜公式 …'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=64, y=426.52; text='在线问法 1（总费用增量）→ statu…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=64, y=449.82; text='• 提问：“€200 交易同时命中 2 …'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=64, y=470.02; text='多少？”'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=64, y=494.72; text='• 因子化共享：共享节点 fee_per…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=64, y=514.92; text='slot_1n_merge 出现结果分歧…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=64, y=539.62; text='• 见证对：witnesses = [{…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=64, y=564.32; text='• 结构化出口：返回 next_prob…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=64, y=584.52; text='条？”）及单值评测单独标出的 point…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=672, y=426.52; text='在线问法 2（每条应用规则费用）→ st…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=672, y=449.82; text='• 提问：仅将问法 1 的“总费用”改为…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=672, y=474.52; text='• 全域证明：slot_1n_merge…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=672, y=494.72; text='到同一规范答案 0.02 EUR。'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=672, y=519.42; text='• 签发与账本：直接输出 Checked…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=672, y=539.62; text='UNSAT")，并显式列出 scope …'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=672, y=559.82; text='perception_read）。'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=672, y=584.52; text='• 第三互斥出口（Failed）：当无任…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=672, y=604.72; text='状态与完整执行回执。'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=48, y=683; text='三种互斥出口（Checked_C / O…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+
+[WARN] slide_09.svg - Passed (with warnings)
+   viewBox: 0 0 1280 720 | text calibration: 0.0% (0/0 unchanged source texts)
+   [WARN] Cannot verify owning frame for edited <text> (x=64, y=145.9; text='M1 · 离线契约编译（不删表 + Bi…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=64, y=168.24; text='• 物理扫描：采集表结构、SQLite …'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=64, y=186.74; text='与基列默认 collation；所有表均…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=64, y=205.24; text='读法与失败位置。'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=64, y=227.74; text='• Bind 隔离：SQLite、多格式…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=64, y=246.24; text='操作数（主体/指标/期间/口径/版本/数…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=64, y=264.74; text='统一封装于 Bind。'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=64, y=287.24; text='• 跨模态判据：同一同比增长算例将冻结 …'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=64, y=305.74; text='表重放，产出完全相同的世界、值与回执。'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=460, y=145.9; text='下游 Agent · 精简菜单 + 工具…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=460, y=168.24; text='• Prompt 通道：按题检索 1–2…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=460, y=186.74; text='所选算子已登记的上游依赖、可覆写入参与待…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=460, y=205.24; text='。'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=460, y=227.74; text='• 漏选补救：首轮仍可能漏选表或算子，交…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=460, y=246.24; text='段补救路线闭环处理。'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=460, y=268.74; text='• 工具通道（MCP / Python …'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=460, y=287.24; text='run_contract_query（直…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=460, y=305.74; text='resolve_disagreement…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=460, y=324.24; text='原文）。'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=864, y=145.9; text='M2 · 两阶段最多 3 条候选根（Ch…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=864, y=168.24; text='• 双语降级：DB 题由 27B 写 S…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=864, y=186.74; text='，复杂片段保 OpaqueNative）…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=864, y=205.24; text='精简 sem（支持 override）。'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=864, y=227.74; text='• 阶段 1：1 条主路线 + 按反连接…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=864, y=246.24; text='件最多加 1 条模板路线。'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=864, y=268.74; text='• 阶段 2：遇报错、空结果伴高相关未用…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=864, y=287.24; text='突时再提 1 根独立路线（不删原根），按…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=864, y=305.74; text='条件的规范 AST 去重。'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=48, y=381; text='候选计划经 Choice 隔离进入 M3…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=678, y=424.08; text='M3 · 核心因子化保语义执行引擎（Fa…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=678, y=446.44; text='• 确定性条件共享：仅当快照版本、参数、…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=678, y=464.94; text='隔离 random() 等）时，跨世界或…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=678, y=487.64; text='• SQLite 保语义切点物化：严格区…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=678, y=506.14; text='NUMERIC 翻转）及显式/继承 co…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=678, y=524.64; text='DISTINCT / IN / 无序 L…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=678, y=547.34; text='• 精确值共用与来源独立：先哈希分桶，再…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=678, y=565.84; text='默认 ≤2,000 行门控，大表按成本门…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=678, y=584.34; text='独立留档。'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=64, y=424.08; text='M4 · 无人交互消歧与绑定确定性渲染'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=64, y=446.44; text='• 绝不误删合法结果：严格保留 0、NU…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=64, y=464.94; text='如 BIRD 精确公式仅消去分子/分母槽…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=64, y=487.64; text='• 最小击中集聚焦核查：在证据可答的具体…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=64, y=506.14; text='plan_id 假单解）上用位掩码求最小…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=64, y=524.64; text='27B。'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=64, y=547.34; text='• 严格收口与渲染：27B 仅回 {ch…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=64, y=565.84; text='归属，仅确定性规则可排除取值时重跑全域签…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=64, y=584.34; text='point_estimate，全由确定性…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=48, y=683; text='只用确定性、可重放证据排除解释；任何报错…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+
+[WARN] slide_10.svg - Passed (with warnings)
+   viewBox: 0 0 1280 720 | text calibration: 0.0% (0/0 unchanged source texts)
+   [WARN] Cannot verify owning frame for edited <text> (x=66, y=335.9; text='外部系统基线验收目标（均为待实测目标）'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=66, y=359.42; text='• vs 通用基线：超 Direct ≥…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=66, y=382.92; text='• vs 自动语义层：超 EvoOnto…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=66, y=401.92; text='完美 YAML 编译执行 vs 原样读 …'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=66, y=425.42; text='• vs 跨模态与专家：FinMMDoc…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=66, y=444.42; text='语义层（Gold / manual_su…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=674, y=335.9; text='内部可控消融验收目标（同菜单 / 工具 …'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=674, y=359.24; text='• vs Plain Executor：…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=674, y=377.74; text='重放冲突 0；分报覆盖率、5 类错因（意…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=674, y=399.74; text='• vs 固定默认 / 硬契约：原题+假…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=674, y=418.24; text='+8 pp、普通题回退 ≤ 2 pp。'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=674, y=440.24; text='• vs Whole-Query Rep…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=674, y=458.74; text='T_exec 中位提速 ≥ 1.5×（T…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=48, y=514; text='下一步三步可行性验证路线'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=64, y=548.02; text='1 · 最小统一内核原型 + 保语义单测'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=64, y=569.89; text='实现 ContractDAG + Fac…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=64, y=587.89; text='小 Bind 与渲染器；先过 SQLit…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=64, y=605.89; text='及原生重放 0 冲突。'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=465.33, y=548.02; text='2 · 大样本 Oracle 上限与加速…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=465.33, y=569.89; text='免费 4 端口 27B 测 DABste…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=465.33, y=587.89; text='FinMMDocR 开发集：测候选池上限…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=465.33, y=605.89; text='选或调整）及 T_exec 加速比与 k…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=866.67, y=548.02; text='3 · 全量消融、锁测与强模型复核'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=866.67, y=569.89; text='通过第 2 步门槛后跑齐锁定主表与分项消…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=866.67, y=587.89; text='Codex 周额度的 10%（上限 15…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+   [WARN] Cannot verify owning frame for edited <text> (x=48, y=683; text='统计验收口径：统一全分母计题（超时与未决…'); set data-pptx-bounds on the authored text group or group the text with its containing rect; preserve existing imported frames
+
+================================================================================
+[SUMMARY] Check Summary
+================================================================================
+
+Total files: 10
+  [OK] Fully passed: 1 (10%)
+  [WARN] With warnings: 9 (90%)
+  [ERROR] With errors: 0 (0%)
+
+Provenance categories:
+  blocking: 0          hard findings; gate also requires exit 0
+  introduced: 208      advisory; new or changed
+  inherited: 0         informational; prototype-identical
+  source-import: 0     informational; source-conversion loss
+
+[TIP] Common fixes:
+  1. XML well-formedness: write typography as raw Unicode (—, ©, →, NBSP); escape XML reserved chars as &amp; &lt; &gt; &quot; &apos; — never use HTML named entities like &nbsp; &mdash; &copy;
+  2. viewBox issues: root viewBox is the canvas authority (see references/canvas-formats.md)
+  3. Paint recommendation: generated SVG prefers uppercase #RRGGBB plus channel-specific opacity; compatible alternatives remain non-blocking
+  4. foreignObject: Use <text> + <tspan> for manual line breaks
+  5. Font issues: use PPT-safe exported typefaces (e.g. Arial / Consolas, with the CJK face of the deck language)
+
+[REPORT] JSON quality report exported: d:\semantic_layer\reports\ppt_edit_20261211\validation\svg_quality_report.json

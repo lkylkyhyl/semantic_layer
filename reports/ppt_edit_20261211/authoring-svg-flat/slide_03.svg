@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="1280" height="720" viewBox="0 0 1280 720" font-family="&quot;黑体&quot;, sans-serif">
+<rect x="0" y="0" width="1280" height="720" fill="#FAFAFA" />
+<g id="shape-2" data-pptx-object="shape" data-pptx-frame="48 26 40 3" data-pptx-prst="rect" data-pptx-source-ref="slide:2" data-pptx-semantic-object="shape">
+<path d="M 48 26 L 88 26 L 88 29 L 48 29 Z" fill="#C84B31" stroke="none" data-pptx-part="geometry" />
+</g>
+<g id="shape-3" data-pptx-bounds="48 32 826.67 21.33">
+<text x="48" y="47" text-anchor="start" font-size="14" fill="#5B6472" font-weight="bold">02 / 工作一 / 评测设计</text>
+</g>
+<g id="shape-4" data-pptx-bounds="978.67 32 253.33 21.33">
+<text x="1232" y="47" text-anchor="end" font-size="14" fill="#5B6472">P03 / 10</text>
+</g>
+<g id="shape-5" data-pptx-bounds="48 48 1184 56">
+<text x="48" y="90" text-anchor="start" font-size="38" fill="#1B365D" font-weight="bold">Decision Model：数据集特征、输入输出与测法</text>
+</g>
+<g id="shape-6" data-pptx-object="shape" data-pptx-frame="48 104.67 1184 1" data-pptx-prst="rect" data-pptx-source-ref="slide:6" data-pptx-semantic-object="shape">
+<path d="M 48 104.67 L 1232 104.67 L 1232 105.67 L 48 105.67 Z" fill="#D6DBE2" stroke="none" data-pptx-part="geometry" />
+</g>
+<g id="p03-dm-design-table" data-pptx-replace-with="table" data-pptx-fallback-sha256="1d36fe1b8d8eb12e8d9b70053d6445ab35c3cd4e76ce7104149d8669ea3dfbae">
+<metadata type="application/json">{&quot;schema&quot;:&quot;ppt-master.semantic-table.v2&quot;,&quot;name&quot;:&quot;p03-dm-design-table&quot;,&quot;x&quot;:48,&quot;y&quot;:118,&quot;width&quot;:1184,&quot;height&quot;:322,&quot;header_rows&quot;:1,&quot;strict_grid&quot;:true,&quot;column_widths&quot;:[148,592,444],&quot;row_heights&quot;:[34,134,72,82],&quot;style&quot;:{&quot;font_family&quot;:&quot;黑体&quot;,&quot;font_size&quot;:12.8,&quot;header_font_size&quot;:13.5,&quot;header_fill&quot;:&quot;#1B365D&quot;,&quot;header_text&quot;:&quot;#FFFFFF&quot;,&quot;body_fill&quot;:&quot;#FFFFFF&quot;,&quot;band_fill&quot;:&quot;#F1F3F6&quot;,&quot;band_row&quot;:false,&quot;body_text&quot;:&quot;#1F2937&quot;,&quot;border_color&quot;:&quot;#D6DBE2&quot;,&quot;border_width&quot;:1,&quot;valign&quot;:&quot;middle&quot;,&quot;padding&quot;:{&quot;left&quot;:8,&quot;right&quot;:8,&quot;top&quot;:4,&quot;bottom&quot;:4},&quot;lang&quot;:&quot;zh-CN&quot;},&quot;columns&quot;:[{&quot;align&quot;:&quot;l&quot;,&quot;bold&quot;:true,&quot;text&quot;:&quot;过程&quot;},{&quot;align&quot;:&quot;l&quot;,&quot;bold&quot;:true,&quot;text&quot;:&quot;使用数据集、规模与核心特征（为何用于该过程）&quot;},{&quot;align&quot;:&quot;l&quot;,&quot;bold&quot;:true,&quot;text&quot;:&quot;过程状态输入 → 离散候选动作输出（≤6 项）&quot;}],&quot;rows&quot;:[[{&quot;align&quot;:&quot;l&quot;,&quot;fill&quot;:&quot;#FFFFFF&quot;,&quot;bold&quot;:true,&quot;paragraphs&quot;:[&quot;1. 检索&quot;,&quot;Search&quot;,&quot;（1,200 题）&quot;]},{&quot;align&quot;:&quot;l&quot;,&quot;fill&quot;:&quot;#FFFFFF&quot;,&quot;paragraphs&quot;:[&quot;DABstep B2（100 题）：5 张关系表 + 业务规则手册，侧重跨表与规则检索组合&quot;,&quot;DocFinQA（350 题）：平均约 140 页超长纯文本财报，侧重长文操作数定位&quot;,&quot;FinanceBench（150 题 / 84 PDF）：SEC 10-K/10-Q/8-K，侧重跨页表格与事实定位&quot;,&quot;FinMMDocR（600 题 / 440 PDF）：均 50.8 页（65% 跨页），K 线图表 + 密集表 + 文本&quot;]},{&quot;align&quot;:&quot;l&quot;,&quot;fill&quot;:&quot;#FFFFFF&quot;,&quot;paragraphs&quot;:[&quot;状态：已覆盖/缺失的证据项与当前阅读进度&quot;,&quot;输出（5 动作）：CONTINUE（维持）、READ（预读文件/页）、&quot;,&quot;EXPAND（扩相邻页）、REREAD（重读图表区域）、&quot;,&quot;STOP_SEARCH（停止检索进入计算）&quot;]}],[{&quot;align&quot;:&quot;l&quot;,&quot;fill&quot;:&quot;#F1F3F6&quot;,&quot;bold&quot;:true,&quot;paragraphs&quot;:[&quot;2. 剪枝&quot;,&quot;Prune&quot;,&quot;（450 题）&quot;]},{&quot;align&quot;:&quot;l&quot;,&quot;fill&quot;:&quot;#F1F3F6&quot;,&quot;paragraphs&quot;:[&quot;DABstep B2（100 题）+ DocFinQA（350 题），合计 450 题&quot;,&quot;特征：轮次多、单次工具返回或年报上下文极长，易超 12k token 阈值，适合测块卸载/恢复&quot;]},{&quot;align&quot;:&quot;l&quot;,&quot;fill&quot;:&quot;#F1F3F6&quot;,&quot;paragraphs&quot;:[&quot;状态：各历史工具块的 token 占比与依赖关系&quot;,&quot;输出（2 动作）：KEEP（保留全部）、OFFLOAD（卸载 1–2 个高占用历史块，可按需恢复）&quot;]}],[{&quot;align&quot;:&quot;l&quot;,&quot;fill&quot;:&quot;#FFFFFF&quot;,&quot;bold&quot;:true,&quot;paragraphs&quot;:[&quot;3. 建图&quot;,&quot;Construct&quot;,&quot;（400→516）&quot;]},{&quot;align&quot;:&quot;l&quot;,&quot;fill&quot;:&quot;#FFFFFF&quot;,&quot;paragraphs&quot;:[&quot;FinMMDocR：400 文档离线建图（Stage 3A，零泄露）→ 冻结测 516 题 QA（Stage 3B，0 DM）&quot;,&quot;特征：多模态长文跨页指标定义、单位换算、适用期间与口径冲突（同步子集 120 文档→154 题）&quot;]},{&quot;align&quot;:&quot;l&quot;,&quot;fill&quot;:&quot;#FFFFFF&quot;,&quot;paragraphs&quot;:[&quot;状态：已抽/待验规则卡与未覆盖规则类型&quot;,&quot;输出（6 动作）：CONTINUE、VERIFY（核验）、READ_ALT（读备用页）、KEEP_BOTH（留冲突双卡）、DEFER、SEAL&quot;]}]]}</metadata>
+<rect x="48" y="118" width="1184" height="34" fill="#1B365D" stroke="none" />
+<rect x="48" y="152" width="1184" height="134" fill="#FFFFFF" stroke="none" />
+<rect x="48" y="286" width="1184" height="72" fill="#F1F3F6" stroke="none" />
+<rect x="48" y="358" width="1184" height="82" fill="#FFFFFF" stroke="none" />
+<rect x="48" y="118" width="1184" height="322" fill="none" stroke="#D6DBE2" stroke-width="1" />
+<line x1="48" y1="152" x2="1232" y2="152" stroke="#D6DBE2" stroke-width="1" />
+<line x1="48" y1="286" x2="1232" y2="286" stroke="#D6DBE2" stroke-width="1" />
+<line x1="48" y1="358" x2="1232" y2="358" stroke="#D6DBE2" stroke-width="1" />
+<line x1="196" y1="118" x2="196" y2="440" stroke="#D6DBE2" stroke-width="1" />
+<line x1="788" y1="118" x2="788" y2="440" stroke="#D6DBE2" stroke-width="1" />
+<text x="56" y="137.56" text-anchor="start" font-size="13.5" fill="#FFFFFF" font-weight="bold">过程</text>
+<text x="204" y="137.56" text-anchor="start" font-size="13.5" fill="#FFFFFF" font-weight="bold">使用数据集、规模与核心特征（为何用于该过程）</text>
+<text x="796" y="137.56" text-anchor="start" font-size="13.5" fill="#FFFFFF" font-weight="bold">过程状态输入 → 离散候选动作输出（≤6 项）</text>
+<text x="56" y="204.54" text-anchor="start" font-size="12.8" fill="#1F2937" font-weight="bold">1. 检索</text>
+<text x="56" y="221.43" text-anchor="start" font-size="12.8" fill="#1F2937" font-weight="bold">Search</text>
+<text x="56" y="238.33" text-anchor="start" font-size="12.8" fill="#1F2937" font-weight="bold">（1,200 题）</text>
+<text x="204" y="196.09" text-anchor="start" font-size="12.8" fill="#1F2937">DABstep B2（100 题）：5 张关系表 + 业务规则手册，侧重跨表与规则检索组合</text>
+<text x="204" y="212.98" text-anchor="start" font-size="12.8" fill="#1F2937">DocFinQA（350 题）：平均约 140 页超长纯文本财报，侧重长文操作数定位</text>
+<text x="204" y="229.88" text-anchor="start" font-size="12.8" fill="#1F2937">FinanceBench（150 题 / 84 PDF）：SEC 10-K/10-Q/8-K，侧重跨页表格与事实定位</text>
+<text x="204" y="246.78" text-anchor="start" font-size="12.8" fill="#1F2937">FinMMDocR（600 题 / 440 PDF）：均 50.8 页（65% 跨页），K 线图表 + 密集表 + 文本</text>
+<text x="796" y="196.09" text-anchor="start" font-size="12.8" fill="#1F2937">状态：已覆盖/缺失的证据项与当前阅读进度</text>
+<text x="796" y="212.98" text-anchor="start" font-size="12.8" fill="#1F2937">输出（5 动作）：CONTINUE（维持）、READ（预读文件/页）、</text>
+<text x="796" y="229.88" text-anchor="start" font-size="12.8" fill="#1F2937">EXPAND（扩相邻页）、REREAD（重读图表区域）、</text>
+<text x="796" y="246.78" text-anchor="start" font-size="12.8" fill="#1F2937">STOP_SEARCH（停止检索进入计算）</text>
+<text x="56" y="307.54" text-anchor="start" font-size="12.8" fill="#1F2937" font-weight="bold">2. 剪枝</text>
+<text x="56" y="324.43" text-anchor="start" font-size="12.8" fill="#1F2937" font-weight="bold">Prune</text>
+<text x="56" y="341.33" text-anchor="start" font-size="12.8" fill="#1F2937" font-weight="bold">（450 题）</text>
+<text x="204" y="315.98" text-anchor="start" font-size="12.8" fill="#1F2937">DABstep B2（100 题）+ DocFinQA（350 题），合计 450 题</text>
+<text x="204" y="332.88" text-anchor="start" font-size="12.8" fill="#1F2937">特征：轮次多、单次工具返回或年报上下文极长，易超 12k token 阈值，适合测块卸载/恢复</text>
+<text x="796" y="307.54" text-anchor="start" font-size="12.8" fill="#1F2937">状态：各历史工具块的 token 占比与依赖关系</text>
+<text x="796" y="324.43" text-anchor="start" font-size="12.8" fill="#1F2937"><tspan x="796" dy="0">输出（2 动作）：KEEP（保留全部）、OFFLOAD（卸载 1–2 个高占</tspan><tspan x="796" dy="16.9">用历史块，可按需恢复）</tspan></text>
+<text x="56" y="384.54" text-anchor="start" font-size="12.8" fill="#1F2937" font-weight="bold">3. 建图</text>
+<text x="56" y="401.43" text-anchor="start" font-size="12.8" fill="#1F2937" font-weight="bold">Construct</text>
+<text x="56" y="418.33" text-anchor="start" font-size="12.8" fill="#1F2937" font-weight="bold">（400→516）</text>
+<text x="204" y="376.09" text-anchor="start" font-size="12.8" fill="#1F2937"><tspan x="204" dy="0">FinMMDocR：400 文档离线建图（Stage 3A，零泄露）→ 冻结测 516 题 QA（Stage 3B，0 </tspan><tspan x="204" dy="16.9">DM）</tspan></text>
+<text x="204" y="409.88" text-anchor="start" font-size="12.8" fill="#1F2937"><tspan x="204" dy="0">特征：多模态长文跨页指标定义、单位换算、适用期间与口径冲突（同步子集 120 文档→154 </tspan><tspan x="204" dy="16.9">题）</tspan></text>
+<text x="796" y="384.54" text-anchor="start" font-size="12.8" fill="#1F2937">状态：已抽/待验规则卡与未覆盖规则类型</text>
+<text x="796" y="401.43" text-anchor="start" font-size="12.8" fill="#1F2937"><tspan x="796" dy="0">输出（6 动作）：CONTINUE、VERIFY（核验）、READ_ALT（读备</tspan><tspan x="796" dy="16.9">用页）、KEEP_BOTH（留冲突双卡）、DEFER、SEAL</tspan></text>
+</g>
+<g id="p03-left" data-pptx-bounds="48 454 576 188">
+<rect x="48" y="454" width="576" height="188" fill="#FFFFFF" stroke="#D6DBE2" stroke-width="1" />
+<rect x="48" y="454" width="576" height="4" fill="#1B365D" />
+<text x="64" y="482.52" text-anchor="start" font-size="16.5" fill="#1B365D" font-weight="bold">决策模型统一输入 / 输出（gemini-decision-1）</text>
+<text x="64" y="506" text-anchor="start" font-size="14.2" fill="#1F2937"><tspan font-weight="bold" fill="#1F2937">• 统一结构化输入：</tspan><tspan>单次调用发送 task（问题摘要）、budget（剩余轮次与</tspan></text>
+<text x="64" y="526.5" text-anchor="start" font-size="14.2" fill="#1F2937">token 预算）、trace（最近 5 条工具调用与返回状态）、state（过程状</text>
+<text x="64" y="547" text-anchor="start" font-size="14.2" fill="#1F2937">态）及 actions（≤6 个合法离散候选动作）。</text>
+<text x="64" y="573.5" text-anchor="start" font-size="14.2" fill="#1F2937"><tspan font-weight="bold" fill="#1F2937">• 统一输出机制：</tspan><tspan>调用 /v1beta/decisions，不生成思维链，单次前向直接返</tspan></text>
+<text x="64" y="594" text-anchor="start" font-size="14.2" fill="#1F2937">回候选动作的校准概率分布并选最优动作 ID（0 输出 token，均耗时约</text>
+<text x="64" y="614.5" text-anchor="start" font-size="14.2" fill="#1F2937">0.7s，超时上限 1.8s）。</text>
+</g>
+<g id="p03-right" data-pptx-bounds="656 454 576 188">
+<rect x="656" y="454" width="576" height="188" fill="#FFFFFF" stroke="#D6DBE2" stroke-width="1" />
+<rect x="656" y="454" width="576" height="4" fill="#2E6F7E" />
+<text x="672" y="482.52" text-anchor="start" font-size="16.5" fill="#2E6F7E" font-weight="bold">同步 / 异步测量方式与统一实验配置</text>
+<text x="672" y="506" text-anchor="start" font-size="14.2" fill="#1F2937"><tspan font-weight="bold" fill="#1F2937">• 同步 DM（R3 / C4 / G3）：</tspan><tspan>每轮触发后主模型同步等待 DM 返回决策再执</tspan></text>
+<text x="672" y="526.5" text-anchor="start" font-size="14.2" fill="#1F2937">行。</text>
+<text x="672" y="552" text-anchor="start" font-size="14.2" fill="#1F2937"><tspan font-weight="bold" fill="#1F2937">• 异步 DM（R4 / C5 / G4）：</tspan><tspan>主模型继续推理、后台并发请求 DM 并附状态</tspan></text>
+<text x="672" y="572.5" text-anchor="start" font-size="14.2" fill="#1F2937">版本号校验；返回时若主进程已推进导致版本过期，则作废丢弃该异步结果。</text>
+<text x="672" y="598" text-anchor="start" font-size="14.2" fill="#1F2937"><tspan font-weight="bold" fill="#1F2937">• 统一主底座：</tspan><tspan>主模型 Qwen3.8-27B（关思考，max_turns=10）；25,530</tspan></text>
+<text x="672" y="618.5" text-anchor="start" font-size="14.2" fill="#1F2937">页离线多模态页图缓存全臂共享（SHA-256 校验）。</text>
+</g>
+<rect x="48" y="657.33" width="1184" height="1" fill="#D6DBE2" />
+<g id="footer-note" data-pptx-bounds="48 664 1184 30"><text x="48" y="683" text-anchor="start" font-size="13" fill="#5B6472">离线缓存：FinanceBench 5,407 页 + FinMMDocR 20,123 页 = 25,530 页（成本 $0）；DM 7,293 次调用共 $0.5553；Stage 3B 下游 QA 无 DM 调用。</text></g>
+</svg>

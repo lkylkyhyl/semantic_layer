@@ -1,0 +1,234 @@
+{
+  "schema": "vector_asset_inventory.v2",
+  "svg_dir": "authoring-svg-flat",
+  "icons_dir": "icons",
+  "icon_namespace": "imported",
+  "asset_role": "decoration",
+  "rewritten_dir": null,
+  "reuse_inventory": null,
+  "min_drawables": 2,
+  "min_bytes": 512,
+  "min_decoration_bytes": 512,
+  "extracted_count": 12,
+  "reused_count": 0,
+  "asset_count": 12,
+  "stale_removed": [],
+  "assets": [
+    {
+      "svg": "slide_03.svg",
+      "id": "imported/flat_slide_03_ill01",
+      "icon": "imported/flat_slide_03_ill01",
+      "asset": "imported/flat_slide_03_ill01.svg",
+      "source": "extracted",
+      "role": "decoration",
+      "source_sha256": "c9605936604fe93b171c091231905015e6c9de2492425902786a0dbbc3cf3fbf",
+      "asset_sha256": "c9605936604fe93b171c091231905015e6c9de2492425902786a0dbbc3cf3fbf",
+      "drawable_count": 12,
+      "byte_count": 845,
+      "source_refs": [],
+      "dependencies": [],
+      "external_hrefs_rewritten": 0,
+      "elements": {
+        "rect": 12
+      }
+    },
+    {
+      "svg": "slide_03.svg",
+      "id": "imported/flat_slide_03_ill02",
+      "icon": "imported/flat_slide_03_ill02",
+      "asset": "imported/flat_slide_03_ill02.svg",
+      "source": "extracted",
+      "role": "decoration",
+      "source_sha256": "14eec0343428c717b714ba5b0a9cc021b60684c3a4a0ef05352167792444a6b4",
+      "asset_sha256": "14eec0343428c717b714ba5b0a9cc021b60684c3a4a0ef05352167792444a6b4",
+      "drawable_count": 9,
+      "byte_count": 541,
+      "source_refs": [],
+      "dependencies": [],
+      "external_hrefs_rewritten": 0,
+      "elements": {
+        "line": 9
+      }
+    },
+    {
+      "svg": "slide_04.svg",
+      "id": "imported/flat_slide_04_ill01",
+      "icon": "imported/flat_slide_04_ill01",
+      "asset": "imported/flat_slide_04_ill01.svg",
+      "source": "extracted",
+      "role": "decoration",
+      "source_sha256": "0c5d14c5428fd8758f3cf800225947818a5b1dc43c8dc58d05aa78514a768188",
+      "asset_sha256": "0c5d14c5428fd8758f3cf800225947818a5b1dc43c8dc58d05aa78514a768188",
+      "drawable_count": 48,
+      "byte_count": 3490,
+      "source_refs": [],
+      "dependencies": [],
+      "external_hrefs_rewritten": 0,
+      "elements": {
+        "rect": 48
+      }
+    },
+    {
+      "svg": "slide_04.svg",
+      "id": "imported/flat_slide_04_ill02",
+      "icon": "imported/flat_slide_04_ill02",
+      "asset": "imported/flat_slide_04_ill02.svg",
+      "source": "extracted",
+      "role": "decoration",
+      "source_sha256": "11a3be6858673bfee816924ce5aa9350133c6ecb28fba47315c08d504c586bb6",
+      "asset_sha256": "11a3be6858673bfee816924ce5aa9350133c6ecb28fba47315c08d504c586bb6",
+      "drawable_count": 42,
+      "byte_count": 2392,
+      "source_refs": [],
+      "dependencies": [],
+      "external_hrefs_rewritten": 0,
+      "elements": {
+        "line": 42
+      }
+    },
+    {
+      "svg": "slide_06.svg",
+      "id": "imported/flat_slide_06_ill01",
+      "icon": "imported/flat_slide_06_ill01",
+      "asset": "imported/flat_slide_06_ill01.svg",
+      "source": "extracted",
+      "role": "decoration",
+      "source_sha256": "9648cf80664fb5bbd9e00fcfd9b077ddc11a8e0455ce9167ae3315b8901a5ab3",
+      "asset_sha256": "9648cf80664fb5bbd9e00fcfd9b077ddc11a8e0455ce9167ae3315b8901a5ab3",
+      "drawable_count": 24,
+      "byte_count": 1802,
+      "source_refs": [],
+      "dependencies": [],
+      "external_hrefs_rewritten": 0,
+      "elements": {
+        "rect": 24
+      }
+    },
+    {
+      "svg": "slide_06.svg",
+      "id": "imported/flat_slide_06_ill02",
+      "icon": "imported/flat_slide_06_ill02",
+      "asset": "imported/flat_slide_06_ill02.svg",
+      "source": "extracted",
+      "role": "decoration",
+      "source_sha256": "3380479bb179a17188ccdf23247dd7de6a59e0679b7a5f786a888df284287dfb",
+      "asset_sha256": "3380479bb179a17188ccdf23247dd7de6a59e0679b7a5f786a888df284287dfb",
+      "drawable_count": 18,
+      "byte_count": 1042,
+      "source_refs": [],
+      "dependencies": [],
+      "external_hrefs_rewritten": 0,
+      "elements": {
+        "line": 18
+      }
+    },
+    {
+      "svg": "slide_07.svg",
+      "id": "imported/flat_slide_07_ill01",
+      "icon": "imported/flat_slide_07_ill01",
+      "asset": "imported/flat_slide_07_ill01.svg",
+      "source": "extracted",
+      "role": "decoration",
+      "source_sha256": "377e521add4e6602dfe462f1234a41921af3c0c2b46317d7ff6dad9ef71b7d97",
+      "asset_sha256": "377e521add4e6602dfe462f1234a41921af3c0c2b46317d7ff6dad9ef71b7d97",
+      "drawable_count": 8,
+      "byte_count": 586,
+      "source_refs": [],
+      "dependencies": [],
+      "external_hrefs_rewritten": 0,
+      "elements": {
+        "rect": 8
+      }
+    },
+    {
+      "svg": "slide_07.svg",
+      "id": "imported/flat_slide_07_ill02",
+      "icon": "imported/flat_slide_07_ill02",
+      "asset": "imported/flat_slide_07_ill02.svg",
+      "source": "extracted",
+      "role": "decoration",
+      "source_sha256": "9942f54d8a9958538f267c7f345af6ad271e7f717ab060cde949efa56e689f84",
+      "asset_sha256": "9942f54d8a9958538f267c7f345af6ad271e7f717ab060cde949efa56e689f84",
+      "drawable_count": 6,
+      "byte_count": 376,
+      "source_refs": [],
+      "dependencies": [],
+      "external_hrefs_rewritten": 0,
+      "elements": {
+        "line": 6
+      }
+    },
+    {
+      "svg": "slide_08.svg",
+      "id": "imported/flat_slide_08_ill01",
+      "icon": "imported/flat_slide_08_ill01",
+      "asset": "imported/flat_slide_08_ill01.svg",
+      "source": "extracted",
+      "role": "decoration",
+      "source_sha256": "b5c3fc73185108bae3a14352d9955fde890685ba33358bc1708b9f117b723770",
+      "asset_sha256": "b5c3fc73185108bae3a14352d9955fde890685ba33358bc1708b9f117b723770",
+      "drawable_count": 9,
+      "byte_count": 654,
+      "source_refs": [],
+      "dependencies": [],
+      "external_hrefs_rewritten": 0,
+      "elements": {
+        "rect": 9
+      }
+    },
+    {
+      "svg": "slide_08.svg",
+      "id": "imported/flat_slide_08_ill02",
+      "icon": "imported/flat_slide_08_ill02",
+      "asset": "imported/flat_slide_08_ill02.svg",
+      "source": "extracted",
+      "role": "decoration",
+      "source_sha256": "3fe21f87a3cce0174089384a87637e32f966eb970574d02b7701ace592a56616",
+      "asset_sha256": "3fe21f87a3cce0174089384a87637e32f966eb970574d02b7701ace592a56616",
+      "drawable_count": 6,
+      "byte_count": 380,
+      "source_refs": [],
+      "dependencies": [],
+      "external_hrefs_rewritten": 0,
+      "elements": {
+        "line": 6
+      }
+    },
+    {
+      "svg": "slide_10.svg",
+      "id": "imported/flat_slide_10_ill01",
+      "icon": "imported/flat_slide_10_ill01",
+      "asset": "imported/flat_slide_10_ill01.svg",
+      "source": "extracted",
+      "role": "decoration",
+      "source_sha256": "3c0551f77bbad6fd9787aececa33ec7b76340223e69260e5eab47a71eef67e4c",
+      "asset_sha256": "3c0551f77bbad6fd9787aececa33ec7b76340223e69260e5eab47a71eef67e4c",
+      "drawable_count": 15,
+      "byte_count": 1087,
+      "source_refs": [],
+      "dependencies": [],
+      "external_hrefs_rewritten": 0,
+      "elements": {
+        "rect": 15
+      }
+    },
+    {
+      "svg": "slide_10.svg",
+      "id": "imported/flat_slide_10_ill02",
+      "icon": "imported/flat_slide_10_ill02",
+      "asset": "imported/flat_slide_10_ill02.svg",
+      "source": "extracted",
+      "role": "decoration",
+      "source_sha256": "b8657bb06d72d599782bb3f796981c6f153b867fcb65b24ef0cad233d47d22c4",
+      "asset_sha256": "b8657bb06d72d599782bb3f796981c6f153b867fcb65b24ef0cad233d47d22c4",
+      "drawable_count": 12,
+      "byte_count": 718,
+      "source_refs": [],
+      "dependencies": [],
+      "external_hrefs_rewritten": 0,
+      "elements": {
+        "line": 12
+      }
+    }
+  ]
+}

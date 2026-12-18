@@ -1,0 +1,855 @@
+{
+ "C": {
+  "ada": {
+   "n": 200,
+   "correct": 75,
+   "limit": 107,
+   "any_error": 52,
+   "err": 64,
+   "browse": 196,
+   "resolve": 172,
+   "python": 136,
+   "prompt": 14058636,
+   "completion": 259798,
+   "calls": {
+    "browse_semantics": 329,
+    "read_file": 403,
+    "resolve_semantics": 174,
+    "run_sql": 781,
+    "run_python": 565
+   },
+   "trunc": 0
+  },
+  "limit": {
+   "n": 107,
+   "correct": 22,
+   "limit": 107,
+   "any_error": 38,
+   "err": 50,
+   "browse": 107,
+   "resolve": 90,
+   "python": 80,
+   "prompt": 10301262,
+   "completion": 183337,
+   "calls": {
+    "browse_semantics": 204,
+    "read_file": 273,
+    "run_sql": 653,
+    "resolve_semantics": 92,
+    "run_python": 371
+   },
+   "trunc": 0
+  },
+  "ok": {
+   "n": 93,
+   "correct": 53,
+   "limit": 0,
+   "any_error": 14,
+   "err": 14,
+   "browse": 89,
+   "resolve": 82,
+   "python": 56,
+   "prompt": 3757374,
+   "completion": 76461,
+   "calls": {
+    "browse_semantics": 125,
+    "read_file": 130,
+    "resolve_semantics": 82,
+    "run_sql": 128,
+    "run_python": 194
+   },
+   "trunc": 0
+  },
+  "resolved": {
+   "n": 172,
+   "correct": 63,
+   "limit": 90,
+   "any_error": 45,
+   "err": 56,
+   "browse": 172,
+   "resolve": 172,
+   "python": 117,
+   "prompt": 12249779,
+   "completion": 228422,
+   "calls": {
+    "browse_semantics": 283,
+    "read_file": 348,
+    "resolve_semantics": 174,
+    "run_sql": 689,
+    "run_python": 468
+   },
+   "trunc": 0
+  },
+  "no_sem": {
+   "n": 4,
+   "correct": 4,
+   "limit": 0,
+   "any_error": 2,
+   "err": 2,
+   "browse": 0,
+   "resolve": 0,
+   "python": 0,
+   "prompt": 18148,
+   "completion": 439,
+   "calls": {
+    "run_sql": 7,
+    "read_file": 1
+   },
+   "trunc": 0
+  },
+  "has_error": {
+   "n": 52,
+   "correct": 17,
+   "limit": 38,
+   "any_error": 52,
+   "err": 64,
+   "browse": 50,
+   "resolve": 45,
+   "python": 36,
+   "prompt": 4249543,
+   "completion": 90034,
+   "calls": {
+    "browse_semantics": 87,
+    "resolve_semantics": 45,
+    "run_python": 156,
+    "run_sql": 302,
+    "read_file": 109
+   },
+   "trunc": 0
+  },
+  "wrong": {
+   "n": 125,
+   "correct": 0,
+   "limit": 85,
+   "any_error": 35,
+   "err": 46,
+   "browse": 125,
+   "resolve": 109,
+   "python": 98,
+   "prompt": 9958946,
+   "completion": 178537,
+   "calls": {
+    "browse_semantics": 212,
+    "resolve_semantics": 110,
+    "read_file": 300,
+    "run_sql": 588,
+    "run_python": 401
+   },
+   "trunc": 0
+  },
+  "E_notOD": {
+   "n": 27,
+   "correct": 16,
+   "limit": 11,
+   "any_error": 7,
+   "err": 8,
+   "browse": 27,
+   "resolve": 27,
+   "python": 22,
+   "prompt": 1917867,
+   "completion": 45809,
+   "calls": {
+    "browse_semantics": 39,
+    "read_file": 49,
+    "resolve_semantics": 27,
+    "run_python": 90,
+    "run_sql": 79
+   },
+   "trunc": 0
+  },
+  "E_notC": {
+   "n": 23,
+   "correct": 0,
+   "limit": 15,
+   "any_error": 8,
+   "err": 9,
+   "browse": 23,
+   "resolve": 23,
+   "python": 19,
+   "prompt": 1720075,
+   "completion": 36629,
+   "calls": {
+    "browse_semantics": 37,
+    "read_file": 45,
+    "run_sql": 97,
+    "resolve_semantics": 23,
+    "run_python": 76
+   },
+   "trunc": 0
+  },
+  "C_notE": {
+   "n": 15,
+   "correct": 15,
+   "limit": 4,
+   "any_error": 5,
+   "err": 5,
+   "browse": 15,
+   "resolve": 14,
+   "python": 8,
+   "prompt": 1038096,
+   "completion": 18497,
+   "calls": {
+    "browse_semantics": 28,
+    "run_sql": 46,
+    "resolve_semantics": 15,
+    "read_file": 25,
+    "run_python": 30
+   },
+   "trunc": 0
+  },
+  "lost3": {
+   "n": 96,
+   "correct": 0,
+   "limit": 68,
+   "any_error": 25,
+   "err": 34,
+   "browse": 96,
+   "resolve": 80,
+   "python": 74,
+   "prompt": 7893872,
+   "completion": 135836,
+   "calls": {
+    "browse_semantics": 163,
+    "resolve_semantics": 81,
+    "read_file": 243,
+    "run_sql": 472,
+    "run_python": 310
+   },
+   "trunc": 0
+  }
+ },
+ "O": {
+  "ada": {
+   "n": 200,
+   "correct": 55,
+   "limit": 110,
+   "any_error": 61,
+   "err": 87,
+   "browse": 196,
+   "resolve": 178,
+   "python": 145,
+   "prompt": 14665082,
+   "completion": 263246,
+   "calls": {
+    "browse_semantics": 317,
+    "resolve_semantics": 179,
+    "read_file": 425,
+    "run_sql": 807,
+    "run_python": 593
+   },
+   "trunc": 1
+  },
+  "limit": {
+   "n": 110,
+   "correct": 19,
+   "limit": 110,
+   "any_error": 55,
+   "err": 80,
+   "browse": 110,
+   "resolve": 107,
+   "python": 84,
+   "prompt": 11019409,
+   "completion": 192223,
+   "calls": {
+    "browse_semantics": 197,
+    "resolve_semantics": 107,
+    "read_file": 303,
+    "run_sql": 703,
+    "run_python": 370
+   },
+   "trunc": 1
+  },
+  "ok": {
+   "n": 90,
+   "correct": 36,
+   "limit": 0,
+   "any_error": 6,
+   "err": 7,
+   "browse": 86,
+   "resolve": 71,
+   "python": 61,
+   "prompt": 3645673,
+   "completion": 71023,
+   "calls": {
+    "browse_semantics": 120,
+    "resolve_semantics": 72,
+    "read_file": 122,
+    "run_sql": 104,
+    "run_python": 223
+   },
+   "trunc": 0
+  },
+  "resolved": {
+   "n": 178,
+   "correct": 41,
+   "limit": 107,
+   "any_error": 56,
+   "err": 81,
+   "browse": 178,
+   "resolve": 178,
+   "python": 137,
+   "prompt": 14080176,
+   "completion": 252397,
+   "calls": {
+    "browse_semantics": 283,
+    "resolve_semantics": 179,
+    "read_file": 396,
+    "run_sql": 751,
+    "run_python": 571
+   },
+   "trunc": 1
+  },
+  "no_sem": {
+   "n": 4,
+   "correct": 4,
+   "limit": 0,
+   "any_error": 2,
+   "err": 2,
+   "browse": 0,
+   "resolve": 0,
+   "python": 0,
+   "prompt": 18148,
+   "completion": 439,
+   "calls": {
+    "run_sql": 7,
+    "read_file": 1
+   },
+   "trunc": 0
+  },
+  "has_error": {
+   "n": 61,
+   "correct": 14,
+   "limit": 55,
+   "any_error": 61,
+   "err": 87,
+   "browse": 59,
+   "resolve": 56,
+   "python": 46,
+   "prompt": 5906085,
+   "completion": 117134,
+   "calls": {
+    "browse_semantics": 101,
+    "read_file": 151,
+    "run_sql": 379,
+    "resolve_semantics": 56,
+    "run_python": 201
+   },
+   "trunc": 1
+  },
+  "wrong": {
+   "n": 145,
+   "correct": 0,
+   "limit": 91,
+   "any_error": 47,
+   "err": 73,
+   "browse": 145,
+   "resolve": 137,
+   "python": 116,
+   "prompt": 11895493,
+   "completion": 213076,
+   "calls": {
+    "browse_semantics": 230,
+    "resolve_semantics": 138,
+    "read_file": 348,
+    "run_sql": 652,
+    "run_python": 473
+   },
+   "trunc": 1
+  },
+  "E_notOD": {
+   "n": 27,
+   "correct": 0,
+   "limit": 12,
+   "any_error": 7,
+   "err": 15,
+   "browse": 27,
+   "resolve": 25,
+   "python": 23,
+   "prompt": 1766475,
+   "completion": 33885,
+   "calls": {
+    "browse_semantics": 40,
+    "read_file": 49,
+    "resolve_semantics": 25,
+    "run_python": 91,
+    "run_sql": 85
+   },
+   "trunc": 0
+  },
+  "E_notC": {
+   "n": 23,
+   "correct": 8,
+   "limit": 16,
+   "any_error": 11,
+   "err": 18,
+   "browse": 23,
+   "resolve": 21,
+   "python": 17,
+   "prompt": 1951325,
+   "completion": 37509,
+   "calls": {
+    "browse_semantics": 34,
+    "read_file": 48,
+    "run_sql": 111,
+    "run_python": 75,
+    "resolve_semantics": 21
+   },
+   "trunc": 0
+  },
+  "C_notE": {
+   "n": 15,
+   "correct": 6,
+   "limit": 4,
+   "any_error": 3,
+   "err": 5,
+   "browse": 15,
+   "resolve": 12,
+   "python": 10,
+   "prompt": 822595,
+   "completion": 14245,
+   "calls": {
+    "browse_semantics": 23,
+    "read_file": 25,
+    "run_sql": 46,
+    "resolve_semantics": 12,
+    "run_python": 33
+   },
+   "trunc": 0
+  },
+  "lost3": {
+   "n": 96,
+   "correct": 0,
+   "limit": 68,
+   "any_error": 33,
+   "err": 45,
+   "browse": 96,
+   "resolve": 93,
+   "python": 79,
+   "prompt": 8787724,
+   "completion": 151542,
+   "calls": {
+    "browse_semantics": 153,
+    "resolve_semantics": 94,
+    "read_file": 259,
+    "run_sql": 485,
+    "run_python": 328
+   },
+   "trunc": 1
+  }
+ },
+ "E": {
+  "ada": {
+   "n": 200,
+   "correct": 83,
+   "limit": 93,
+   "any_error": 34,
+   "err": 38,
+   "browse": 196,
+   "resolve": 187,
+   "python": 173,
+   "prompt": 20315362,
+   "completion": 374344,
+   "calls": {
+    "browse_semantics": 314,
+    "resolve_semantics": 189,
+    "run_sql": 254,
+    "run_python": 843,
+    "read_file": 372
+   },
+   "trunc": 1
+  },
+  "limit": {
+   "n": 93,
+   "correct": 23,
+   "limit": 93,
+   "any_error": 22,
+   "err": 26,
+   "browse": 93,
+   "resolve": 92,
+   "python": 91,
+   "prompt": 14241353,
+   "completion": 264159,
+   "calls": {
+    "browse_semantics": 171,
+    "resolve_semantics": 94,
+    "read_file": 247,
+    "run_python": 549,
+    "run_sql": 185
+   },
+   "trunc": 1
+  },
+  "ok": {
+   "n": 107,
+   "correct": 60,
+   "limit": 0,
+   "any_error": 12,
+   "err": 12,
+   "browse": 103,
+   "resolve": 95,
+   "python": 82,
+   "prompt": 6074009,
+   "completion": 110185,
+   "calls": {
+    "browse_semantics": 143,
+    "resolve_semantics": 95,
+    "run_sql": 69,
+    "run_python": 294,
+    "read_file": 125
+   },
+   "trunc": 0
+  },
+  "resolved": {
+   "n": 187,
+   "correct": 74,
+   "limit": 92,
+   "any_error": 28,
+   "err": 32,
+   "browse": 187,
+   "resolve": 187,
+   "python": 172,
+   "prompt": 20116157,
+   "completion": 369202,
+   "calls": {
+    "browse_semantics": 298,
+    "resolve_semantics": 189,
+    "run_sql": 212,
+    "run_python": 841,
+    "read_file": 364
+   },
+   "trunc": 1
+  },
+  "no_sem": {
+   "n": 4,
+   "correct": 4,
+   "limit": 0,
+   "any_error": 2,
+   "err": 2,
+   "browse": 0,
+   "resolve": 0,
+   "python": 0,
+   "prompt": 18148,
+   "completion": 439,
+   "calls": {
+    "run_sql": 7,
+    "read_file": 1
+   },
+   "trunc": 0
+  },
+  "has_error": {
+   "n": 34,
+   "correct": 14,
+   "limit": 22,
+   "any_error": 34,
+   "err": 38,
+   "browse": 32,
+   "resolve": 28,
+   "python": 28,
+   "prompt": 3814609,
+   "completion": 74119,
+   "calls": {
+    "browse_semantics": 55,
+    "run_sql": 79,
+    "read_file": 68,
+    "resolve_semantics": 28,
+    "run_python": 148
+   },
+   "trunc": 0
+  },
+  "wrong": {
+   "n": 117,
+   "correct": 0,
+   "limit": 70,
+   "any_error": 20,
+   "err": 23,
+   "browse": 117,
+   "resolve": 113,
+   "python": 108,
+   "prompt": 13972677,
+   "completion": 258267,
+   "calls": {
+    "browse_semantics": 191,
+    "resolve_semantics": 114,
+    "run_sql": 176,
+    "read_file": 267,
+    "run_python": 561
+   },
+   "trunc": 1
+  },
+  "E_notOD": {
+   "n": 27,
+   "correct": 27,
+   "limit": 6,
+   "any_error": 3,
+   "err": 3,
+   "browse": 27,
+   "resolve": 27,
+   "python": 27,
+   "prompt": 2737254,
+   "completion": 54329,
+   "calls": {
+    "browse_semantics": 38,
+    "read_file": 45,
+    "resolve_semantics": 27,
+    "run_python": 123,
+    "run_sql": 13
+   },
+   "trunc": 0
+  },
+  "E_notC": {
+   "n": 23,
+   "correct": 23,
+   "limit": 9,
+   "any_error": 3,
+   "err": 4,
+   "browse": 23,
+   "resolve": 23,
+   "python": 23,
+   "prompt": 2553969,
+   "completion": 48269,
+   "calls": {
+    "browse_semantics": 34,
+    "read_file": 43,
+    "run_sql": 23,
+    "resolve_semantics": 23,
+    "run_python": 109
+   },
+   "trunc": 0
+  },
+  "C_notE": {
+   "n": 15,
+   "correct": 0,
+   "limit": 4,
+   "any_error": 4,
+   "err": 4,
+   "browse": 15,
+   "resolve": 12,
+   "python": 12,
+   "prompt": 996223,
+   "completion": 17618,
+   "calls": {
+    "browse_semantics": 27,
+    "run_sql": 30,
+    "resolve_semantics": 13,
+    "read_file": 20,
+    "run_python": 41
+   },
+   "trunc": 1
+  },
+  "lost3": {
+   "n": 96,
+   "correct": 0,
+   "limit": 64,
+   "any_error": 14,
+   "err": 17,
+   "browse": 96,
+   "resolve": 96,
+   "python": 92,
+   "prompt": 12518998,
+   "completion": 234260,
+   "calls": {
+    "browse_semantics": 152,
+    "resolve_semantics": 96,
+    "run_sql": 125,
+    "read_file": 237,
+    "run_python": 507
+   },
+   "trunc": 0
+  }
+ },
+ "D": {
+  "ada": {
+   "n": 200,
+   "correct": 57,
+   "limit": 116,
+   "any_error": 66,
+   "err": 84,
+   "browse": 0,
+   "resolve": 0,
+   "python": 148,
+   "prompt": 16177772,
+   "completion": 238541,
+   "calls": {
+    "read_file": 495,
+    "run_sql": 1355,
+    "run_python": 560
+   },
+   "trunc": 0
+  },
+  "limit": {
+   "n": 116,
+   "correct": 25,
+   "limit": 116,
+   "any_error": 55,
+   "err": 72,
+   "browse": 0,
+   "resolve": 0,
+   "python": 98,
+   "prompt": 12553067,
+   "completion": 181614,
+   "calls": {
+    "run_sql": 1193,
+    "read_file": 341,
+    "run_python": 347
+   },
+   "trunc": 0
+  },
+  "ok": {
+   "n": 84,
+   "correct": 32,
+   "limit": 0,
+   "any_error": 11,
+   "err": 12,
+   "browse": 0,
+   "resolve": 0,
+   "python": 50,
+   "prompt": 3624705,
+   "completion": 56927,
+   "calls": {
+    "read_file": 154,
+    "run_sql": 162,
+    "run_python": 213
+   },
+   "trunc": 0
+  },
+  "resolved": {
+   "n": 0,
+   "correct": 0,
+   "limit": 0,
+   "any_error": 0,
+   "err": 0,
+   "browse": 0,
+   "resolve": 0,
+   "python": 0,
+   "prompt": 0,
+   "completion": 0,
+   "calls": {},
+   "trunc": 0
+  },
+  "no_sem": {
+   "n": 200,
+   "correct": 57,
+   "limit": 116,
+   "any_error": 66,
+   "err": 84,
+   "browse": 0,
+   "resolve": 0,
+   "python": 148,
+   "prompt": 16177772,
+   "completion": 238541,
+   "calls": {
+    "read_file": 495,
+    "run_sql": 1355,
+    "run_python": 560
+   },
+   "trunc": 0
+  },
+  "has_error": {
+   "n": 66,
+   "correct": 21,
+   "limit": 55,
+   "any_error": 66,
+   "err": 84,
+   "browse": 0,
+   "resolve": 0,
+   "python": 46,
+   "prompt": 6062111,
+   "completion": 91229,
+   "calls": {
+    "run_sql": 691,
+    "run_python": 127,
+    "read_file": 170
+   },
+   "trunc": 0
+  },
+  "wrong": {
+   "n": 143,
+   "correct": 0,
+   "limit": 91,
+   "any_error": 45,
+   "err": 62,
+   "browse": 0,
+   "resolve": 0,
+   "python": 122,
+   "prompt": 13300874,
+   "completion": 182250,
+   "calls": {
+    "read_file": 389,
+    "run_sql": 1087,
+    "run_python": 447
+   },
+   "trunc": 0
+  },
+  "E_notOD": {
+   "n": 27,
+   "correct": 0,
+   "limit": 16,
+   "any_error": 5,
+   "err": 5,
+   "browse": 0,
+   "resolve": 0,
+   "python": 24,
+   "prompt": 2163968,
+   "completion": 37464,
+   "calls": {
+    "read_file": 64,
+    "run_python": 114,
+    "run_sql": 135
+   },
+   "trunc": 0
+  },
+  "E_notC": {
+   "n": 23,
+   "correct": 6,
+   "limit": 15,
+   "any_error": 4,
+   "err": 4,
+   "browse": 0,
+   "resolve": 0,
+   "python": 19,
+   "prompt": 1963167,
+   "completion": 30483,
+   "calls": {
+    "read_file": 57,
+    "run_sql": 173,
+    "run_python": 70
+   },
+   "trunc": 0
+  },
+  "C_notE": {
+   "n": 15,
+   "correct": 5,
+   "limit": 5,
+   "any_error": 2,
+   "err": 2,
+   "browse": 0,
+   "resolve": 0,
+   "python": 11,
+   "prompt": 900355,
+   "completion": 16061,
+   "calls": {
+    "run_sql": 48,
+    "read_file": 33,
+    "run_python": 49
+   },
+   "trunc": 0
+  },
+  "lost3": {
+   "n": 96,
+   "correct": 3,
+   "limit": 66,
+   "any_error": 39,
+   "err": 56,
+   "browse": 0,
+   "resolve": 0,
+   "python": 79,
+   "prompt": 9530060,
+   "completion": 120393,
+   "calls": {
+    "read_file": 274,
+    "run_sql": 886,
+    "run_python": 247
+   },
+   "trunc": 0
+  }
+ }
+}

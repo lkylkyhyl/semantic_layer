@@ -1,0 +1,393 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" font-family="Microsoft YaHei, Arial, sans-serif" data-pptx-page-role="content">
+  <rect id="bg" data-pptx-role="background" x="0" y="0" width="1280" height="720" fill="#F8FAFC"/>
+  <rect id="top-rule" data-pptx-role="decoration" x="0" y="0" width="1280" height="4" fill="#0F294A"/>
+
+  <g id="header" data-pptx-bounds="56 20 1168 84">
+    <text x="56" y="44" font-size="16" font-weight="bold" fill="#2563EB">PART 03 · WITNESSGRAPH V1.2 实测结果（1 / 2 · 质量）</text>
+    <text x="56" y="86" font-family="SimSun, Cambria, serif" font-size="36" font-weight="bold" fill="#0F294A">WitnessGraph v1.2 与三种基线方法全量质量对比</text>
+    <line x1="56" y1="102" x2="1224" y2="102" stroke="#CBD5E1" stroke-width="1"/>
+  </g>
+
+  <g id="v11-quality-matrix" data-pptx-replace-with="table" data-pptx-bounds="56 118 592 546" data-pptx-fallback-sha256="8c70a0a99c31acc50aacc4f0579e467e8830cd4196093a783c5b0dc47b5a817c">
+    <metadata type="application/json">
+      {
+        "schema": "ppt-master.semantic-table.v2",
+        "x": 56,
+        "y": 118,
+        "width": 592,
+        "height": 546,
+        "name": "v11-quality-matrix",
+        "header_rows": 1,
+        "strict_grid": true,
+        "column_widths": [140, 96, 90, 94, 86, 86],
+        "row_heights": [46, 56, 55, 55, 55, 56, 55, 55, 56, 57],
+        "defaults": {
+          "cell": {
+            "borders": {
+              "top": {"style": "solid", "color": "#CBD5E1", "width": 1},
+              "bottom": {"style": "solid", "color": "#CBD5E1", "width": 1},
+              "left": {"style": "none"},
+              "right": {"style": "none"}
+            }
+          }
+        },
+        "style": {
+          "font_family": "Microsoft YaHei",
+          "font_size": 13,
+          "header_font_size": 13,
+          "header_fill": "#0F294A",
+          "header_text": "#FFFFFF",
+          "body_fill": "#FFFFFF",
+          "body_text": "#1E293B",
+          "band_row": false,
+          "valign": "middle",
+          "lang": "zh-CN"
+        },
+        "columns": [
+          {"text": "基准 / 切片", "align": "l", "bold": true},
+          {"text": "WG v1.2 Auto", "align": "r", "bold": true},
+          {"text": "WG v1.2 L0", "align": "r", "bold": true},
+          {"text": "C 修复版", "align": "r", "bold": true},
+          {"text": "E (Evo)", "align": "r", "bold": true},
+          {"text": "O (OGDA)", "align": "r", "bold": true}
+        ],
+        "rows": [
+          [
+            {"text": "OB-99 主分", "align": "l", "bold": true, "fill": "#EFF6FF", "color": "#0F294A"},
+            {"text": "0.3367 (99)", "align": "r", "bold": true, "fill": "#EFF6FF", "color": "#0F294A"},
+            {"text": "0.2731 (99)", "align": "r", "fill": "#EFF6FF", "color": "#1E293B"},
+            {"text": "0.2836 (72)", "align": "r", "fill": "#EFF6FF", "color": "#1E293B"},
+            {"text": "0.2258 (97)", "align": "r", "fill": "#EFF6FF", "color": "#1E293B"},
+            {"text": "0.2035 (72)", "align": "r", "fill": "#EFF6FF", "color": "#1E293B"}
+          ],
+          [
+            {"text": "├ BI-Bench (83)", "align": "l", "color": "#64748B"},
+            {"text": "0.4138", "align": "r", "bold": true, "color": "#0F294A"},
+            {"text": "0.3406", "align": "r", "color": "#1E293B"},
+            {"text": "0.3543", "align": "r", "color": "#1E293B"},
+            {"text": "0.2838", "align": "r", "color": "#1E293B"},
+            {"text": "0.2279", "align": "r", "color": "#1E293B"}
+          ],
+          [
+            {"text": "├ FDA-Bench (10)", "align": "l", "fill": "#F8FAFC", "color": "#64748B"},
+            {"text": "0.4541", "align": "r", "fill": "#F8FAFC", "color": "#1E293B"},
+            {"text": "0.3880", "align": "r", "fill": "#F8FAFC", "color": "#1E293B"},
+            {"text": "0.4725", "align": "r", "bold": true, "fill": "#F8FAFC", "color": "#2563EB"},
+            {"text": "0.3413", "align": "r", "fill": "#F8FAFC", "color": "#1E293B"},
+            {"text": "0.3514", "align": "r", "fill": "#F8FAFC", "color": "#1E293B"}
+          ],
+          [
+            {"text": "└ Krama (6 湖)", "align": "l", "color": "#64748B"},
+            {"text": "0.1423 (6)", "align": "r", "bold": true, "color": "#0F294A"},
+            {"text": "0.0908 (6)", "align": "r", "color": "#1E293B"},
+            {"text": "0.0240 (1)", "align": "r", "color": "#1E293B"},
+            {"text": "0.0523 (5)", "align": "r", "color": "#1E293B"},
+            {"text": "0.0314 (4)", "align": "r", "color": "#1E293B"}
+          ],
+          [
+            {"text": "Burr-58 Map-F1", "align": "l", "bold": true, "fill": "#EFF6FF", "color": "#0F294A"},
+            {"text": "0.7499 (58)", "align": "r", "bold": true, "fill": "#EFF6FF", "color": "#0F294A"},
+            {"text": "0.7458 (58)", "align": "r", "fill": "#EFF6FF", "color": "#1E293B"},
+            {"text": "0.7305 (58)", "align": "r", "fill": "#EFF6FF", "color": "#1E293B"},
+            {"text": "0.4924 (43)", "align": "r", "fill": "#EFF6FF", "color": "#1E293B"},
+            {"text": "0.6811 (57)", "align": "r", "fill": "#EFF6FF", "color": "#1E293B"}
+          ],
+          [
+            {"text": "├ Micro-54", "align": "l", "color": "#64748B"},
+            {"text": "0.7708", "align": "r", "bold": true, "color": "#0F294A"},
+            {"text": "0.7659", "align": "r", "color": "#1E293B"},
+            {"text": "0.7462", "align": "r", "color": "#1E293B"},
+            {"text": "0.5214", "align": "r", "color": "#1E293B"},
+            {"text": "0.7192", "align": "r", "color": "#1E293B"}
+          ],
+          [
+            {"text": "└ Real-4 (大库)", "align": "l", "fill": "#F8FAFC", "color": "#64748B"},
+            {"text": "0.4670", "align": "r", "fill": "#F8FAFC", "color": "#1E293B"},
+            {"text": "0.4743", "align": "r", "fill": "#F8FAFC", "color": "#1E293B"},
+            {"text": "0.5192", "align": "r", "bold": true, "fill": "#F8FAFC", "color": "#2563EB"},
+            {"text": "0.1015", "align": "r", "fill": "#F8FAFC", "color": "#1E293B"},
+            {"text": "0.1666", "align": "r", "fill": "#F8FAFC", "color": "#1E293B"}
+          ],
+          [
+            {"text": "DAB Official", "align": "l", "bold": true, "fill": "#EFF6FF", "color": "#0F294A"},
+            {"text": "41.0% (82)", "align": "r", "bold": true, "fill": "#EFF6FF", "color": "#0F294A"},
+            {"text": "—", "align": "r", "fill": "#EFF6FF", "color": "#64748B"},
+            {"text": "38.0% (76)", "align": "r", "fill": "#EFF6FF", "color": "#1E293B"},
+            {"text": "41.0% (82)", "align": "r", "bold": true, "fill": "#EFF6FF", "color": "#059669"},
+            {"text": "28.0% (56)", "align": "r", "fill": "#EFF6FF", "color": "#1E293B"}
+          ],
+          [
+            {"text": "└ Audited-Ext", "align": "l", "color": "#64748B"},
+            {"text": "42.0% (84)", "align": "r", "bold": true, "color": "#0F294A"},
+            {"text": "—", "align": "r", "color": "#64748B"},
+            {"text": "37.5% (75)", "align": "r", "color": "#1E293B"},
+            {"text": "41.5% (83)", "align": "r", "color": "#1E293B"},
+            {"text": "28.0% (56)", "align": "r", "color": "#1E293B"}
+          ]
+        ]
+      }
+    </metadata>
+
+    <rect x="56" y="118" width="592" height="546" fill="#FFFFFF"/>
+    <rect x="56" y="118" width="592" height="46" fill="#0F294A"/>
+
+    <rect x="56" y="164" width="592" height="56" fill="#EFF6FF"/>
+    <rect x="56" y="275" width="592" height="55" fill="#F8FAFC"/>
+    <rect x="56" y="385" width="592" height="56" fill="#EFF6FF"/>
+    <rect x="56" y="496" width="592" height="55" fill="#F8FAFC"/>
+    <rect x="56" y="551" width="592" height="56" fill="#EFF6FF"/>
+
+    <g stroke="#CBD5E1" stroke-width="1">
+      <line x1="56" y1="118" x2="648" y2="118"/>
+      <line x1="56" y1="164" x2="648" y2="164"/>
+      <line x1="56" y1="220" x2="648" y2="220"/>
+      <line x1="56" y1="275" x2="648" y2="275"/>
+      <line x1="56" y1="330" x2="648" y2="330"/>
+      <line x1="56" y1="385" x2="648" y2="385"/>
+      <line x1="56" y1="441" x2="648" y2="441"/>
+      <line x1="56" y1="496" x2="648" y2="496"/>
+      <line x1="56" y1="551" x2="648" y2="551"/>
+      <line x1="56" y1="607" x2="648" y2="607"/>
+      <line x1="56" y1="664" x2="648" y2="664"/>
+    </g>
+
+    <g font-size="13" font-weight="bold" fill="#FFFFFF">
+      <text x="64" y="146">基准 / 切片</text>
+      <text x="284" y="146" text-anchor="end">WG v1.2 Auto</text>
+      <text x="374" y="146" text-anchor="end">WG v1.2 L0</text>
+      <text x="468" y="146" text-anchor="end">C 修复版</text>
+      <text x="554" y="146" text-anchor="end">E (Evo)</text>
+      <text x="640" y="146" text-anchor="end">O (OGDA)</text>
+    </g>
+
+    <g font-size="13" fill="#1E293B">
+      <text x="64" y="197" font-weight="bold" fill="#0F294A">OB-99 主分</text>
+      <text x="284" y="197" text-anchor="end" font-weight="bold" fill="#0F294A">0.3367 (99)</text>
+      <text x="374" y="197" text-anchor="end">0.2731 (99)</text>
+      <text x="468" y="197" text-anchor="end">0.2836 (72)</text>
+      <text x="554" y="197" text-anchor="end">0.2258 (97)</text>
+      <text x="640" y="197" text-anchor="end">0.2035 (72)</text>
+
+      <text x="64" y="252" fill="#64748B">├ BI-Bench (83)</text>
+      <text x="284" y="252" text-anchor="end" font-weight="bold" fill="#0F294A">0.4138</text>
+      <text x="374" y="252" text-anchor="end">0.3406</text>
+      <text x="468" y="252" text-anchor="end">0.3543</text>
+      <text x="554" y="252" text-anchor="end">0.2838</text>
+      <text x="640" y="252" text-anchor="end">0.2279</text>
+
+      <text x="64" y="307" fill="#64748B">├ FDA-Bench (10)</text>
+      <text x="284" y="307" text-anchor="end">0.4541</text>
+      <text x="374" y="307" text-anchor="end">0.3880</text>
+      <text x="468" y="307" text-anchor="end" font-weight="bold" fill="#2563EB">0.4725</text>
+      <text x="554" y="307" text-anchor="end">0.3413</text>
+      <text x="640" y="307" text-anchor="end">0.3514</text>
+
+      <text x="64" y="362" fill="#64748B">└ Krama (6 湖)</text>
+      <text x="284" y="362" text-anchor="end" font-weight="bold" fill="#0F294A">0.1423 (6)</text>
+      <text x="374" y="362" text-anchor="end">0.0908 (6)</text>
+      <text x="468" y="362" text-anchor="end">0.0240 (1)</text>
+      <text x="554" y="362" text-anchor="end">0.0523 (5)</text>
+      <text x="640" y="362" text-anchor="end">0.0314 (4)</text>
+
+      <text x="64" y="418" font-weight="bold" fill="#0F294A">Burr-58 Map-F1</text>
+      <text x="284" y="418" text-anchor="end" font-weight="bold" fill="#0F294A">0.7499 (58)</text>
+      <text x="374" y="418" text-anchor="end">0.7458 (58)</text>
+      <text x="468" y="418" text-anchor="end">0.7305 (58)</text>
+      <text x="554" y="418" text-anchor="end">0.4924 (43)</text>
+      <text x="640" y="418" text-anchor="end">0.6811 (57)</text>
+
+      <text x="64" y="473" fill="#64748B">├ Micro-54</text>
+      <text x="284" y="473" text-anchor="end" font-weight="bold" fill="#0F294A">0.7708</text>
+      <text x="374" y="473" text-anchor="end">0.7659</text>
+      <text x="468" y="473" text-anchor="end">0.7462</text>
+      <text x="554" y="473" text-anchor="end">0.5214</text>
+      <text x="640" y="473" text-anchor="end">0.7192</text>
+
+      <text x="64" y="528" fill="#64748B">└ Real-4 (大库)</text>
+      <text x="284" y="528" text-anchor="end">0.4670</text>
+      <text x="374" y="528" text-anchor="end">0.4743</text>
+      <text x="468" y="528" text-anchor="end" font-weight="bold" fill="#2563EB">0.5192</text>
+      <text x="554" y="528" text-anchor="end">0.1015</text>
+      <text x="640" y="528" text-anchor="end">0.1666</text>
+
+      <text x="64" y="584" font-weight="bold" fill="#0F294A">DAB Official</text>
+      <text x="284" y="584" text-anchor="end" font-weight="bold" fill="#0F294A">41.0% (82)</text>
+      <text x="374" y="584" text-anchor="end" fill="#64748B">—</text>
+      <text x="468" y="584" text-anchor="end">38.0% (76)</text>
+      <text x="554" y="584" text-anchor="end" font-weight="bold" fill="#059669">41.0% (82)</text>
+      <text x="640" y="584" text-anchor="end">28.0% (56)</text>
+
+      <text x="64" y="640" fill="#64748B">└ Audited-Ext</text>
+      <text x="284" y="640" text-anchor="end" font-weight="bold" fill="#0F294A">42.0% (84)</text>
+      <text x="374" y="640" text-anchor="end" fill="#64748B">—</text>
+      <text x="468" y="640" text-anchor="end">37.5% (75)</text>
+      <text x="554" y="640" text-anchor="end">41.5% (83)</text>
+      <text x="640" y="640" text-anchor="end">28.0% (56)</text>
+    </g>
+  </g>
+
+  <g id="v12-quality-chart" data-pptx-replace-with="chart" data-pptx-bounds="668 118 556 546" data-pptx-fallback-sha256="6a6874a935b51791c6ca96ca6ccba1b1b03cdda3cb5c98161d7e51607587b097">
+    <metadata type="application/json">
+      {
+        "x": 668,
+        "y": 118,
+        "width": 556,
+        "height": 546,
+        "name": "v12-quality-chart",
+        "lang": "zh-CN",
+        "type": "column",
+        "grouping": "clustered",
+        "gap_width": 136,
+        "overlap": -14,
+        "plot_area": {"x": 722, "y": 220, "width": 486, "height": 372},
+        "title": {
+          "text": "三基准全量主分对比（WG v1.2 Auto vs 三种基线）",
+          "font_size": 17,
+          "font_family": "Microsoft YaHei",
+          "color": "#0F294A"
+        },
+        "show_legend": true,
+        "legend_position": "top",
+        "categories": ["OB-99 (官方主分)", "Burr-58 (Map-F1)", "DABstep (Official)"],
+        "series": [
+          {"name": "WG v1.2 Auto", "values": [0.3367, 0.7499, 0.41]},
+          {"name": "C 修复版", "values": [0.2836, 0.7305, 0.38]},
+          {"name": "E (Evo)", "values": [0.2258, 0.4924, 0.41]},
+          {"name": "O (OGDA)", "values": [0.2035, 0.6811, 0.28]}
+        ],
+        "data_labels": {
+          "show_value": true,
+          "position": "outside_end",
+          "number_format": "0.00",
+          "font_size": 12,
+          "font_family": "Arial",
+          "bold": true,
+          "color": "#1E293B"
+        },
+        "axes": {
+          "category": {
+            "kind": "text",
+            "position": "bottom",
+            "visible": true,
+            "label_position": "next_to",
+            "tick_marks": "none",
+            "font_size": 13,
+            "color": "#1E293B"
+          },
+          "value": {
+            "kind": "value",
+            "position": "left",
+            "visible": true,
+            "label_position": "next_to",
+            "minimum": 0,
+            "maximum": 0.8,
+            "major_unit": 0.2,
+            "number_format": "0.0",
+            "major_gridlines": true,
+            "tick_marks": "none",
+            "cross_between": "between",
+            "font_size": 12,
+            "color": "#64748B"
+          }
+        },
+        "style": {
+          "colors": ["#0F294A", "#2563EB", "#059669", "#94A3B8"],
+          "chart_area_fill": "#FFFFFF",
+          "plot_area_fill": "#FFFFFF",
+          "text_color": "#1E293B",
+          "axis_color": "#CBD5E1",
+          "grid_color": "#E2E8F0",
+          "font_family": "Microsoft YaHei",
+          "legend_font_size": 12
+        },
+        "notes": [
+          {"text": "统一 0–1 标尺；DABstep 柱图为 Official 准确率（Audited-Ext 见左表）", "x": 688, "y": 642, "width": 516, "height": 18, "font_size": 12, "color": "#64748B"}
+        ]
+      }
+    </metadata>
+
+    <rect x="668" y="118" width="556" height="546" rx="4" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+    <text x="688" y="152" font-size="17" font-weight="bold" fill="#0F294A">三基准全量主分对比（WG v1.2 Auto vs 三种基线）</text>
+
+    <g id="v12-quality-chart-legend" font-size="12" fill="#1E293B">
+      <rect x="688" y="174" width="12" height="12" rx="2" fill="#0F294A"/>
+      <text x="706" y="185">WG v1.2 Auto</text>
+      <rect x="814" y="174" width="12" height="12" rx="2" fill="#2563EB"/>
+      <text x="832" y="185">C 修复版</text>
+      <rect x="910" y="174" width="12" height="12" rx="2" fill="#059669"/>
+      <text x="928" y="185">E (Evo)</text>
+      <rect x="1000" y="174" width="12" height="12" rx="2" fill="#94A3B8"/>
+      <text x="1018" y="185">O (OGDA)</text>
+    </g>
+
+    <g id="v12-quality-chart-chartArea">
+      <!-- chart-plot-area: object=v12-quality-chart | 722,220,1208,592 -->
+      <rect x="722" y="220" width="486" height="372" fill="#FFFFFF"/>
+
+      <g id="v12-quality-chart-grid" stroke="#E2E8F0" stroke-width="1">
+        <line x1="722" y1="220" x2="1208" y2="220"/>
+        <line x1="722" y1="313" x2="1208" y2="313"/>
+        <line x1="722" y1="406" x2="1208" y2="406"/>
+        <line x1="722" y1="499" x2="1208" y2="499"/>
+      </g>
+
+      <g id="v12-quality-chart-axis" stroke="#CBD5E1" stroke-width="1.2">
+        <line x1="722" y1="220" x2="722" y2="592"/>
+        <line x1="722" y1="592" x2="1208" y2="592"/>
+      </g>
+
+      <g font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#64748B" text-anchor="end">
+        <text x="712" y="224">0.8</text>
+        <text x="712" y="317">0.6</text>
+        <text x="712" y="410">0.4</text>
+        <text x="712" y="503">0.2</text>
+        <text x="712" y="596">0.0</text>
+      </g>
+
+      <rect x="741" y="435.43" width="28" height="156.57" fill="#0F294A"/>
+      <rect x="773" y="460.13" width="28" height="131.87" fill="#2563EB"/>
+      <rect x="805" y="487.00" width="28" height="105.00" fill="#059669"/>
+      <rect x="837" y="497.37" width="28" height="94.63" fill="#94A3B8"/>
+
+      <rect x="903" y="243.30" width="28" height="348.70" fill="#0F294A"/>
+      <rect x="935" y="252.32" width="28" height="339.68" fill="#2563EB"/>
+      <rect x="967" y="363.03" width="28" height="228.97" fill="#059669"/>
+      <rect x="999" y="275.29" width="28" height="316.71" fill="#94A3B8"/>
+
+      <rect x="1065" y="401.35" width="28" height="190.65" fill="#0F294A"/>
+      <rect x="1097" y="415.30" width="28" height="176.70" fill="#2563EB"/>
+      <rect x="1129" y="401.35" width="28" height="190.65" fill="#059669"/>
+      <rect x="1161" y="461.80" width="28" height="130.20" fill="#94A3B8"/>
+
+      <g font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" font-weight="bold" fill="#1E293B" text-anchor="middle">
+        <text x="755" y="429" fill="#0F294A">0.34</text>
+        <text x="787" y="454">0.28</text>
+        <text x="819" y="481">0.23</text>
+        <text x="851" y="491">0.20</text>
+
+        <text x="917" y="237" fill="#0F294A">0.75</text>
+        <text x="949" y="246">0.73</text>
+        <text x="981" y="357">0.49</text>
+        <text x="1013" y="269">0.68</text>
+
+        <text x="1079" y="395" fill="#0F294A">0.41</text>
+        <text x="1111" y="409">0.38</text>
+        <text x="1143" y="395">0.41</text>
+        <text x="1175" y="456">0.28</text>
+      </g>
+
+      <g font-size="13" fill="#1E293B" text-anchor="middle">
+        <text x="803" y="616">OB-99 (官方主分)</text>
+        <text x="965" y="616">Burr-58 (Map-F1)</text>
+        <text x="1127" y="616">DABstep (Official)</text>
+      </g>
+    </g>
+
+    <text x="688" y="652" font-size="12" fill="#64748B">统一 0–1 标尺；DABstep 柱图为 Official 准确率（Audited-Ext 见左表）</text>
+  </g>
+
+  <g id="footer" data-pptx-role="footer" data-pptx-bounds="56 680 1168 30" font-size="14" fill="#64748B">
+    <text x="56" y="700">统一 Qwen3.8-27B 实测；括号为有效交付数（OB 与 Burr 失败计零，DABstep 共 200 题）</text>
+    <text x="1224" y="700" text-anchor="end">07 / 09</text>
+  </g>
+</svg>

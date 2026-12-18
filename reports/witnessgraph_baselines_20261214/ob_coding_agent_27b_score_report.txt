@@ -1,0 +1,28 @@
+# T1 Objective Evaluation (11-Metric Protocol: S 5 / M 3 / O 3)
+
+S layer (5): `parse`, `grain_lenient`, `join_semantic_f1`, `attr_semantics`, `metrics`; M layer (3): `column_binding`, `concept_match`, `conditional_mapping`; O layer (3): `relations`, `hierarchy`, `constraints`. Layer score = mean of applicable metrics in [0, 1]; Objective = (S + M + O) / 3, averaged within each dataset and then equally across datasets.
+
+## 1. Main Table (S / M / O and Three Views)
+
+| Config | Rank | Objective | S | M | O | Strict | Ok-Only |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| claude-qwen27b | 1 | 0.212 | 0.230 | 0.239 | 0.167 | 0.212 | 0.377 |
+
+## 2. By Dataset (Objective, Main View)
+
+| Config | bi-bench | fdabench | relbench | kramabench |
+|---|---:|---:|---:|---:|
+| claude-qwen27b | 0.251 | 0.378 |  | 0.007 |
+
+## 3. 11 Core Metrics Breakdown (Main View, non-ok = 0, Equal Dataset Weight)
+
+| Config | parse | grain_lenient | join_semantic_f1 | attr_semantics | metrics | column_binding | concept_match | conditional_mapping | relations | hierarchy | constraints |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| claude-qwen27b | 0.084 | 0.303 | 0.240 | 0.203 | 0.045 | 0.279 | 0.296 | 0.000 | 0.222 | 0.153 | 0.125 |
+
+## 4. 11 Core Metrics Breakdown (Ok-Only, with Diagnostic pk / join_f1 / column_mapping)
+
+| Config | parse | grain_lenient | join_semantic_f1 | attr_semantics | metrics | column_binding | concept_match | conditional_mapping | relations | hierarchy | constraints | pk | join_f1 | column_mapping |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| claude-qwen27b | 0.276 | 0.530 | 0.428 | 0.548 | 0.100 | 0.476 | 0.506 | 0.000 | 0.373 | 0.285 | 0.203 | 0.498 | 0.505 | 0.566 |
+

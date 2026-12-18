@@ -1,0 +1,1864 @@
+{
+  "source": "wg_experiments/results/dev_eval_27b/ob_dev18_v3/wg_27b_auto/runs/wg_27b_auto-qwen27b",
+  "method": "Archived prediction replay. The physical anchors and all original domains are retained. The only edits are metric identifier spelling and typed enum comparisons. Non-NULL core rows must have zero violations. Physical rows exclude the public reader’s null markers and use the 200,000 row file limit.",
+  "lakes": {
+    "biomedical": {
+      "physical_anchors": 96,
+      "before_violated": 37,
+      "after_violated": 0,
+      "after_invalid_syntax": 0,
+      "logical_constraints_passed": 96,
+      "internal_violations": 0,
+      "affected_columns": [
+        {
+          "file": "1-s2.0-S0092867420301070-mmc1.xlsx",
+          "sheet": "UCEC_CPTAC3_meta_table_V2.1",
+          "header_rows_skipped": 1,
+          "source_column": "hrd_brca1",
+          "logical_dataset": "c_1_s2_0_s0092867420301070_mmc1_ucec_cptac3_meta_table_v2_1",
+          "logical_field": "hrd_brca1",
+          "logical_type": "String",
+          "physical_reader_type": "DOUBLE",
+          "family_files": 1,
+          "concepts": [
+            "C1S20S0092867420301070Mmc1UcecCptac3MetaTableV21HrdBrca1"
+          ],
+          "ancestors": [],
+          "origin": "C1S20S0092867420301070Mmc1UcecCptac3MetaTableV21HrdBrca1",
+          "na_values": [
+            "NA"
+          ],
+          "evaluated": 103,
+          "before_clause": "value IN ('0','1','NA')",
+          "before_violating": 103,
+          "observed_canonical_values": [
+            [
+              "0.0",
+              96
+            ],
+            [
+              "1.0",
+              7
+            ]
+          ],
+          "after_clause": "CAST(value AS VARCHAR) IN ('0','1','NA') OR (typeof(value) <> 'VARCHAR' AND CAST(value AS VARCHAR) IN ('0.0','1.0'))",
+          "after_violating": 0
+        },
+        {
+          "file": "1-s2.0-S0092867420301070-mmc1.xlsx",
+          "sheet": "UCEC_CPTAC3_meta_table_V2.1",
+          "header_rows_skipped": 1,
+          "source_column": "hrd_brca1_or_brca2",
+          "logical_dataset": "c_1_s2_0_s0092867420301070_mmc1_ucec_cptac3_meta_table_v2_1",
+          "logical_field": "hrd_brca1_or_brca2",
+          "logical_type": "String",
+          "physical_reader_type": "DOUBLE",
+          "family_files": 1,
+          "concepts": [
+            "C1S20S0092867420301070Mmc1UcecCptac3MetaTableV21HrdBrca1OrBrca2"
+          ],
+          "ancestors": [],
+          "origin": "C1S20S0092867420301070Mmc1UcecCptac3MetaTableV21HrdBrca1OrBrca2",
+          "na_values": [
+            "NA"
+          ],
+          "evaluated": 103,
+          "before_clause": "value IN ('0','1','NA')",
+          "before_violating": 103,
+          "observed_canonical_values": [
+            [
+              "0.0",
+              93
+            ],
+            [
+              "1.0",
+              10
+            ]
+          ],
+          "after_clause": "CAST(value AS VARCHAR) IN ('0','1','NA') OR (typeof(value) <> 'VARCHAR' AND CAST(value AS VARCHAR) IN ('0.0','1.0'))",
+          "after_violating": 0
+        },
+        {
+          "file": "1-s2.0-S0092867420301070-mmc1.xlsx",
+          "sheet": "UCEC_CPTAC3_meta_table_V2.1",
+          "header_rows_skipped": 1,
+          "source_column": "hrd_brca2",
+          "logical_dataset": "c_1_s2_0_s0092867420301070_mmc1_ucec_cptac3_meta_table_v2_1",
+          "logical_field": "hrd_brca2",
+          "logical_type": "String",
+          "physical_reader_type": "DOUBLE",
+          "family_files": 1,
+          "concepts": [
+            "C1S20S0092867420301070Mmc1UcecCptac3MetaTableV21HrdBrca2"
+          ],
+          "ancestors": [],
+          "origin": "C1S20S0092867420301070Mmc1UcecCptac3MetaTableV21HrdBrca2",
+          "na_values": [
+            "NA"
+          ],
+          "evaluated": 103,
+          "before_clause": "value IN ('0','1','NA')",
+          "before_violating": 103,
+          "observed_canonical_values": [
+            [
+              "0.0",
+              98
+            ],
+            [
+              "1.0",
+              5
+            ]
+          ],
+          "after_clause": "CAST(value AS VARCHAR) IN ('0','1','NA') OR (typeof(value) <> 'VARCHAR' AND CAST(value AS VARCHAR) IN ('0.0','1.0'))",
+          "after_violating": 0
+        },
+        {
+          "file": "1-s2.0-S0092867420301070-mmc1.xlsx",
+          "sheet": "UCEC_CPTAC3_meta_table_V2.1",
+          "header_rows_skipped": 1,
+          "source_column": "lvsi",
+          "logical_dataset": "c_1_s2_0_s0092867420301070_mmc1_ucec_cptac3_meta_table_v2_1",
+          "logical_field": "lvsi",
+          "logical_type": "String",
+          "physical_reader_type": "DOUBLE",
+          "family_files": 1,
+          "concepts": [
+            "C1S20S0092867420301070Mmc1UcecCptac3MetaTableV21Lvsi"
+          ],
+          "ancestors": [],
+          "origin": "C1S20S0092867420301070Mmc1UcecCptac3MetaTableV21Lvsi",
+          "na_values": [
+            "NA"
+          ],
+          "evaluated": 101,
+          "before_clause": "value IN ('0','1','NA')",
+          "before_violating": 101,
+          "observed_canonical_values": [
+            [
+              "0.0",
+              68
+            ],
+            [
+              "1.0",
+              33
+            ]
+          ],
+          "after_clause": "CAST(value AS VARCHAR) IN ('0','1','NA') OR (typeof(value) <> 'VARCHAR' AND CAST(value AS VARCHAR) IN ('0.0','1.0'))",
+          "after_violating": 0
+        },
+        {
+          "file": "1-s2.0-S0092867420301070-mmc1.xlsx",
+          "sheet": "UCEC_CPTAC3_meta_table_V2.1",
+          "header_rows_skipped": 1,
+          "source_column": "pi3k_akt1",
+          "logical_dataset": "c_1_s2_0_s0092867420301070_mmc1_ucec_cptac3_meta_table_v2_1",
+          "logical_field": "pi3k_akt1",
+          "logical_type": "String",
+          "physical_reader_type": "DOUBLE",
+          "family_files": 1,
+          "concepts": [
+            "C1S20S0092867420301070Mmc1UcecCptac3MetaTableV21Pi3KAkt1"
+          ],
+          "ancestors": [],
+          "origin": "C1S20S0092867420301070Mmc1UcecCptac3MetaTableV21Pi3KAkt1",
+          "na_values": [
+            "NA"
+          ],
+          "evaluated": 103,
+          "before_clause": "value IN ('0','1','NA')",
+          "before_violating": 103,
+          "observed_canonical_values": [
+            [
+              "0.0",
+              99
+            ],
+            [
+              "1.0",
+              4
+            ]
+          ],
+          "after_clause": "CAST(value AS VARCHAR) IN ('0','1','NA') OR (typeof(value) <> 'VARCHAR' AND CAST(value AS VARCHAR) IN ('0.0','1.0'))",
+          "after_violating": 0
+        },
+        {
+          "file": "1-s2.0-S0092867420301070-mmc1.xlsx",
+          "sheet": "UCEC_CPTAC3_meta_table_V2.1",
+          "header_rows_skipped": 1,
+          "source_column": "pi3k_akt2",
+          "logical_dataset": "c_1_s2_0_s0092867420301070_mmc1_ucec_cptac3_meta_table_v2_1",
+          "logical_field": "pi3k_akt2",
+          "logical_type": "String",
+          "physical_reader_type": "DOUBLE",
+          "family_files": 1,
+          "concepts": [
+            "C1S20S0092867420301070Mmc1UcecCptac3MetaTableV21Pi3KAkt2"
+          ],
+          "ancestors": [],
+          "origin": "C1S20S0092867420301070Mmc1UcecCptac3MetaTableV21Pi3KAkt2",
+          "na_values": [
+            "NA"
+          ],
+          "evaluated": 103,
+          "before_clause": "value IN ('0','1','NA')",
+          "before_violating": 103,
+          "observed_canonical_values": [
+            [
+              "0.0",
+              101
+            ],
+            [
+              "1.0",
+              2
+            ]
+          ],
+          "after_clause": "CAST(value AS VARCHAR) IN ('0','1','NA') OR (typeof(value) <> 'VARCHAR' AND CAST(value AS VARCHAR) IN ('0.0','1.0'))",
+          "after_violating": 0
+        },
+        {
+          "file": "1-s2.0-S0092867420301070-mmc1.xlsx",
+          "sheet": "UCEC_CPTAC3_meta_table_V2.1",
+          "header_rows_skipped": 1,
+          "source_column": "pi3k_akt3",
+          "logical_dataset": "c_1_s2_0_s0092867420301070_mmc1_ucec_cptac3_meta_table_v2_1",
+          "logical_field": "pi3k_akt3",
+          "logical_type": "String",
+          "physical_reader_type": "DOUBLE",
+          "family_files": 1,
+          "concepts": [
+            "C1S20S0092867420301070Mmc1UcecCptac3MetaTableV21Pi3KAkt3"
+          ],
+          "ancestors": [],
+          "origin": "C1S20S0092867420301070Mmc1UcecCptac3MetaTableV21Pi3KAkt3",
+          "na_values": [
+            "NA"
+          ],
+          "evaluated": 103,
+          "before_clause": "value IN ('0','1','NA')",
+          "before_violating": 103,
+          "observed_canonical_values": [
+            [
+              "0.0",
+              98
+            ],
+            [
+              "1.0",
+              5
+            ]
+          ],
+          "after_clause": "CAST(value AS VARCHAR) IN ('0','1','NA') OR (typeof(value) <> 'VARCHAR' AND CAST(value AS VARCHAR) IN ('0.0','1.0'))",
+          "after_violating": 0
+        },
+        {
+          "file": "1-s2.0-S0092867420301070-mmc1.xlsx",
+          "sheet": "UCEC_CPTAC3_meta_table_V2.1",
+          "header_rows_skipped": 1,
+          "source_column": "pi3k_depdc5",
+          "logical_dataset": "c_1_s2_0_s0092867420301070_mmc1_ucec_cptac3_meta_table_v2_1",
+          "logical_field": "pi3k_depdc5",
+          "logical_type": "String",
+          "physical_reader_type": "DOUBLE",
+          "family_files": 1,
+          "concepts": [
+            "C1S20S0092867420301070Mmc1UcecCptac3MetaTableV21Pi3KDepdc5"
+          ],
+          "ancestors": [],
+          "origin": "C1S20S0092867420301070Mmc1UcecCptac3MetaTableV21Pi3KDepdc5",
+          "na_values": [
+            "NA"
+          ],
+          "evaluated": 103,
+          "before_clause": "value IN ('0','1','NA')",
+          "before_violating": 103,
+          "observed_canonical_values": [
+            [
+              "0.0",
+              99
+            ],
+            [
+              "1.0",
+              4
+            ]
+          ],
+          "after_clause": "CAST(value AS VARCHAR) IN ('0','1','NA') OR (typeof(value) <> 'VARCHAR' AND CAST(value AS VARCHAR) IN ('0.0','1.0'))",
+          "after_violating": 0
+        },
+        {
+          "file": "1-s2.0-S0092867420301070-mmc1.xlsx",
+          "sheet": "UCEC_CPTAC3_meta_table_V2.1",
+          "header_rows_skipped": 1,
+          "source_column": "pi3k_deptor",
+          "logical_dataset": "c_1_s2_0_s0092867420301070_mmc1_ucec_cptac3_meta_table_v2_1",
+          "logical_field": "pi3k_deptor",
+          "logical_type": "String",
+          "physical_reader_type": "DOUBLE",
+          "family_files": 1,
+          "concepts": [
+            "C1S20S0092867420301070Mmc1UcecCptac3MetaTableV21Pi3KDeptor"
+          ],
+          "ancestors": [],
+          "origin": "C1S20S0092867420301070Mmc1UcecCptac3MetaTableV21Pi3KDeptor",
+          "na_values": [
+            "NA"
+          ],
+          "evaluated": 103,
+          "before_clause": "value IN ('0','1','NA')",
+          "before_violating": 103,
+          "observed_canonical_values": [
+            [
+              "0.0",
+              101
+            ],
+            [
+              "1.0",
+              2
+            ]
+          ],
+          "after_clause": "CAST(value AS VARCHAR) IN ('0','1','NA') OR (typeof(value) <> 'VARCHAR' AND CAST(value AS VARCHAR) IN ('0.0','1.0'))",
+          "after_violating": 0
+        },
+        {
+          "file": "1-s2.0-S0092867420301070-mmc1.xlsx",
+          "sheet": "UCEC_CPTAC3_meta_table_V2.1",
+          "header_rows_skipped": 1,
+          "source_column": "pi3k_inpp4b",
+          "logical_dataset": "c_1_s2_0_s0092867420301070_mmc1_ucec_cptac3_meta_table_v2_1",
+          "logical_field": "pi3k_inpp4b",
+          "logical_type": "String",
+          "physical_reader_type": "DOUBLE",
+          "family_files": 1,
+          "concepts": [
+            "C1S20S0092867420301070Mmc1UcecCptac3MetaTableV21Pi3KInpp4B"
+          ],
+          "ancestors": [],
+          "origin": "C1S20S0092867420301070Mmc1UcecCptac3MetaTableV21Pi3KInpp4B",
+          "na_values": [
+            "NA"
+          ],
+          "evaluated": 103,
+          "before_clause": "value IN ('0','1','NA')",
+          "before_violating": 103,
+          "observed_canonical_values": [
+            [
+              "0.0",
+              98
+            ],
+            [
+              "1.0",
+              5
+            ]
+          ],
+          "after_clause": "CAST(value AS VARCHAR) IN ('0','1','NA') OR (typeof(value) <> 'VARCHAR' AND CAST(value AS VARCHAR) IN ('0.0','1.0'))",
+          "after_violating": 0
+        },
+        {
+          "file": "1-s2.0-S0092867420301070-mmc1.xlsx",
+          "sheet": "UCEC_CPTAC3_meta_table_V2.1",
+          "header_rows_skipped": 1,
+          "source_column": "pi3k_mapkap1",
+          "logical_dataset": "c_1_s2_0_s0092867420301070_mmc1_ucec_cptac3_meta_table_v2_1",
+          "logical_field": "pi3k_mapkap1",
+          "logical_type": "String",
+          "physical_reader_type": "DOUBLE",
+          "family_files": 1,
+          "concepts": [
+            "C1S20S0092867420301070Mmc1UcecCptac3MetaTableV21Pi3KMapkap1"
+          ],
+          "ancestors": [],
+          "origin": "C1S20S0092867420301070Mmc1UcecCptac3MetaTableV21Pi3KMapkap1",
+          "na_values": [
+            "NA"
+          ],
+          "evaluated": 103,
+          "before_clause": "value IN ('0','1','NA')",
+          "before_violating": 103,
+          "observed_canonical_values": [
+            [
+              "0.0",
+              99
+            ],
+            [
+              "1.0",
+              4
+            ]
+          ],
+          "after_clause": "CAST(value AS VARCHAR) IN ('0','1','NA') OR (typeof(value) <> 'VARCHAR' AND CAST(value AS VARCHAR) IN ('0.0','1.0'))",
+          "after_violating": 0
+        },
+        {
+          "file": "1-s2.0-S0092867420301070-mmc1.xlsx",
+          "sheet": "UCEC_CPTAC3_meta_table_V2.1",
+          "header_rows_skipped": 1,
+          "source_column": "pi3k_mlst8",
+          "logical_dataset": "c_1_s2_0_s0092867420301070_mmc1_ucec_cptac3_meta_table_v2_1",
+          "logical_field": "pi3k_mlst8",
+          "logical_type": "String",
+          "physical_reader_type": "DOUBLE",
+          "family_files": 1,
+          "concepts": [
+            "C1S20S0092867420301070Mmc1UcecCptac3MetaTableV21Pi3KMlst8"
+          ],
+          "ancestors": [],
+          "origin": "C1S20S0092867420301070Mmc1UcecCptac3MetaTableV21Pi3KMlst8",
+          "na_values": [
+            "NA"
+          ],
+          "evaluated": 103,
+          "before_clause": "value IN ('0','1','NA')",
+          "before_violating": 103,
+          "observed_canonical_values": [
+            [
+              "0.0",
+              102
+            ],
+            [
+              "1.0",
+              1
+            ]
+          ],
+          "after_clause": "CAST(value AS VARCHAR) IN ('0','1','NA') OR (typeof(value) <> 'VARCHAR' AND CAST(value AS VARCHAR) IN ('0.0','1.0'))",
+          "after_violating": 0
+        },
+        {
+          "file": "1-s2.0-S0092867420301070-mmc1.xlsx",
+          "sheet": "UCEC_CPTAC3_meta_table_V2.1",
+          "header_rows_skipped": 1,
+          "source_column": "pi3k_mtor",
+          "logical_dataset": "c_1_s2_0_s0092867420301070_mmc1_ucec_cptac3_meta_table_v2_1",
+          "logical_field": "pi3k_mtor",
+          "logical_type": "String",
+          "physical_reader_type": "DOUBLE",
+          "family_files": 1,
+          "concepts": [
+            "C1S20S0092867420301070Mmc1UcecCptac3MetaTableV21Pi3KMtor"
+          ],
+          "ancestors": [],
+          "origin": "C1S20S0092867420301070Mmc1UcecCptac3MetaTableV21Pi3KMtor",
+          "na_values": [
+            "NA"
+          ],
+          "evaluated": 103,
+          "before_clause": "value IN ('0','1','NA')",
+          "before_violating": 103,
+          "observed_canonical_values": [
+            [
+              "0.0",
+              91
+            ],
+            [
+              "1.0",
+              12
+            ]
+          ],
+          "after_clause": "CAST(value AS VARCHAR) IN ('0','1','NA') OR (typeof(value) <> 'VARCHAR' AND CAST(value AS VARCHAR) IN ('0.0','1.0'))",
+          "after_violating": 0
+        },
+        {
+          "file": "1-s2.0-S0092867420301070-mmc1.xlsx",
+          "sheet": "UCEC_CPTAC3_meta_table_V2.1",
+          "header_rows_skipped": 1,
+          "source_column": "pi3k_nprl2",
+          "logical_dataset": "c_1_s2_0_s0092867420301070_mmc1_ucec_cptac3_meta_table_v2_1",
+          "logical_field": "pi3k_nprl2",
+          "logical_type": "String",
+          "physical_reader_type": "DOUBLE",
+          "family_files": 1,
+          "concepts": [
+            "C1S20S0092867420301070Mmc1UcecCptac3MetaTableV21Pi3KNprl2"
+          ],
+          "ancestors": [],
+          "origin": "C1S20S0092867420301070Mmc1UcecCptac3MetaTableV21Pi3KNprl2",
+          "na_values": [
+            "NA"
+          ],
+          "evaluated": 103,
+          "before_clause": "value IN ('0','1','NA')",
+          "before_violating": 103,
+          "observed_canonical_values": [
+            [
+              "0.0",
+              101
+            ],
+            [
+              "1.0",
+              2
+            ]
+          ],
+          "after_clause": "CAST(value AS VARCHAR) IN ('0','1','NA') OR (typeof(value) <> 'VARCHAR' AND CAST(value AS VARCHAR) IN ('0.0','1.0'))",
+          "after_violating": 0
+        },
+        {
+          "file": "1-s2.0-S0092867420301070-mmc1.xlsx",
+          "sheet": "UCEC_CPTAC3_meta_table_V2.1",
+          "header_rows_skipped": 1,
+          "source_column": "pi3k_nprl3",
+          "logical_dataset": "c_1_s2_0_s0092867420301070_mmc1_ucec_cptac3_meta_table_v2_1",
+          "logical_field": "pi3k_nprl3",
+          "logical_type": "String",
+          "physical_reader_type": "DOUBLE",
+          "family_files": 1,
+          "concepts": [
+            "C1S20S0092867420301070Mmc1UcecCptac3MetaTableV21Pi3KNprl3"
+          ],
+          "ancestors": [],
+          "origin": "C1S20S0092867420301070Mmc1UcecCptac3MetaTableV21Pi3KNprl3",
+          "na_values": [
+            "NA"
+          ],
+          "evaluated": 103,
+          "before_clause": "value IN ('0','1','NA')",
+          "before_violating": 103,
+          "observed_canonical_values": [
+            [
+              "0.0",
+              100
+            ],
+            [
+              "1.0",
+              3
+            ]
+          ],
+          "after_clause": "CAST(value AS VARCHAR) IN ('0','1','NA') OR (typeof(value) <> 'VARCHAR' AND CAST(value AS VARCHAR) IN ('0.0','1.0'))",
+          "after_violating": 0
+        },
+        {
+          "file": "1-s2.0-S0092867420301070-mmc1.xlsx",
+          "sheet": "UCEC_CPTAC3_meta_table_V2.1",
+          "header_rows_skipped": 1,
+          "source_column": "pi3k_pathway",
+          "logical_dataset": "c_1_s2_0_s0092867420301070_mmc1_ucec_cptac3_meta_table_v2_1",
+          "logical_field": "pi3k_pathway",
+          "logical_type": "String",
+          "physical_reader_type": "DOUBLE",
+          "family_files": 1,
+          "concepts": [
+            "C1S20S0092867420301070Mmc1UcecCptac3MetaTableV21Pi3KPathway"
+          ],
+          "ancestors": [],
+          "origin": "C1S20S0092867420301070Mmc1UcecCptac3MetaTableV21Pi3KPathway",
+          "na_values": [
+            "NA"
+          ],
+          "evaluated": 103,
+          "before_clause": "value IN ('0','1','NA')",
+          "before_violating": 103,
+          "observed_canonical_values": [
+            [
+              "1.0",
+              93
+            ],
+            [
+              "0.0",
+              10
+            ]
+          ],
+          "after_clause": "CAST(value AS VARCHAR) IN ('0','1','NA') OR (typeof(value) <> 'VARCHAR' AND CAST(value AS VARCHAR) IN ('0.0','1.0'))",
+          "after_violating": 0
+        },
+        {
+          "file": "1-s2.0-S0092867420301070-mmc1.xlsx",
+          "sheet": "UCEC_CPTAC3_meta_table_V2.1",
+          "header_rows_skipped": 1,
+          "source_column": "pi3k_pdk1",
+          "logical_dataset": "c_1_s2_0_s0092867420301070_mmc1_ucec_cptac3_meta_table_v2_1",
+          "logical_field": "pi3k_pdk1",
+          "logical_type": "String",
+          "physical_reader_type": "DOUBLE",
+          "family_files": 1,
+          "concepts": [
+            "C1S20S0092867420301070Mmc1UcecCptac3MetaTableV21Pi3KPdk1"
+          ],
+          "ancestors": [],
+          "origin": "C1S20S0092867420301070Mmc1UcecCptac3MetaTableV21Pi3KPdk1",
+          "na_values": [
+            "NA"
+          ],
+          "evaluated": 103,
+          "before_clause": "value IN ('0','1','NA')",
+          "before_violating": 103,
+          "observed_canonical_values": [
+            [
+              "0.0",
+              102
+            ],
+            [
+              "1.0",
+              1
+            ]
+          ],
+          "after_clause": "CAST(value AS VARCHAR) IN ('0','1','NA') OR (typeof(value) <> 'VARCHAR' AND CAST(value AS VARCHAR) IN ('0.0','1.0'))",
+          "after_violating": 0
+        },
+        {
+          "file": "1-s2.0-S0092867420301070-mmc1.xlsx",
+          "sheet": "UCEC_CPTAC3_meta_table_V2.1",
+          "header_rows_skipped": 1,
+          "source_column": "pi3k_pik3ca",
+          "logical_dataset": "c_1_s2_0_s0092867420301070_mmc1_ucec_cptac3_meta_table_v2_1",
+          "logical_field": "pi3k_pik3ca",
+          "logical_type": "String",
+          "physical_reader_type": "DOUBLE",
+          "family_files": 1,
+          "concepts": [
+            "C1S20S0092867420301070Mmc1UcecCptac3MetaTableV21Pi3KPik3Ca"
+          ],
+          "ancestors": [],
+          "origin": "C1S20S0092867420301070Mmc1UcecCptac3MetaTableV21Pi3KPik3Ca",
+          "na_values": [
+            "NA"
+          ],
+          "evaluated": 103,
+          "before_clause": "value IN ('0','1','NA')",
+          "before_violating": 103,
+          "observed_canonical_values": [
+            [
+              "0.0",
+              54
+            ],
+            [
+              "1.0",
+              49
+            ]
+          ],
+          "after_clause": "CAST(value AS VARCHAR) IN ('0','1','NA') OR (typeof(value) <> 'VARCHAR' AND CAST(value AS VARCHAR) IN ('0.0','1.0'))",
+          "after_violating": 0
+        },
+        {
+          "file": "1-s2.0-S0092867420301070-mmc1.xlsx",
+          "sheet": "UCEC_CPTAC3_meta_table_V2.1",
+          "header_rows_skipped": 1,
+          "source_column": "pi3k_pik3cb",
+          "logical_dataset": "c_1_s2_0_s0092867420301070_mmc1_ucec_cptac3_meta_table_v2_1",
+          "logical_field": "pi3k_pik3cb",
+          "logical_type": "String",
+          "physical_reader_type": "DOUBLE",
+          "family_files": 1,
+          "concepts": [
+            "C1S20S0092867420301070Mmc1UcecCptac3MetaTableV21Pi3KPik3Cb"
+          ],
+          "ancestors": [],
+          "origin": "C1S20S0092867420301070Mmc1UcecCptac3MetaTableV21Pi3KPik3Cb",
+          "na_values": [
+            "NA"
+          ],
+          "evaluated": 103,
+          "before_clause": "value IN ('0','1','NA')",
+          "before_violating": 103,
+          "observed_canonical_values": [
+            [
+              "0.0",
+              98
+            ],
+            [
+              "1.0",
+              5
+            ]
+          ],
+          "after_clause": "CAST(value AS VARCHAR) IN ('0','1','NA') OR (typeof(value) <> 'VARCHAR' AND CAST(value AS VARCHAR) IN ('0.0','1.0'))",
+          "after_violating": 0
+        },
+        {
+          "file": "1-s2.0-S0092867420301070-mmc1.xlsx",
+          "sheet": "UCEC_CPTAC3_meta_table_V2.1",
+          "header_rows_skipped": 1,
+          "source_column": "pi3k_pik3r1",
+          "logical_dataset": "c_1_s2_0_s0092867420301070_mmc1_ucec_cptac3_meta_table_v2_1",
+          "logical_field": "pi3k_pik3r1",
+          "logical_type": "String",
+          "physical_reader_type": "DOUBLE",
+          "family_files": 1,
+          "concepts": [
+            "C1S20S0092867420301070Mmc1UcecCptac3MetaTableV21Pi3KPik3R1"
+          ],
+          "ancestors": [],
+          "origin": "C1S20S0092867420301070Mmc1UcecCptac3MetaTableV21Pi3KPik3R1",
+          "na_values": [
+            "NA"
+          ],
+          "evaluated": 103,
+          "before_clause": "value IN ('0','1','NA')",
+          "before_violating": 103,
+          "observed_canonical_values": [
+            [
+              "0.0",
+              65
+            ],
+            [
+              "1.0",
+              38
+            ]
+          ],
+          "after_clause": "CAST(value AS VARCHAR) IN ('0','1','NA') OR (typeof(value) <> 'VARCHAR' AND CAST(value AS VARCHAR) IN ('0.0','1.0'))",
+          "after_violating": 0
+        },
+        {
+          "file": "1-s2.0-S0092867420301070-mmc1.xlsx",
+          "sheet": "UCEC_CPTAC3_meta_table_V2.1",
+          "header_rows_skipped": 1,
+          "source_column": "pi3k_pik3r2",
+          "logical_dataset": "c_1_s2_0_s0092867420301070_mmc1_ucec_cptac3_meta_table_v2_1",
+          "logical_field": "pi3k_pik3r2",
+          "logical_type": "String",
+          "physical_reader_type": "DOUBLE",
+          "family_files": 1,
+          "concepts": [
+            "C1S20S0092867420301070Mmc1UcecCptac3MetaTableV21Pi3KPik3R2"
+          ],
+          "ancestors": [],
+          "origin": "C1S20S0092867420301070Mmc1UcecCptac3MetaTableV21Pi3KPik3R2",
+          "na_values": [
+            "NA"
+          ],
+          "evaluated": 103,
+          "before_clause": "value IN ('0','1','NA')",
+          "before_violating": 103,
+          "observed_canonical_values": [
+            [
+              "0.0",
+              94
+            ],
+            [
+              "1.0",
+              9
+            ]
+          ],
+          "after_clause": "CAST(value AS VARCHAR) IN ('0','1','NA') OR (typeof(value) <> 'VARCHAR' AND CAST(value AS VARCHAR) IN ('0.0','1.0'))",
+          "after_violating": 0
+        },
+        {
+          "file": "1-s2.0-S0092867420301070-mmc1.xlsx",
+          "sheet": "UCEC_CPTAC3_meta_table_V2.1",
+          "header_rows_skipped": 1,
+          "source_column": "pi3k_ppp2r1a",
+          "logical_dataset": "c_1_s2_0_s0092867420301070_mmc1_ucec_cptac3_meta_table_v2_1",
+          "logical_field": "pi3k_ppp2r1a",
+          "logical_type": "String",
+          "physical_reader_type": "DOUBLE",
+          "family_files": 1,
+          "concepts": [
+            "C1S20S0092867420301070Mmc1UcecCptac3MetaTableV21Pi3KPpp2R1A"
+          ],
+          "ancestors": [],
+          "origin": "C1S20S0092867420301070Mmc1UcecCptac3MetaTableV21Pi3KPpp2R1A",
+          "na_values": [
+            "NA"
+          ],
+          "evaluated": 103,
+          "before_clause": "value IN ('0','1','NA')",
+          "before_violating": 103,
+          "observed_canonical_values": [
+            [
+              "0.0",
+              92
+            ],
+            [
+              "1.0",
+              11
+            ]
+          ],
+          "after_clause": "CAST(value AS VARCHAR) IN ('0','1','NA') OR (typeof(value) <> 'VARCHAR' AND CAST(value AS VARCHAR) IN ('0.0','1.0'))",
+          "after_violating": 0
+        },
+        {
+          "file": "1-s2.0-S0092867420301070-mmc1.xlsx",
+          "sheet": "UCEC_CPTAC3_meta_table_V2.1",
+          "header_rows_skipped": 1,
+          "source_column": "pi3k_pten",
+          "logical_dataset": "c_1_s2_0_s0092867420301070_mmc1_ucec_cptac3_meta_table_v2_1",
+          "logical_field": "pi3k_pten",
+          "logical_type": "String",
+          "physical_reader_type": "DOUBLE",
+          "family_files": 1,
+          "concepts": [
+            "C1S20S0092867420301070Mmc1UcecCptac3MetaTableV21Pi3KPten"
+          ],
+          "ancestors": [],
+          "origin": "C1S20S0092867420301070Mmc1UcecCptac3MetaTableV21Pi3KPten",
+          "na_values": [
+            "NA"
+          ],
+          "evaluated": 103,
+          "before_clause": "value IN ('0','1','NA')",
+          "before_violating": 103,
+          "observed_canonical_values": [
+            [
+              "1.0",
+              78
+            ],
+            [
+              "0.0",
+              25
+            ]
+          ],
+          "after_clause": "CAST(value AS VARCHAR) IN ('0','1','NA') OR (typeof(value) <> 'VARCHAR' AND CAST(value AS VARCHAR) IN ('0.0','1.0'))",
+          "after_violating": 0
+        },
+        {
+          "file": "1-s2.0-S0092867420301070-mmc1.xlsx",
+          "sheet": "UCEC_CPTAC3_meta_table_V2.1",
+          "header_rows_skipped": 1,
+          "source_column": "pi3k_rheb",
+          "logical_dataset": "c_1_s2_0_s0092867420301070_mmc1_ucec_cptac3_meta_table_v2_1",
+          "logical_field": "pi3k_rheb",
+          "logical_type": "String",
+          "physical_reader_type": "DOUBLE",
+          "family_files": 1,
+          "concepts": [
+            "C1S20S0092867420301070Mmc1UcecCptac3MetaTableV21Pi3KRheb"
+          ],
+          "ancestors": [],
+          "origin": "C1S20S0092867420301070Mmc1UcecCptac3MetaTableV21Pi3KRheb",
+          "na_values": [
+            "NA"
+          ],
+          "evaluated": 103,
+          "before_clause": "value IN ('0','1','NA')",
+          "before_violating": 103,
+          "observed_canonical_values": [
+            [
+              "0.0",
+              101
+            ],
+            [
+              "1.0",
+              2
+            ]
+          ],
+          "after_clause": "CAST(value AS VARCHAR) IN ('0','1','NA') OR (typeof(value) <> 'VARCHAR' AND CAST(value AS VARCHAR) IN ('0.0','1.0'))",
+          "after_violating": 0
+        },
+        {
+          "file": "1-s2.0-S0092867420301070-mmc1.xlsx",
+          "sheet": "UCEC_CPTAC3_meta_table_V2.1",
+          "header_rows_skipped": 1,
+          "source_column": "pi3k_rictor",
+          "logical_dataset": "c_1_s2_0_s0092867420301070_mmc1_ucec_cptac3_meta_table_v2_1",
+          "logical_field": "pi3k_rictor",
+          "logical_type": "String",
+          "physical_reader_type": "DOUBLE",
+          "family_files": 1,
+          "concepts": [
+            "C1S20S0092867420301070Mmc1UcecCptac3MetaTableV21Pi3KRictor"
+          ],
+          "ancestors": [],
+          "origin": "C1S20S0092867420301070Mmc1UcecCptac3MetaTableV21Pi3KRictor",
+          "na_values": [
+            "NA"
+          ],
+          "evaluated": 103,
+          "before_clause": "value IN ('0','1','NA')",
+          "before_violating": 103,
+          "observed_canonical_values": [
+            [
+              "0.0",
+              99
+            ],
+            [
+              "1.0",
+              4
+            ]
+          ],
+          "after_clause": "CAST(value AS VARCHAR) IN ('0','1','NA') OR (typeof(value) <> 'VARCHAR' AND CAST(value AS VARCHAR) IN ('0.0','1.0'))",
+          "after_violating": 0
+        },
+        {
+          "file": "1-s2.0-S0092867420301070-mmc1.xlsx",
+          "sheet": "UCEC_CPTAC3_meta_table_V2.1",
+          "header_rows_skipped": 1,
+          "source_column": "pi3k_rps6",
+          "logical_dataset": "c_1_s2_0_s0092867420301070_mmc1_ucec_cptac3_meta_table_v2_1",
+          "logical_field": "pi3k_rps6",
+          "logical_type": "String",
+          "physical_reader_type": "DOUBLE",
+          "family_files": 1,
+          "concepts": [
+            "C1S20S0092867420301070Mmc1UcecCptac3MetaTableV21Pi3KRps6"
+          ],
+          "ancestors": [],
+          "origin": "C1S20S0092867420301070Mmc1UcecCptac3MetaTableV21Pi3KRps6",
+          "na_values": [
+            "NA"
+          ],
+          "evaluated": 103,
+          "before_clause": "value IN ('0','1','NA')",
+          "before_violating": 103,
+          "observed_canonical_values": [
+            [
+              "0.0",
+              101
+            ],
+            [
+              "1.0",
+              2
+            ]
+          ],
+          "after_clause": "CAST(value AS VARCHAR) IN ('0','1','NA') OR (typeof(value) <> 'VARCHAR' AND CAST(value AS VARCHAR) IN ('0.0','1.0'))",
+          "after_violating": 0
+        },
+        {
+          "file": "1-s2.0-S0092867420301070-mmc1.xlsx",
+          "sheet": "UCEC_CPTAC3_meta_table_V2.1",
+          "header_rows_skipped": 1,
+          "source_column": "pi3k_rps6kb1",
+          "logical_dataset": "c_1_s2_0_s0092867420301070_mmc1_ucec_cptac3_meta_table_v2_1",
+          "logical_field": "pi3k_rps6kb1",
+          "logical_type": "String",
+          "physical_reader_type": "DOUBLE",
+          "family_files": 1,
+          "concepts": [
+            "C1S20S0092867420301070Mmc1UcecCptac3MetaTableV21Pi3KRps6Kb1"
+          ],
+          "ancestors": [],
+          "origin": "C1S20S0092867420301070Mmc1UcecCptac3MetaTableV21Pi3KRps6Kb1",
+          "na_values": [
+            "NA"
+          ],
+          "evaluated": 103,
+          "before_clause": "value IN ('0','1','NA')",
+          "before_violating": 103,
+          "observed_canonical_values": [
+            [
+              "0.0",
+              102
+            ],
+            [
+              "1.0",
+              1
+            ]
+          ],
+          "after_clause": "CAST(value AS VARCHAR) IN ('0','1','NA') OR (typeof(value) <> 'VARCHAR' AND CAST(value AS VARCHAR) IN ('0.0','1.0'))",
+          "after_violating": 0
+        },
+        {
+          "file": "1-s2.0-S0092867420301070-mmc1.xlsx",
+          "sheet": "UCEC_CPTAC3_meta_table_V2.1",
+          "header_rows_skipped": 1,
+          "source_column": "pi3k_rptor",
+          "logical_dataset": "c_1_s2_0_s0092867420301070_mmc1_ucec_cptac3_meta_table_v2_1",
+          "logical_field": "pi3k_rptor",
+          "logical_type": "String",
+          "physical_reader_type": "DOUBLE",
+          "family_files": 1,
+          "concepts": [
+            "C1S20S0092867420301070Mmc1UcecCptac3MetaTableV21Pi3KRptor"
+          ],
+          "ancestors": [],
+          "origin": "C1S20S0092867420301070Mmc1UcecCptac3MetaTableV21Pi3KRptor",
+          "na_values": [
+            "NA"
+          ],
+          "evaluated": 103,
+          "before_clause": "value IN ('0','1','NA')",
+          "before_violating": 103,
+          "observed_canonical_values": [
+            [
+              "0.0",
+              101
+            ],
+            [
+              "1.0",
+              2
+            ]
+          ],
+          "after_clause": "CAST(value AS VARCHAR) IN ('0','1','NA') OR (typeof(value) <> 'VARCHAR' AND CAST(value AS VARCHAR) IN ('0.0','1.0'))",
+          "after_violating": 0
+        },
+        {
+          "file": "1-s2.0-S0092867420301070-mmc1.xlsx",
+          "sheet": "UCEC_CPTAC3_meta_table_V2.1",
+          "header_rows_skipped": 1,
+          "source_column": "pi3k_stk11",
+          "logical_dataset": "c_1_s2_0_s0092867420301070_mmc1_ucec_cptac3_meta_table_v2_1",
+          "logical_field": "pi3k_stk11",
+          "logical_type": "String",
+          "physical_reader_type": "DOUBLE",
+          "family_files": 1,
+          "concepts": [
+            "C1S20S0092867420301070Mmc1UcecCptac3MetaTableV21Pi3KStk11"
+          ],
+          "ancestors": [],
+          "origin": "C1S20S0092867420301070Mmc1UcecCptac3MetaTableV21Pi3KStk11",
+          "na_values": [
+            "NA"
+          ],
+          "evaluated": 103,
+          "before_clause": "value IN ('0','1','NA')",
+          "before_violating": 103,
+          "observed_canonical_values": [
+            [
+              "0.0",
+              102
+            ],
+            [
+              "1.0",
+              1
+            ]
+          ],
+          "after_clause": "CAST(value AS VARCHAR) IN ('0','1','NA') OR (typeof(value) <> 'VARCHAR' AND CAST(value AS VARCHAR) IN ('0.0','1.0'))",
+          "after_violating": 0
+        },
+        {
+          "file": "1-s2.0-S0092867420301070-mmc1.xlsx",
+          "sheet": "UCEC_CPTAC3_meta_table_V2.1",
+          "header_rows_skipped": 1,
+          "source_column": "pi3k_tsc1",
+          "logical_dataset": "c_1_s2_0_s0092867420301070_mmc1_ucec_cptac3_meta_table_v2_1",
+          "logical_field": "pi3k_tsc1",
+          "logical_type": "String",
+          "physical_reader_type": "DOUBLE",
+          "family_files": 1,
+          "concepts": [
+            "C1S20S0092867420301070Mmc1UcecCptac3MetaTableV21Pi3KTsc1"
+          ],
+          "ancestors": [],
+          "origin": "C1S20S0092867420301070Mmc1UcecCptac3MetaTableV21Pi3KTsc1",
+          "na_values": [
+            "NA"
+          ],
+          "evaluated": 103,
+          "before_clause": "value IN ('0','1','NA')",
+          "before_violating": 103,
+          "observed_canonical_values": [
+            [
+              "0.0",
+              98
+            ],
+            [
+              "1.0",
+              5
+            ]
+          ],
+          "after_clause": "CAST(value AS VARCHAR) IN ('0','1','NA') OR (typeof(value) <> 'VARCHAR' AND CAST(value AS VARCHAR) IN ('0.0','1.0'))",
+          "after_violating": 0
+        },
+        {
+          "file": "1-s2.0-S0092867420301070-mmc1.xlsx",
+          "sheet": "UCEC_CPTAC3_meta_table_V2.1",
+          "header_rows_skipped": 1,
+          "source_column": "pi3k_tsc2",
+          "logical_dataset": "c_1_s2_0_s0092867420301070_mmc1_ucec_cptac3_meta_table_v2_1",
+          "logical_field": "pi3k_tsc2",
+          "logical_type": "String",
+          "physical_reader_type": "DOUBLE",
+          "family_files": 1,
+          "concepts": [
+            "C1S20S0092867420301070Mmc1UcecCptac3MetaTableV21Pi3KTsc2"
+          ],
+          "ancestors": [],
+          "origin": "C1S20S0092867420301070Mmc1UcecCptac3MetaTableV21Pi3KTsc2",
+          "na_values": [
+            "NA"
+          ],
+          "evaluated": 103,
+          "before_clause": "value IN ('0','1','NA')",
+          "before_violating": 103,
+          "observed_canonical_values": [
+            [
+              "0.0",
+              98
+            ],
+            [
+              "1.0",
+              5
+            ]
+          ],
+          "after_clause": "CAST(value AS VARCHAR) IN ('0','1','NA') OR (typeof(value) <> 'VARCHAR' AND CAST(value AS VARCHAR) IN ('0.0','1.0'))",
+          "after_violating": 0
+        },
+        {
+          "file": "1-s2.0-S0092867420301070-mmc1.xlsx",
+          "sheet": "UCEC_CPTAC3_meta_table_V2.1",
+          "header_rows_skipped": 1,
+          "source_column": "tp53_atm",
+          "logical_dataset": "c_1_s2_0_s0092867420301070_mmc1_ucec_cptac3_meta_table_v2_1",
+          "logical_field": "tp53_atm",
+          "logical_type": "String",
+          "physical_reader_type": "DOUBLE",
+          "family_files": 1,
+          "concepts": [
+            "C1S20S0092867420301070Mmc1UcecCptac3MetaTableV21Tp53Atm"
+          ],
+          "ancestors": [],
+          "origin": "C1S20S0092867420301070Mmc1UcecCptac3MetaTableV21Tp53Atm",
+          "na_values": [
+            "NA"
+          ],
+          "evaluated": 103,
+          "before_clause": "value IN ('0','1','NA')",
+          "before_violating": 103,
+          "observed_canonical_values": [
+            [
+              "0.0",
+              95
+            ],
+            [
+              "1.0",
+              8
+            ]
+          ],
+          "after_clause": "CAST(value AS VARCHAR) IN ('0','1','NA') OR (typeof(value) <> 'VARCHAR' AND CAST(value AS VARCHAR) IN ('0.0','1.0'))",
+          "after_violating": 0
+        },
+        {
+          "file": "1-s2.0-S0092867420301070-mmc1.xlsx",
+          "sheet": "UCEC_CPTAC3_meta_table_V2.1",
+          "header_rows_skipped": 1,
+          "source_column": "tp53_chek2",
+          "logical_dataset": "c_1_s2_0_s0092867420301070_mmc1_ucec_cptac3_meta_table_v2_1",
+          "logical_field": "tp53_chek2",
+          "logical_type": "String",
+          "physical_reader_type": "DOUBLE",
+          "family_files": 1,
+          "concepts": [
+            "C1S20S0092867420301070Mmc1UcecCptac3MetaTableV21Tp53Chek2"
+          ],
+          "ancestors": [],
+          "origin": "C1S20S0092867420301070Mmc1UcecCptac3MetaTableV21Tp53Chek2",
+          "na_values": [
+            "NA"
+          ],
+          "evaluated": 103,
+          "before_clause": "value IN ('0','1','NA')",
+          "before_violating": 103,
+          "observed_canonical_values": [
+            [
+              "0.0",
+              99
+            ],
+            [
+              "1.0",
+              4
+            ]
+          ],
+          "after_clause": "CAST(value AS VARCHAR) IN ('0','1','NA') OR (typeof(value) <> 'VARCHAR' AND CAST(value AS VARCHAR) IN ('0.0','1.0'))",
+          "after_violating": 0
+        },
+        {
+          "file": "1-s2.0-S0092867420301070-mmc1.xlsx",
+          "sheet": "UCEC_CPTAC3_meta_table_V2.1",
+          "header_rows_skipped": 1,
+          "source_column": "tp53_mdm4",
+          "logical_dataset": "c_1_s2_0_s0092867420301070_mmc1_ucec_cptac3_meta_table_v2_1",
+          "logical_field": "tp53_mdm4",
+          "logical_type": "String",
+          "physical_reader_type": "DOUBLE",
+          "family_files": 1,
+          "concepts": [
+            "C1S20S0092867420301070Mmc1UcecCptac3MetaTableV21Tp53Mdm4"
+          ],
+          "ancestors": [],
+          "origin": "C1S20S0092867420301070Mmc1UcecCptac3MetaTableV21Tp53Mdm4",
+          "na_values": [
+            "NA"
+          ],
+          "evaluated": 103,
+          "before_clause": "value IN ('0','1','NA')",
+          "before_violating": 103,
+          "observed_canonical_values": [
+            [
+              "0.0",
+              102
+            ],
+            [
+              "1.0",
+              1
+            ]
+          ],
+          "after_clause": "CAST(value AS VARCHAR) IN ('0','1','NA') OR (typeof(value) <> 'VARCHAR' AND CAST(value AS VARCHAR) IN ('0.0','1.0'))",
+          "after_violating": 0
+        },
+        {
+          "file": "1-s2.0-S0092867420301070-mmc1.xlsx",
+          "sheet": "UCEC_CPTAC3_meta_table_V2.1",
+          "header_rows_skipped": 1,
+          "source_column": "tp53_pathway",
+          "logical_dataset": "c_1_s2_0_s0092867420301070_mmc1_ucec_cptac3_meta_table_v2_1",
+          "logical_field": "tp53_pathway",
+          "logical_type": "String",
+          "physical_reader_type": "DOUBLE",
+          "family_files": 1,
+          "concepts": [
+            "C1S20S0092867420301070Mmc1UcecCptac3MetaTableV21Tp53Pathway"
+          ],
+          "ancestors": [],
+          "origin": "C1S20S0092867420301070Mmc1UcecCptac3MetaTableV21Tp53Pathway",
+          "na_values": [
+            "NA"
+          ],
+          "evaluated": 103,
+          "before_clause": "value IN ('0','1','NA')",
+          "before_violating": 103,
+          "observed_canonical_values": [
+            [
+              "0.0",
+              69
+            ],
+            [
+              "1.0",
+              34
+            ]
+          ],
+          "after_clause": "CAST(value AS VARCHAR) IN ('0','1','NA') OR (typeof(value) <> 'VARCHAR' AND CAST(value AS VARCHAR) IN ('0.0','1.0'))",
+          "after_violating": 0
+        },
+        {
+          "file": "1-s2.0-S0092867420301070-mmc1.xlsx",
+          "sheet": "UCEC_CPTAC3_meta_table_V2.1",
+          "header_rows_skipped": 1,
+          "source_column": "tp53_rps6ka3",
+          "logical_dataset": "c_1_s2_0_s0092867420301070_mmc1_ucec_cptac3_meta_table_v2_1",
+          "logical_field": "tp53_rps6ka3",
+          "logical_type": "String",
+          "physical_reader_type": "DOUBLE",
+          "family_files": 1,
+          "concepts": [
+            "C1S20S0092867420301070Mmc1UcecCptac3MetaTableV21Tp53Rps6Ka3"
+          ],
+          "ancestors": [],
+          "origin": "C1S20S0092867420301070Mmc1UcecCptac3MetaTableV21Tp53Rps6Ka3",
+          "na_values": [
+            "NA"
+          ],
+          "evaluated": 103,
+          "before_clause": "value IN ('0','1','NA')",
+          "before_violating": 103,
+          "observed_canonical_values": [
+            [
+              "0.0",
+              98
+            ],
+            [
+              "1.0",
+              5
+            ]
+          ],
+          "after_clause": "CAST(value AS VARCHAR) IN ('0','1','NA') OR (typeof(value) <> 'VARCHAR' AND CAST(value AS VARCHAR) IN ('0.0','1.0'))",
+          "after_violating": 0
+        },
+        {
+          "file": "1-s2.0-S0092867420301070-mmc1.xlsx",
+          "sheet": "UCEC_CPTAC3_meta_table_V2.1",
+          "header_rows_skipped": 1,
+          "source_column": "tp53_tp53",
+          "logical_dataset": "c_1_s2_0_s0092867420301070_mmc1_ucec_cptac3_meta_table_v2_1",
+          "logical_field": "tp53_tp53",
+          "logical_type": "String",
+          "physical_reader_type": "DOUBLE",
+          "family_files": 1,
+          "concepts": [
+            "C1S20S0092867420301070Mmc1UcecCptac3MetaTableV21Tp53Tp53"
+          ],
+          "ancestors": [],
+          "origin": "C1S20S0092867420301070Mmc1UcecCptac3MetaTableV21Tp53Tp53",
+          "na_values": [
+            "NA"
+          ],
+          "evaluated": 103,
+          "before_clause": "value IN ('0','1','NA')",
+          "before_violating": 103,
+          "observed_canonical_values": [
+            [
+              "0.0",
+              78
+            ],
+            [
+              "1.0",
+              25
+            ]
+          ],
+          "after_clause": "CAST(value AS VARCHAR) IN ('0','1','NA') OR (typeof(value) <> 'VARCHAR' AND CAST(value AS VARCHAR) IN ('0.0','1.0'))",
+          "after_violating": 0
+        }
+      ],
+      "affected_nonmissing_cells": 3809
+    },
+    "environment": {
+      "physical_anchors": 67,
+      "before_violated": 17,
+      "after_violated": 0,
+      "after_invalid_syntax": 0,
+      "logical_constraints_passed": 4,
+      "internal_violations": 0,
+      "affected_columns": [
+        {
+          "file": "water-body-testing-2002.csv",
+          "sheet": null,
+          "header_rows_skipped": 1,
+          "source_column": "Violation",
+          "logical_dataset": "water_body_testing_20",
+          "logical_field": "violation",
+          "logical_type": "String",
+          "physical_reader_type": "BOOLEAN",
+          "family_files": 22,
+          "concepts": [
+            "WaterBodyTesting20Violation"
+          ],
+          "ancestors": [],
+          "origin": "WaterBodyTesting20Violation",
+          "na_values": [
+            "__wg_null_56f29ae5a7450034cc5bd99b3ac56774bd30d7b32cd1bcb81222cd01edab7224"
+          ],
+          "evaluated": 650,
+          "before_clause": "value IN ('NO','No','YES','Yes','n/a','no','yes')",
+          "before_violating": 650,
+          "observed_canonical_values": [
+            [
+              "false",
+              622
+            ],
+            [
+              "true",
+              28
+            ]
+          ],
+          "after_clause": "CAST(value AS VARCHAR) IN ('NO','No','YES','Yes','n/a','no','yes') OR (typeof(value) <> 'VARCHAR' AND CAST(value AS VARCHAR) IN ('false','true'))",
+          "after_violating": 0
+        },
+        {
+          "file": "water-body-testing-2005.csv",
+          "sheet": null,
+          "header_rows_skipped": 1,
+          "source_column": "Violation",
+          "logical_dataset": "water_body_testing_20",
+          "logical_field": "violation",
+          "logical_type": "String",
+          "physical_reader_type": "BOOLEAN",
+          "family_files": 22,
+          "concepts": [
+            "WaterBodyTesting20Violation"
+          ],
+          "ancestors": [],
+          "origin": "WaterBodyTesting20Violation",
+          "na_values": [
+            "__wg_null_56f29ae5a7450034cc5bd99b3ac56774bd30d7b32cd1bcb81222cd01edab7224"
+          ],
+          "evaluated": 14584,
+          "before_clause": "value IN ('NO','No','YES','Yes','n/a','no','yes')",
+          "before_violating": 14584,
+          "observed_canonical_values": [
+            [
+              "false",
+              14011
+            ],
+            [
+              "true",
+              573
+            ]
+          ],
+          "after_clause": "CAST(value AS VARCHAR) IN ('NO','No','YES','Yes','n/a','no','yes') OR (typeof(value) <> 'VARCHAR' AND CAST(value AS VARCHAR) IN ('false','true'))",
+          "after_violating": 0
+        },
+        {
+          "file": "water-body-testing-2007.csv",
+          "sheet": null,
+          "header_rows_skipped": 1,
+          "source_column": "Violation",
+          "logical_dataset": "water_body_testing_20",
+          "logical_field": "violation",
+          "logical_type": "String",
+          "physical_reader_type": "BOOLEAN",
+          "family_files": 22,
+          "concepts": [
+            "WaterBodyTesting20Violation"
+          ],
+          "ancestors": [],
+          "origin": "WaterBodyTesting20Violation",
+          "na_values": [
+            "__wg_null_56f29ae5a7450034cc5bd99b3ac56774bd30d7b32cd1bcb81222cd01edab7224"
+          ],
+          "evaluated": 14968,
+          "before_clause": "value IN ('NO','No','YES','Yes','n/a','no','yes')",
+          "before_violating": 14968,
+          "observed_canonical_values": [
+            [
+              "false",
+              14528
+            ],
+            [
+              "true",
+              440
+            ]
+          ],
+          "after_clause": "CAST(value AS VARCHAR) IN ('NO','No','YES','Yes','n/a','no','yes') OR (typeof(value) <> 'VARCHAR' AND CAST(value AS VARCHAR) IN ('false','true'))",
+          "after_violating": 0
+        },
+        {
+          "file": "water-body-testing-2008.csv",
+          "sheet": null,
+          "header_rows_skipped": 1,
+          "source_column": "Violation",
+          "logical_dataset": "water_body_testing_20",
+          "logical_field": "violation",
+          "logical_type": "String",
+          "physical_reader_type": "BOOLEAN",
+          "family_files": 22,
+          "concepts": [
+            "WaterBodyTesting20Violation"
+          ],
+          "ancestors": [],
+          "origin": "WaterBodyTesting20Violation",
+          "na_values": [
+            "__wg_null_56f29ae5a7450034cc5bd99b3ac56774bd30d7b32cd1bcb81222cd01edab7224"
+          ],
+          "evaluated": 14956,
+          "before_clause": "value IN ('NO','No','YES','Yes','n/a','no','yes')",
+          "before_violating": 14956,
+          "observed_canonical_values": [
+            [
+              "false",
+              14261
+            ],
+            [
+              "true",
+              695
+            ]
+          ],
+          "after_clause": "CAST(value AS VARCHAR) IN ('NO','No','YES','Yes','n/a','no','yes') OR (typeof(value) <> 'VARCHAR' AND CAST(value AS VARCHAR) IN ('false','true'))",
+          "after_violating": 0
+        },
+        {
+          "file": "water-body-testing-2009.csv",
+          "sheet": null,
+          "header_rows_skipped": 1,
+          "source_column": "Violation",
+          "logical_dataset": "water_body_testing_20",
+          "logical_field": "violation",
+          "logical_type": "String",
+          "physical_reader_type": "BOOLEAN",
+          "family_files": 22,
+          "concepts": [
+            "WaterBodyTesting20Violation"
+          ],
+          "ancestors": [],
+          "origin": "WaterBodyTesting20Violation",
+          "na_values": [
+            "__wg_null_56f29ae5a7450034cc5bd99b3ac56774bd30d7b32cd1bcb81222cd01edab7224"
+          ],
+          "evaluated": 15243,
+          "before_clause": "value IN ('NO','No','YES','Yes','n/a','no','yes')",
+          "before_violating": 15243,
+          "observed_canonical_values": [
+            [
+              "false",
+              14509
+            ],
+            [
+              "true",
+              734
+            ]
+          ],
+          "after_clause": "CAST(value AS VARCHAR) IN ('NO','No','YES','Yes','n/a','no','yes') OR (typeof(value) <> 'VARCHAR' AND CAST(value AS VARCHAR) IN ('false','true'))",
+          "after_violating": 0
+        },
+        {
+          "file": "water-body-testing-2010.csv",
+          "sheet": null,
+          "header_rows_skipped": 1,
+          "source_column": "Violation",
+          "logical_dataset": "water_body_testing_20",
+          "logical_field": "violation",
+          "logical_type": "String",
+          "physical_reader_type": "BOOLEAN",
+          "family_files": 22,
+          "concepts": [
+            "WaterBodyTesting20Violation"
+          ],
+          "ancestors": [],
+          "origin": "WaterBodyTesting20Violation",
+          "na_values": [
+            "__wg_null_56f29ae5a7450034cc5bd99b3ac56774bd30d7b32cd1bcb81222cd01edab7224"
+          ],
+          "evaluated": 14883,
+          "before_clause": "value IN ('NO','No','YES','Yes','n/a','no','yes')",
+          "before_violating": 14883,
+          "observed_canonical_values": [
+            [
+              "false",
+              14174
+            ],
+            [
+              "true",
+              709
+            ]
+          ],
+          "after_clause": "CAST(value AS VARCHAR) IN ('NO','No','YES','Yes','n/a','no','yes') OR (typeof(value) <> 'VARCHAR' AND CAST(value AS VARCHAR) IN ('false','true'))",
+          "after_violating": 0
+        },
+        {
+          "file": "water-body-testing-2011.csv",
+          "sheet": null,
+          "header_rows_skipped": 1,
+          "source_column": "Violation",
+          "logical_dataset": "water_body_testing_20",
+          "logical_field": "violation",
+          "logical_type": "String",
+          "physical_reader_type": "BOOLEAN",
+          "family_files": 22,
+          "concepts": [
+            "WaterBodyTesting20Violation"
+          ],
+          "ancestors": [],
+          "origin": "WaterBodyTesting20Violation",
+          "na_values": [
+            "__wg_null_56f29ae5a7450034cc5bd99b3ac56774bd30d7b32cd1bcb81222cd01edab7224"
+          ],
+          "evaluated": 15535,
+          "before_clause": "value IN ('NO','No','YES','Yes','n/a','no','yes')",
+          "before_violating": 15535,
+          "observed_canonical_values": [
+            [
+              "false",
+              14653
+            ],
+            [
+              "true",
+              882
+            ]
+          ],
+          "after_clause": "CAST(value AS VARCHAR) IN ('NO','No','YES','Yes','n/a','no','yes') OR (typeof(value) <> 'VARCHAR' AND CAST(value AS VARCHAR) IN ('false','true'))",
+          "after_violating": 0
+        },
+        {
+          "file": "water-body-testing-2012.csv",
+          "sheet": null,
+          "header_rows_skipped": 1,
+          "source_column": "Violation",
+          "logical_dataset": "water_body_testing_20",
+          "logical_field": "violation",
+          "logical_type": "String",
+          "physical_reader_type": "BOOLEAN",
+          "family_files": 22,
+          "concepts": [
+            "WaterBodyTesting20Violation"
+          ],
+          "ancestors": [],
+          "origin": "WaterBodyTesting20Violation",
+          "na_values": [
+            "__wg_null_56f29ae5a7450034cc5bd99b3ac56774bd30d7b32cd1bcb81222cd01edab7224"
+          ],
+          "evaluated": 15377,
+          "before_clause": "value IN ('NO','No','YES','Yes','n/a','no','yes')",
+          "before_violating": 15377,
+          "observed_canonical_values": [
+            [
+              "false",
+              14851
+            ],
+            [
+              "true",
+              526
+            ]
+          ],
+          "after_clause": "CAST(value AS VARCHAR) IN ('NO','No','YES','Yes','n/a','no','yes') OR (typeof(value) <> 'VARCHAR' AND CAST(value AS VARCHAR) IN ('false','true'))",
+          "after_violating": 0
+        },
+        {
+          "file": "water-body-testing-2013.csv",
+          "sheet": null,
+          "header_rows_skipped": 1,
+          "source_column": "Violation",
+          "logical_dataset": "water_body_testing_20",
+          "logical_field": "violation",
+          "logical_type": "String",
+          "physical_reader_type": "BOOLEAN",
+          "family_files": 22,
+          "concepts": [
+            "WaterBodyTesting20Violation"
+          ],
+          "ancestors": [],
+          "origin": "WaterBodyTesting20Violation",
+          "na_values": [
+            "__wg_null_56f29ae5a7450034cc5bd99b3ac56774bd30d7b32cd1bcb81222cd01edab7224"
+          ],
+          "evaluated": 15388,
+          "before_clause": "value IN ('NO','No','YES','Yes','n/a','no','yes')",
+          "before_violating": 15388,
+          "observed_canonical_values": [
+            [
+              "false",
+              14650
+            ],
+            [
+              "true",
+              738
+            ]
+          ],
+          "after_clause": "CAST(value AS VARCHAR) IN ('NO','No','YES','Yes','n/a','no','yes') OR (typeof(value) <> 'VARCHAR' AND CAST(value AS VARCHAR) IN ('false','true'))",
+          "after_violating": 0
+        },
+        {
+          "file": "water-body-testing-2014.csv",
+          "sheet": null,
+          "header_rows_skipped": 1,
+          "source_column": "Violation",
+          "logical_dataset": "water_body_testing_20",
+          "logical_field": "violation",
+          "logical_type": "String",
+          "physical_reader_type": "BOOLEAN",
+          "family_files": 22,
+          "concepts": [
+            "WaterBodyTesting20Violation"
+          ],
+          "ancestors": [],
+          "origin": "WaterBodyTesting20Violation",
+          "na_values": [
+            "__wg_null_56f29ae5a7450034cc5bd99b3ac56774bd30d7b32cd1bcb81222cd01edab7224"
+          ],
+          "evaluated": 14853,
+          "before_clause": "value IN ('NO','No','YES','Yes','n/a','no','yes')",
+          "before_violating": 14853,
+          "observed_canonical_values": [
+            [
+              "false",
+              14343
+            ],
+            [
+              "true",
+              510
+            ]
+          ],
+          "after_clause": "CAST(value AS VARCHAR) IN ('NO','No','YES','Yes','n/a','no','yes') OR (typeof(value) <> 'VARCHAR' AND CAST(value AS VARCHAR) IN ('false','true'))",
+          "after_violating": 0
+        },
+        {
+          "file": "water-body-testing-2015.csv",
+          "sheet": null,
+          "header_rows_skipped": 1,
+          "source_column": "Violation",
+          "logical_dataset": "water_body_testing_20",
+          "logical_field": "violation",
+          "logical_type": "String",
+          "physical_reader_type": "BOOLEAN",
+          "family_files": 22,
+          "concepts": [
+            "WaterBodyTesting20Violation"
+          ],
+          "ancestors": [],
+          "origin": "WaterBodyTesting20Violation",
+          "na_values": [
+            "__wg_null_56f29ae5a7450034cc5bd99b3ac56774bd30d7b32cd1bcb81222cd01edab7224"
+          ],
+          "evaluated": 15898,
+          "before_clause": "value IN ('NO','No','YES','Yes','n/a','no','yes')",
+          "before_violating": 15898,
+          "observed_canonical_values": [
+            [
+              "false",
+              15179
+            ],
+            [
+              "true",
+              719
+            ]
+          ],
+          "after_clause": "CAST(value AS VARCHAR) IN ('NO','No','YES','Yes','n/a','no','yes') OR (typeof(value) <> 'VARCHAR' AND CAST(value AS VARCHAR) IN ('false','true'))",
+          "after_violating": 0
+        },
+        {
+          "file": "water-body-testing-2018.csv",
+          "sheet": null,
+          "header_rows_skipped": 1,
+          "source_column": "Violation",
+          "logical_dataset": "water_body_testing_20",
+          "logical_field": "violation",
+          "logical_type": "String",
+          "physical_reader_type": "BOOLEAN",
+          "family_files": 22,
+          "concepts": [
+            "WaterBodyTesting20Violation"
+          ],
+          "ancestors": [],
+          "origin": "WaterBodyTesting20Violation",
+          "na_values": [
+            "__wg_null_56f29ae5a7450034cc5bd99b3ac56774bd30d7b32cd1bcb81222cd01edab7224"
+          ],
+          "evaluated": 15601,
+          "before_clause": "value IN ('NO','No','YES','Yes','n/a','no','yes')",
+          "before_violating": 15601,
+          "observed_canonical_values": [
+            [
+              "false",
+              14829
+            ],
+            [
+              "true",
+              772
+            ]
+          ],
+          "after_clause": "CAST(value AS VARCHAR) IN ('NO','No','YES','Yes','n/a','no','yes') OR (typeof(value) <> 'VARCHAR' AND CAST(value AS VARCHAR) IN ('false','true'))",
+          "after_violating": 0
+        },
+        {
+          "file": "water-body-testing-2019.csv",
+          "sheet": null,
+          "header_rows_skipped": 1,
+          "source_column": "Violation",
+          "logical_dataset": "water_body_testing_20",
+          "logical_field": "violation",
+          "logical_type": "String",
+          "physical_reader_type": "BOOLEAN",
+          "family_files": 22,
+          "concepts": [
+            "WaterBodyTesting20Violation"
+          ],
+          "ancestors": [],
+          "origin": "WaterBodyTesting20Violation",
+          "na_values": [
+            "__wg_null_56f29ae5a7450034cc5bd99b3ac56774bd30d7b32cd1bcb81222cd01edab7224"
+          ],
+          "evaluated": 15571,
+          "before_clause": "value IN ('NO','No','YES','Yes','n/a','no','yes')",
+          "before_violating": 15571,
+          "observed_canonical_values": [
+            [
+              "false",
+              14838
+            ],
+            [
+              "true",
+              733
+            ]
+          ],
+          "after_clause": "CAST(value AS VARCHAR) IN ('NO','No','YES','Yes','n/a','no','yes') OR (typeof(value) <> 'VARCHAR' AND CAST(value AS VARCHAR) IN ('false','true'))",
+          "after_violating": 0
+        },
+        {
+          "file": "water-body-testing-2020.csv",
+          "sheet": null,
+          "header_rows_skipped": 1,
+          "source_column": "Violation",
+          "logical_dataset": "water_body_testing_20",
+          "logical_field": "violation",
+          "logical_type": "String",
+          "physical_reader_type": "BOOLEAN",
+          "family_files": 22,
+          "concepts": [
+            "WaterBodyTesting20Violation"
+          ],
+          "ancestors": [],
+          "origin": "WaterBodyTesting20Violation",
+          "na_values": [
+            "__wg_null_56f29ae5a7450034cc5bd99b3ac56774bd30d7b32cd1bcb81222cd01edab7224"
+          ],
+          "evaluated": 14796,
+          "before_clause": "value IN ('NO','No','YES','Yes','n/a','no','yes')",
+          "before_violating": 14796,
+          "observed_canonical_values": [
+            [
+              "false",
+              14009
+            ],
+            [
+              "true",
+              787
+            ]
+          ],
+          "after_clause": "CAST(value AS VARCHAR) IN ('NO','No','YES','Yes','n/a','no','yes') OR (typeof(value) <> 'VARCHAR' AND CAST(value AS VARCHAR) IN ('false','true'))",
+          "after_violating": 0
+        },
+        {
+          "file": "water-body-testing-2021.csv",
+          "sheet": null,
+          "header_rows_skipped": 1,
+          "source_column": "Violation",
+          "logical_dataset": "water_body_testing_20",
+          "logical_field": "violation",
+          "logical_type": "String",
+          "physical_reader_type": "BOOLEAN",
+          "family_files": 22,
+          "concepts": [
+            "WaterBodyTesting20Violation"
+          ],
+          "ancestors": [],
+          "origin": "WaterBodyTesting20Violation",
+          "na_values": [
+            "__wg_null_56f29ae5a7450034cc5bd99b3ac56774bd30d7b32cd1bcb81222cd01edab7224"
+          ],
+          "evaluated": 16020,
+          "before_clause": "value IN ('NO','No','YES','Yes','n/a','no','yes')",
+          "before_violating": 16020,
+          "observed_canonical_values": [
+            [
+              "false",
+              14850
+            ],
+            [
+              "true",
+              1170
+            ]
+          ],
+          "after_clause": "CAST(value AS VARCHAR) IN ('NO','No','YES','Yes','n/a','no','yes') OR (typeof(value) <> 'VARCHAR' AND CAST(value AS VARCHAR) IN ('false','true'))",
+          "after_violating": 0
+        },
+        {
+          "file": "water-body-testing-2022.csv",
+          "sheet": null,
+          "header_rows_skipped": 1,
+          "source_column": "Violation",
+          "logical_dataset": "water_body_testing_20",
+          "logical_field": "violation",
+          "logical_type": "String",
+          "physical_reader_type": "BOOLEAN",
+          "family_files": 22,
+          "concepts": [
+            "WaterBodyTesting20Violation"
+          ],
+          "ancestors": [],
+          "origin": "WaterBodyTesting20Violation",
+          "na_values": [
+            "__wg_null_56f29ae5a7450034cc5bd99b3ac56774bd30d7b32cd1bcb81222cd01edab7224"
+          ],
+          "evaluated": 16086,
+          "before_clause": "value IN ('NO','No','YES','Yes','n/a','no','yes')",
+          "before_violating": 16086,
+          "observed_canonical_values": [
+            [
+              "false",
+              15276
+            ],
+            [
+              "true",
+              810
+            ]
+          ],
+          "after_clause": "CAST(value AS VARCHAR) IN ('NO','No','YES','Yes','n/a','no','yes') OR (typeof(value) <> 'VARCHAR' AND CAST(value AS VARCHAR) IN ('false','true'))",
+          "after_violating": 0
+        },
+        {
+          "file": "water-body-testing-2023.csv",
+          "sheet": null,
+          "header_rows_skipped": 1,
+          "source_column": "Violation",
+          "logical_dataset": "water_body_testing_20",
+          "logical_field": "violation",
+          "logical_type": "String",
+          "physical_reader_type": "BOOLEAN",
+          "family_files": 22,
+          "concepts": [
+            "WaterBodyTesting20Violation"
+          ],
+          "ancestors": [],
+          "origin": "WaterBodyTesting20Violation",
+          "na_values": [
+            "__wg_null_56f29ae5a7450034cc5bd99b3ac56774bd30d7b32cd1bcb81222cd01edab7224"
+          ],
+          "evaluated": 16258,
+          "before_clause": "value IN ('NO','No','YES','Yes','n/a','no','yes')",
+          "before_violating": 16258,
+          "observed_canonical_values": [
+            [
+              "false",
+              15145
+            ],
+            [
+              "true",
+              1113
+            ]
+          ],
+          "after_clause": "CAST(value AS VARCHAR) IN ('NO','No','YES','Yes','n/a','no','yes') OR (typeof(value) <> 'VARCHAR' AND CAST(value AS VARCHAR) IN ('false','true'))",
+          "after_violating": 0
+        }
+      ],
+      "affected_nonmissing_cells": 246667
+    }
+  }
+}

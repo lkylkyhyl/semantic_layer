@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="1280" height="720" viewBox="0 0 1280 720" font-family="&quot;黑体&quot;, sans-serif">
+<rect x="0" y="0" width="1280" height="720" fill="#FAFAFA" />
+<g id="shape-2" data-pptx-object="shape" data-pptx-frame="48 26 40 3" data-pptx-prst="rect" data-pptx-source-ref="slide:2" data-pptx-semantic-object="shape">
+<path d="M 48 26 L 88 26 L 88 29 L 48 29 Z" fill="#C84B31" stroke="none" data-pptx-part="geometry" />
+</g>
+<g id="shape-3" data-pptx-bounds="48 32 826.67 21.33">
+<text x="48" y="47" text-anchor="start" font-size="14" fill="#5B6472" font-weight="bold">06 / FactoContract / 问题定义</text>
+</g>
+<g id="shape-4" data-pptx-bounds="978.67 32 253.33 21.33">
+<text x="1232" y="47" text-anchor="end" font-size="14" fill="#5B6472">P07 / 10</text>
+</g>
+<g id="shape-5" data-pptx-bounds="48 48 1184 56">
+<text x="48" y="90" text-anchor="start" font-size="38" fill="#1B365D" font-weight="bold">FactoContract：定位、形式化定义与核心差异</text>
+</g>
+<g id="shape-6" data-pptx-object="shape" data-pptx-frame="48 104.67 1184 1" data-pptx-prst="rect" data-pptx-source-ref="slide:6" data-pptx-semantic-object="shape">
+<path d="M 48 104.67 L 1232 104.67 L 1232 105.67 L 48 105.67 Z" fill="#D6DBE2" stroke="none" data-pptx-part="geometry" />
+</g>
+<g id="p07-top1" data-pptx-bounds="48 116 381.33 112">
+<rect x="48" y="116" width="381.33" height="112" fill="#F1F3F6" stroke="none" />
+<rect x="48" y="116" width="4" height="112" fill="#1B365D" />
+<text x="66" y="142.08" text-anchor="start" font-size="16" fill="#1B365D" font-weight="bold">1. 语义层漏规则 / 误删表</text>
+<text x="66" y="165.88" text-anchor="start" font-size="13.5" fill="#1F2937">永不删表目录 + 5 类物理槽位探针 + 精确公式文法</text>
+<text x="66" y="185.08" text-anchor="start" font-size="13.5" fill="#1F2937">解决误删与常见物理缺失；原文未写口径显式标</text>
+<text x="66" y="204.28" text-anchor="start" font-size="13.5" fill="#1F2937">Open。</text>
+</g>
+<g id="p07-top2" data-pptx-bounds="449.33 116 381.33 112">
+<rect x="449.33" y="116" width="381.33" height="112" fill="#F1F3F6" stroke="none" />
+<rect x="449.33" y="116" width="4" height="112" fill="#2E6F7E" />
+<text x="467.33" y="142.08" text-anchor="start" font-size="16" fill="#2E6F7E" font-weight="bold">2. 给了规则仍做不对（核心重点）</text>
+<text x="467.33" y="165.88" text-anchor="start" font-size="13.5" fill="#1F2937">按需菜单依赖打包 + 可覆写算子 + 因子化多解释执</text>
+<text x="467.33" y="185.08" text-anchor="start" font-size="13.5" fill="#1F2937">行 + 绑定确定性渲染器 + 差异记录回原文核对。</text>
+</g>
+<g id="p07-top3" data-pptx-bounds="850.67 116 381.33 112">
+<rect x="850.67" y="116" width="381.33" height="112" fill="#F1F3F6" stroke="none" />
+<rect x="850.67" y="116" width="4" height="112" fill="#C84B31" />
+<text x="868.67" y="142.08" text-anchor="start" font-size="16" fill="#C84B31" font-weight="bold">3. 其他硬限制（严格剥离）</text>
+<text x="868.67" y="165.88" text-anchor="start" font-size="13.5" fill="#1F2937">轮数截断、27B 算术噪声、读图漏数与题目欠定</text>
+<text x="868.67" y="185.08" text-anchor="start" font-size="13.5" fill="#1F2937">义：通过修截断协议、公平预算、前提账本与 Open</text>
+<text x="868.67" y="204.28" text-anchor="start" font-size="13.5" fill="#1F2937">剥离。</text>
+</g>
+<g id="p07-formal-box" data-pptx-bounds="48 238 1184 246">
+<rect x="48" y="238" width="1184" height="246" fill="#FFFFFF" stroke="#D6DBE2" stroke-width="1" />
+<rect x="48" y="238" width="1184" height="4" fill="#1B365D" />
+<text x="66" y="259.62" text-anchor="start" font-size="13.2" fill="#1F2937"><tspan font-weight="bold" fill="#1B365D">离线编译  K_v = A(D_v, E_v)：</tspan><tspan>输入冻结快照 D_v 与合法伴随证据 E_v（表模式、手册、PDF 页观测或上游不完美 YAML），输出冻结不完整契约库：</tspan></text>
+<text x="66" y="281.62" text-anchor="start" font-size="13.2" fill="#1F2937">① 可执行算子：带输入/输出类型与粒度 Ty、单位 unit；证据状态 State ∈ {source_supported, snapshot_tested, pending, refuted} 与参数策略 Param.policy ∈ {</text>
+<text x="66" y="300.12" text-anchor="start" font-size="13.2" fill="#1F2937">required, fixed, overridable} 正交解耦。</text>
+<text x="66" y="322.12" text-anchor="start" font-size="13.2" fill="#1F2937">② 5 类有限未决槽位 Slot：S1 连表键与 1:N 扇出｜S2 空值通配/别名/区间｜S3 多规则归并/去重/除法/并列｜S4 默认作用域/期别/可覆写参数｜S5 读取回退/单位量纲与舍</text>
+<text x="66" y="340.62" text-anchor="start" font-size="13.2" fill="#1F2937">入区间。</text>
+<text x="66" y="362.62" text-anchor="start" font-size="13.2" fill="#1F2937"><tspan font-weight="bold" fill="#1B365D">在线签发  Checked_C(y) ⇔ has_witness(A ∧ G_y) ∧ prove_unsat(A ∧ ¬G_y)：</tspan><tspan>A = domain_guard ∧ ∧¬refutation_guard 为声明域 H_C 内未被可重放硬证据驳回的合法</tspan></text>
+<text x="66" y="381.12" text-anchor="start" font-size="13.2" fill="#1F2937">世界，G_y 为算出同一规范答案 y 的世界。</text>
+<text x="66" y="403.12" text-anchor="start" font-size="13.2" fill="#1F2937">• 签发与出口：全合法世界一致（不含截断、报错或未穷举并列）才签发 Checked_C(y) 并附 scope 与 assumed_premises；否则输出 Open（分歧见证与探针）或 Failed（无</text>
+<text x="66" y="421.62" text-anchor="start" font-size="13.2" fill="#1F2937">有效值）。</text>
+<text x="66" y="443.62" text-anchor="start" font-size="13.2" fill="#1F2937"><tspan font-weight="bold" fill="#1B365D">复杂度与 1.5× 加速盈亏：</tspan><tspan>物理节点求值上界由 |P_q|·|H_q| 降至 Σ_j |π_Sj(H_q)|；设 u 次整句未命中（共享前缀 P、物化核对税 O、基准耗时 T_R），实现 1.5× 提速的精</tspan></text>
+<text x="66" y="462.12" text-anchor="start" font-size="13.2" fill="#1F2937">确条件为 (u−1)P − O ≥ T_R/3。</text>
+</g>
+<g id="p07-diff-table" data-pptx-replace-with="table" data-pptx-fallback-sha256="00343e527ca8f7b0f97754332a9ede13700aee0d3a19df28cab2c5fc2eaa81fc">
+<metadata type="application/json">{&quot;schema&quot;:&quot;ppt-master.semantic-table.v2&quot;,&quot;name&quot;:&quot;p07-diff-table&quot;,&quot;x&quot;:48,&quot;y&quot;:494,&quot;width&quot;:1184,&quot;height&quot;:152,&quot;header_rows&quot;:1,&quot;strict_grid&quot;:true,&quot;column_widths&quot;:[164,326,694],&quot;row_heights&quot;:[30,40,41,41],&quot;style&quot;:{&quot;font_family&quot;:&quot;黑体&quot;,&quot;font_size&quot;:12.6,&quot;header_font_size&quot;:13.0,&quot;header_fill&quot;:&quot;#1B365D&quot;,&quot;header_text&quot;:&quot;#FFFFFF&quot;,&quot;body_fill&quot;:&quot;#FFFFFF&quot;,&quot;band_fill&quot;:&quot;#F1F3F6&quot;,&quot;band_row&quot;:false,&quot;body_text&quot;:&quot;#1F2937&quot;,&quot;border_color&quot;:&quot;#D6DBE2&quot;,&quot;border_width&quot;:1,&quot;valign&quot;:&quot;middle&quot;,&quot;padding&quot;:{&quot;left&quot;:8,&quot;right&quot;:8,&quot;top&quot;:3,&quot;bottom&quot;:3},&quot;lang&quot;:&quot;zh-CN&quot;},&quot;columns&quot;:[{&quot;align&quot;:&quot;l&quot;,&quot;bold&quot;:true,&quot;text&quot;:&quot;对比类别&quot;},{&quot;align&quot;:&quot;l&quot;,&quot;bold&quot;:true,&quot;text&quot;:&quot;代表已有工作&quot;},{&quot;align&quot;:&quot;l&quot;,&quot;bold&quot;:true,&quot;text&quot;:&quot;FactoContract 核心差异与创新点&quot;}],&quot;rows&quot;:[[{&quot;align&quot;:&quot;l&quot;,&quot;fill&quot;:&quot;#FFFFFF&quot;,&quot;bold&quot;:true,&quot;text&quot;:&quot;被动语义层&quot;},{&quot;align&quot;:&quot;l&quot;,&quot;fill&quot;:&quot;#FFFFFF&quot;,&quot;text&quot;:&quot;EvoOntology v2 / OGDA / OntologyBench&quot;},{&quot;align&quot;:&quot;l&quot;,&quot;fill&quot;:&quot;#FFFFFF&quot;,&quot;text&quot;:&quot;从只读说明升级为运行时可执行、可传参覆写的算子库与验证引擎（亦可直接升级上游 YAML）&quot;}],[{&quot;align&quot;:&quot;l&quot;,&quot;fill&quot;:&quot;#F1F3F6&quot;,&quot;bold&quot;:true,&quot;text&quot;:&quot;人工刚性契约&quot;},{&quot;align&quot;:&quot;l&quot;,&quot;fill&quot;:&quot;#F1F3F6&quot;,&quot;text&quot;:&quot;Agentic Data Contracts / Ontology-to-Tools&quot;},{&quot;align&quot;:&quot;l&quot;,&quot;fill&quot;:&quot;#F1F3F6&quot;,&quot;text&quot;:&quot;证据状态与参数可覆写性解耦，兼顾多表组合与假设覆写（解决 12/04 DABstep average_fee −10 题）&quot;}],[{&quot;align&quot;:&quot;l&quot;,&quot;fill&quot;:&quot;#FFFFFF&quot;,&quot;bold&quot;:true,&quot;text&quot;:&quot;整句多世界重放&quot;},{&quot;align&quot;:&quot;l&quot;,&quot;fill&quot;:&quot;#FFFFFF&quot;,&quot;text&quot;:&quot;AskWise (2611.27474) / AIR (EMNLP 2026)&quot;},{&quot;align&quot;:&quot;l&quot;,&quot;fill&quot;:&quot;#FFFFFF&quot;,&quot;text&quot;:&quot;算子级因子化共享执行、保方言语义切点物化、来源解耦精确值共用及全域覆盖证明 Checked_C&quot;}]]}</metadata>
+<rect x="48" y="494" width="1184" height="30" fill="#1B365D" stroke="none" />
+<rect x="48" y="524" width="1184" height="40" fill="#FFFFFF" stroke="none" />
+<rect x="48" y="564" width="1184" height="41" fill="#F1F3F6" stroke="none" />
+<rect x="48" y="605" width="1184" height="41" fill="#FFFFFF" stroke="none" />
+<rect x="48" y="494" width="1184" height="152" fill="none" stroke="#D6DBE2" stroke-width="1" />
+<line x1="48" y1="524" x2="1232" y2="524" stroke="#D6DBE2" stroke-width="1" />
+<line x1="48" y1="564" x2="1232" y2="564" stroke="#D6DBE2" stroke-width="1" />
+<line x1="48" y1="605" x2="1232" y2="605" stroke="#D6DBE2" stroke-width="1" />
+<line x1="212" y1="494" x2="212" y2="646" stroke="#D6DBE2" stroke-width="1" />
+<line x1="538" y1="494" x2="538" y2="646" stroke="#D6DBE2" stroke-width="1" />
+<text x="56" y="511.47" text-anchor="start" font-size="13" fill="#FFFFFF" font-weight="bold">对比类别</text>
+<text x="220" y="511.47" text-anchor="start" font-size="13" fill="#FFFFFF" font-weight="bold">代表已有工作</text>
+<text x="546" y="511.47" text-anchor="start" font-size="13" fill="#FFFFFF" font-weight="bold">FactoContract 核心差异与创新点</text>
+<text x="56" y="546.39" text-anchor="start" font-size="12.6" fill="#1F2937" font-weight="bold">被动语义层</text>
+<text x="220" y="546.39" text-anchor="start" font-size="12.6" fill="#1F2937">EvoOntology v2 / OGDA / OntologyBench</text>
+<text x="546" y="546.39" text-anchor="start" font-size="12.6" fill="#1F2937">从只读说明升级为运行时可执行、可传参覆写的算子库与验证引擎（亦可直接升级上游 YAML）</text>
+<text x="56" y="586.89" text-anchor="start" font-size="12.6" fill="#1F2937" font-weight="bold">人工刚性契约</text>
+<text x="220" y="586.89" text-anchor="start" font-size="12.6" fill="#1F2937">Agentic Data Contracts / Ontology-to-Tools</text>
+<text x="546" y="586.89" text-anchor="start" font-size="12.6" fill="#1F2937">证据状态与参数可覆写性解耦，兼顾多表组合与假设覆写（解决 12/04 DABstep average_fee −10 题）</text>
+<text x="56" y="627.89" text-anchor="start" font-size="12.6" fill="#1F2937" font-weight="bold">整句多世界重放</text>
+<text x="220" y="627.89" text-anchor="start" font-size="12.6" fill="#1F2937">AskWise (2611.27474) / AIR (EMNLP 2026)</text>
+<text x="546" y="627.89" text-anchor="start" font-size="12.6" fill="#1F2937">算子级因子化共享执行、保方言语义切点物化、来源解耦精确值共用及全域覆盖证明 Checked_C</text>
+</g>
+<rect x="48" y="657.33" width="1184" height="1" fill="#D6DBE2" />
+<g id="footer-note" data-pptx-bounds="48 664 1184 30"><text x="48" y="683" text-anchor="start" font-size="13" fill="#5B6472">拟投稿方向与题名：VLDB / SIGMOD Research Track — Executing Analytical Queries over Incomplete Semantic Contracts。</text></g>
+</svg>

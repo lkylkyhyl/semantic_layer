@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="1280" height="720" viewBox="0 0 1280 720" font-family="&quot;黑体&quot;, sans-serif">
+<rect x="0" y="0" width="1280" height="720" fill="#FAFAFA" />
+<g id="shape-2" data-pptx-object="shape" data-pptx-frame="48 26 40 3" data-pptx-prst="rect" data-pptx-source-ref="slide:2" data-pptx-semantic-object="shape">
+<path d="M 48 26 L 88 26 L 88 29 L 48 29 Z" fill="#C84B31" stroke="none" data-pptx-part="geometry" />
+</g>
+<g id="shape-3" data-pptx-bounds="48 32 826.67 21.33">
+<text x="48" y="47" text-anchor="start" font-size="14" fill="#5B6472" font-weight="bold">05 / 工作二 / 静态语义层</text>
+</g>
+<g id="shape-4" data-pptx-bounds="978.67 32 253.33 21.33">
+<text x="1232" y="47" text-anchor="end" font-size="14" fill="#5B6472">P06 / 10</text>
+</g>
+<g id="shape-5" data-pptx-bounds="48 48 1184 56">
+<text x="48" y="90" text-anchor="start" font-size="38" fill="#1B365D" font-weight="bold">OntologyBench：静态 YAML 校验与压缩验证</text>
+</g>
+<g id="shape-6" data-pptx-object="shape" data-pptx-frame="48 104.67 1184 1" data-pptx-prst="rect" data-pptx-source-ref="slide:6" data-pptx-semantic-object="shape">
+<path d="M 48 104.67 L 1232 104.67 L 1232 105.67 L 48 105.67 Z" fill="#D6DBE2" stroke="none" data-pptx-part="geometry" />
+</g>
+<g id="p06-subtitle" data-pptx-bounds="48 114 1184 30"><text x="48" y="136" text-anchor="start" font-size="15.0" fill="#1B365D" font-weight="bold">OntologyBench（arXiv:2612.10226，311 题 / 94 湖）· 免费 4 端口 27B 跑完 1,776+ 题次（$0）· Codex 独立审计 802 对分歧轨迹</text></g>
+<g id="p06-ob-table" data-pptx-replace-with="table" data-pptx-fallback-sha256="5c70abab8a733c0c7fd03c280c7f08ec168fdd83258c57ad874773215aa65148">
+<metadata type="application/json">{&quot;schema&quot;:&quot;ppt-master.semantic-table.v2&quot;,&quot;name&quot;:&quot;p06-ob-table&quot;,&quot;x&quot;:48,&quot;y&quot;:148,&quot;width&quot;:1184,&quot;height&quot;:196,&quot;header_rows&quot;:1,&quot;strict_grid&quot;:true,&quot;column_widths&quot;:[206,56,134,160,146,134,348],&quot;row_heights&quot;:[34,52,52,58],&quot;style&quot;:{&quot;font_family&quot;:&quot;黑体&quot;,&quot;font_size&quot;:12.8,&quot;header_font_size&quot;:13.0,&quot;header_fill&quot;:&quot;#1B365D&quot;,&quot;header_text&quot;:&quot;#FFFFFF&quot;,&quot;body_fill&quot;:&quot;#FFFFFF&quot;,&quot;band_fill&quot;:&quot;#F1F3F6&quot;,&quot;band_row&quot;:false,&quot;body_text&quot;:&quot;#1F2937&quot;,&quot;border_color&quot;:&quot;#D6DBE2&quot;,&quot;border_width&quot;:1,&quot;valign&quot;:&quot;middle&quot;,&quot;padding&quot;:{&quot;left&quot;:6,&quot;right&quot;:6,&quot;top&quot;:4,&quot;bottom&quot;:4},&quot;lang&quot;:&quot;zh-CN&quot;},&quot;columns&quot;:[{&quot;align&quot;:&quot;l&quot;,&quot;bold&quot;:true,&quot;text&quot;:&quot;构建器 × 子集&quot;},{&quot;align&quot;:&quot;ctr&quot;,&quot;bold&quot;:true,&quot;text&quot;:&quot;规模&quot;},{&quot;align&quot;:&quot;ctr&quot;,&quot;bold&quot;:true,&quot;text&quot;:&quot;none (无本体)&quot;},{&quot;align&quot;:&quot;ctr&quot;,&quot;bold&quot;:true,&quot;text&quot;:&quot;orig (原始 YAML)&quot;},{&quot;align&quot;:&quot;ctr&quot;,&quot;bold&quot;:true,&quot;text&quot;:&quot;compact (3.5×)&quot;},{&quot;align&quot;:&quot;ctr&quot;,&quot;bold&quot;:true,&quot;text&quot;:&quot;compact_rand&quot;},{&quot;align&quot;:&quot;l&quot;,&quot;bold&quot;:true,&quot;text&quot;:&quot;主要结论&quot;}],&quot;rows&quot;:[[{&quot;align&quot;:&quot;l&quot;,&quot;fill&quot;:&quot;#FFFFFF&quot;,&quot;bold&quot;:true,&quot;text&quot;:&quot;codex-gpt BI+FDA&quot;},{&quot;align&quot;:&quot;ctr&quot;,&quot;fill&quot;:&quot;#FFFFFF&quot;,&quot;text&quot;:&quot;212&quot;},{&quot;align&quot;:&quot;ctr&quot;,&quot;fill&quot;:&quot;#FFFFFF&quot;,&quot;text&quot;:&quot;62.7% / 61.3%&quot;},{&quot;align&quot;:&quot;ctr&quot;,&quot;fill&quot;:&quot;#FFFFFF&quot;,&quot;text&quot;:&quot;65.6% / 51.4%&quot;},{&quot;align&quot;:&quot;ctr&quot;,&quot;fill&quot;:&quot;#FFFFFF&quot;,&quot;bold&quot;:true,&quot;color&quot;:&quot;#1B365D&quot;,&quot;text&quot;:&quot;64.6% / 58.5%&quot;},{&quot;align&quot;:&quot;ctr&quot;,&quot;fill&quot;:&quot;#FFFFFF&quot;,&quot;text&quot;:&quot;64.6% / 49.1%&quot;},{&quot;align&quot;:&quot;l&quot;,&quot;fill&quot;:&quot;#FFFFFF&quot;,&quot;text&quot;:&quot;纯做题 +0.00 pp（p=1.0）；审计分差主因 /tmp 路径违规&quot;}],[{&quot;align&quot;:&quot;l&quot;,&quot;fill&quot;:&quot;#F1F3F6&quot;,&quot;bold&quot;:true,&quot;text&quot;:&quot;codex-deepseek BI+FDA&quot;},{&quot;align&quot;:&quot;ctr&quot;,&quot;fill&quot;:&quot;#F1F3F6&quot;,&quot;text&quot;:&quot;176&quot;},{&quot;align&quot;:&quot;ctr&quot;,&quot;fill&quot;:&quot;#F1F3F6&quot;,&quot;text&quot;:&quot;59.1% / 54.0%&quot;},{&quot;align&quot;:&quot;ctr&quot;,&quot;fill&quot;:&quot;#F1F3F6&quot;,&quot;bold&quot;:true,&quot;text&quot;:&quot;68.2% / 61.9%&quot;},{&quot;align&quot;:&quot;ctr&quot;,&quot;fill&quot;:&quot;#F1F3F6&quot;,&quot;bold&quot;:true,&quot;color&quot;:&quot;#C84B31&quot;,&quot;text&quot;:&quot;61.4% / 56.2%&quot;},{&quot;align&quot;:&quot;ctr&quot;,&quot;fill&quot;:&quot;#F1F3F6&quot;,&quot;text&quot;:&quot;67.6% / 49.4%&quot;},{&quot;align&quot;:&quot;l&quot;,&quot;fill&quot;:&quot;#F1F3F6&quot;,&quot;text&quot;:&quot;纯做题 −6.25 pp（且低于 orig −6.82 pp）&quot;}],[{&quot;align&quot;:&quot;l&quot;,&quot;fill&quot;:&quot;#FFFFFF&quot;,&quot;bold&quot;:true,&quot;text&quot;:&quot;codex-gpt KramaBench&quot;},{&quot;align&quot;:&quot;ctr&quot;,&quot;fill&quot;:&quot;#FFFFFF&quot;,&quot;text&quot;:&quot;99&quot;},{&quot;align&quot;:&quot;ctr&quot;,&quot;fill&quot;:&quot;#FFFFFF&quot;,&quot;text&quot;:&quot;57.2% / 47.1%&quot;},{&quot;align&quot;:&quot;ctr&quot;,&quot;fill&quot;:&quot;#FFFFFF&quot;,&quot;paragraphs&quot;:[&quot;50.3% / 40.7%&quot;,&quot;(失败率 29.3%)&quot;]},{&quot;align&quot;:&quot;ctr&quot;,&quot;fill&quot;:&quot;#FFFFFF&quot;,&quot;bold&quot;:true,&quot;color&quot;:&quot;#C84B31&quot;,&quot;text&quot;:&quot;54.0% / 38.9%&quot;},{&quot;align&quot;:&quot;ctr&quot;,&quot;fill&quot;:&quot;#FFFFFF&quot;,&quot;bold&quot;:true,&quot;color&quot;:&quot;#2E6F7E&quot;,&quot;text&quot;:&quot;61.7% / 57.4%&quot;},{&quot;align&quot;:&quot;l&quot;,&quot;fill&quot;:&quot;#FFFFFF&quot;,&quot;bold&quot;:true,&quot;color&quot;:&quot;#C84B31&quot;,&quot;text&quot;:&quot;DuckDB 解析报错藏表致落后 −18.5 pp（p=0.031）&quot;}]]}</metadata>
+<rect x="48" y="148" width="1184" height="34" fill="#1B365D" stroke="none" />
+<rect x="48" y="182" width="1184" height="52" fill="#FFFFFF" stroke="none" />
+<rect x="48" y="234" width="1184" height="52" fill="#F1F3F6" stroke="none" />
+<rect x="48" y="286" width="1184" height="58" fill="#FFFFFF" stroke="none" />
+<rect x="48" y="148" width="1184" height="196" fill="none" stroke="#D6DBE2" stroke-width="1" />
+<line x1="48" y1="182" x2="1232" y2="182" stroke="#D6DBE2" stroke-width="1" />
+<line x1="48" y1="234" x2="1232" y2="234" stroke="#D6DBE2" stroke-width="1" />
+<line x1="48" y1="286" x2="1232" y2="286" stroke="#D6DBE2" stroke-width="1" />
+<line x1="254" y1="148" x2="254" y2="344" stroke="#D6DBE2" stroke-width="1" />
+<line x1="310" y1="148" x2="310" y2="344" stroke="#D6DBE2" stroke-width="1" />
+<line x1="444" y1="148" x2="444" y2="344" stroke="#D6DBE2" stroke-width="1" />
+<line x1="604" y1="148" x2="604" y2="344" stroke="#D6DBE2" stroke-width="1" />
+<line x1="750" y1="148" x2="750" y2="344" stroke="#D6DBE2" stroke-width="1" />
+<line x1="884" y1="148" x2="884" y2="344" stroke="#D6DBE2" stroke-width="1" />
+<text x="54" y="167.47" text-anchor="start" font-size="13" fill="#FFFFFF" font-weight="bold">构建器 × 子集</text>
+<text x="282" y="167.47" text-anchor="middle" font-size="13" fill="#FFFFFF" font-weight="bold">规模</text>
+<text x="377" y="167.47" text-anchor="middle" font-size="13" fill="#FFFFFF" font-weight="bold">none (无本体)</text>
+<text x="524" y="167.47" text-anchor="middle" font-size="13" fill="#FFFFFF" font-weight="bold">orig (原始 YAML)</text>
+<text x="677" y="167.47" text-anchor="middle" font-size="13" fill="#FFFFFF" font-weight="bold">compact (3.5×)</text>
+<text x="817" y="167.47" text-anchor="middle" font-size="13" fill="#FFFFFF" font-weight="bold">compact_rand</text>
+<text x="890" y="167.47" text-anchor="start" font-size="13" fill="#FFFFFF" font-weight="bold">主要结论</text>
+<text x="54" y="210.43" text-anchor="start" font-size="12.8" fill="#1F2937" font-weight="bold">codex-gpt BI+FDA</text>
+<text x="282" y="210.43" text-anchor="middle" font-size="12.8" fill="#1F2937">212</text>
+<text x="377" y="210.43" text-anchor="middle" font-size="12.8" fill="#1F2937">62.7% / 61.3%</text>
+<text x="524" y="210.43" text-anchor="middle" font-size="12.8" fill="#1F2937">65.6% / 51.4%</text>
+<text x="677" y="210.43" text-anchor="middle" font-size="12.8" fill="#1B365D" font-weight="bold">64.6% / 58.5%</text>
+<text x="817" y="210.43" text-anchor="middle" font-size="12.8" fill="#1F2937">64.6% / 49.1%</text>
+<text x="890" y="201.98" text-anchor="start" font-size="12.8" fill="#1F2937"><tspan x="890" dy="0">纯做题 +0.00 pp（p=1.0）；审计分差主因 /tmp 路径</tspan><tspan x="890" dy="16.9">违规</tspan></text>
+<text x="54" y="262.43" text-anchor="start" font-size="12.8" fill="#1F2937" font-weight="bold">codex-deepseek BI+FDA</text>
+<text x="282" y="262.43" text-anchor="middle" font-size="12.8" fill="#1F2937">176</text>
+<text x="377" y="262.43" text-anchor="middle" font-size="12.8" fill="#1F2937">59.1% / 54.0%</text>
+<text x="524" y="262.43" text-anchor="middle" font-size="12.8" fill="#1F2937" font-weight="bold">68.2% / 61.9%</text>
+<text x="677" y="262.43" text-anchor="middle" font-size="12.8" fill="#C84B31" font-weight="bold">61.4% / 56.2%</text>
+<text x="817" y="262.43" text-anchor="middle" font-size="12.8" fill="#1F2937">67.6% / 49.4%</text>
+<text x="890" y="262.43" text-anchor="start" font-size="12.8" fill="#1F2937">纯做题 −6.25 pp（且低于 orig −6.82 pp）</text>
+<text x="54" y="317.43" text-anchor="start" font-size="12.8" fill="#1F2937" font-weight="bold">codex-gpt KramaBench</text>
+<text x="282" y="317.43" text-anchor="middle" font-size="12.8" fill="#1F2937">99</text>
+<text x="377" y="317.43" text-anchor="middle" font-size="12.8" fill="#1F2937">57.2% / 47.1%</text>
+<text x="524" y="308.98" text-anchor="middle" font-size="12.8" fill="#1F2937">50.3% / 40.7%</text>
+<text x="524" y="325.88" text-anchor="middle" font-size="12.8" fill="#1F2937">(失败率 29.3%)</text>
+<text x="677" y="317.43" text-anchor="middle" font-size="12.8" fill="#C84B31" font-weight="bold">54.0% / 38.9%</text>
+<text x="817" y="317.43" text-anchor="middle" font-size="12.8" fill="#2E6F7E" font-weight="bold">61.7% / 57.4%</text>
+<text x="890" y="317.43" text-anchor="start" font-size="12.8" fill="#C84B31" font-weight="bold">DuckDB 解析报错藏表致落后 −18.5 pp（p=0.031）</text>
+</g>
+<g id="p06-takeaway" data-pptx-bounds="48 352 1184 28"><text x="48" y="370" text-anchor="start" font-size="14.5" fill="#5B6472">核心发现：压缩 3.5 倍稳定减少 18.8%–28.7% 输入 token 并降低延迟，但静态删减 YAML 不能带来一致的准确率提升。</text></g>
+<g id="p06-left" data-pptx-bounds="48 390 576 250">
+<rect x="48" y="390" width="576" height="250" fill="#FFFFFF" stroke="#D6DBE2" stroke-width="1" />
+<rect x="48" y="390" width="576" height="4" fill="#C84B31" />
+<text x="64" y="418.78" text-anchor="start" font-size="16.8" fill="#C84B31" font-weight="bold">最显著归因 1｜静态校验失败绝不能删表 / 藏表</text>
+<text x="64" y="442.47" text-anchor="start" font-size="14.4" fill="#1F2937"><tspan font-weight="bold" fill="#1F2937">• 现象与代价：</tspan><tspan>用 DuckDB 静态重放校验上游不完美 YAML 时，遇解析报错</tspan></text>
+<text x="64" y="463.67" text-anchor="start" font-size="14.4" fill="#1F2937">直接隐藏或删除难解析表，在 KramaBench 99 题上导致 compact 较等长随</text>
+<text x="64" y="484.87" text-anchor="start" font-size="14.4" fill="#1F2937">机对照大跌 −18.5 pp（p=0.031）。</text>
+<text x="64" y="512.07" text-anchor="start" font-size="14.4" fill="#1F2937"><tspan font-weight="bold" fill="#1F2937">• 典型误藏案例：</tspan><tspan>关键业务表 120119190-2 库存表、254342705 收入表，以</tspan></text>
+<text x="64" y="533.27" text-anchor="start" font-size="14.4" fill="#1F2937">及多张 KramaBench 科学数据表被解析报错藏掉，下游模型彻底丧失可见</text>
+<text x="64" y="554.47" text-anchor="start" font-size="14.4" fill="#1F2937">性。</text>
+<text x="64" y="581.67" text-anchor="start" font-size="14.4" fill="#1F2937"><tspan font-weight="bold" fill="#1F2937">• 对新方案的硬约束：</tspan><tspan>目录层必须永不删表，显式记录可用读取方式与失败</tspan></text>
+<text x="64" y="602.87" text-anchor="start" font-size="14.4" fill="#1F2937">诊断位置。</text>
+</g>
+<g id="p06-right" data-pptx-bounds="656 390 576 250">
+<rect x="656" y="390" width="576" height="250" fill="#FFFFFF" stroke="#D6DBE2" stroke-width="1" />
+<rect x="656" y="390" width="576" height="4" fill="#1B365D" />
+<text x="672" y="418.78" text-anchor="start" font-size="16.8" fill="#1B365D" font-weight="bold">最显著归因 2｜被动静态文本无法阻止执行漂移</text>
+<text x="672" y="442.47" text-anchor="start" font-size="14.4" fill="#1F2937"><tspan font-weight="bold" fill="#1F2937">• 现象与规模：</tspan><tspan>对 802 对分歧轨迹逐一归因显示，即使正确的聚合粒度与计</tspan></text>
+<text x="672" y="463.67" text-anchor="start" font-size="14.4" fill="#1F2937">算公式已经明确写在 YAML 内，27B 在代码执行与产物提交阶段依然频繁发</text>
+<text x="672" y="484.87" text-anchor="start" font-size="14.4" fill="#1F2937">生漂移。</text>
+<text x="672" y="512.07" text-anchor="start" font-size="14.4" fill="#1F2937"><tspan font-weight="bold" fill="#1F2937">• 典型执行案例：</tspan><tspan>bird210 已算对结果 184 却提交 954 行；bird219 在代码</tspan></text>
+<text x="672" y="533.27" text-anchor="start" font-size="14.4" fill="#1F2937">里反转筛选条件；bird296 手写输出 CSV 漏加引号导致判分失败。</text>
+<text x="672" y="560.47" text-anchor="start" font-size="14.4" fill="#1F2937"><tspan font-weight="bold" fill="#1F2937">• 对新方案的硬约束：</tspan><tspan>必须从静态只读说明升级为运行时可执行算子与绑定</tspan></text>
+<text x="672" y="581.67" text-anchor="start" font-size="14.4" fill="#1F2937">确定性渲染器。</text>
+</g>
+<rect x="48" y="657.33" width="1184" height="1" fill="#D6DBE2" />
+<g id="footer-note" data-pptx-bounds="48 664 1184 30"><text x="48" y="683" text-anchor="start" font-size="13" fill="#5B6472">注：表中左值为不扣沙盒审计分的纯做题准确率，右值为扣审计分后准确率；工作一与工作二共同表明核心瓶颈在规则执行与多解释核验。</text></g>
+</svg>

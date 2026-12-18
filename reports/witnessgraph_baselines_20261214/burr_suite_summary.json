@@ -1,0 +1,374 @@
+{
+  "coding_agent_27b": {
+    "total_scenarios": 58,
+    "errors": 0,
+    "statuses": {
+      "invalid_prediction": 13,
+      "no_output": 1,
+      "ok": 43,
+      "parse_error:Malformed mapping": 1
+    },
+    "valid_scored": 43,
+    "real_world": {
+      "n": 4,
+      "mapping_based": {
+        "cls_precision": 0.2,
+        "cls_recall": 0.1667,
+        "cls_f1": 0.1818,
+        "rel_precision": 0.1071,
+        "rel_recall": 0.0938,
+        "rel_f1": 0.1,
+        "attr_precision": 0.1207,
+        "attr_recall": 0.14,
+        "attr_f1": 0.1296,
+        "macro_f1": 0.1371
+      },
+      "name_based": {
+        "cls_precision": 0.15,
+        "cls_recall": 0.125,
+        "cls_f1": 0.1364,
+        "rel_precision": 0.0,
+        "rel_recall": 0.0,
+        "rel_f1": 0.0,
+        "attr_precision": 0.069,
+        "attr_recall": 0.0869,
+        "attr_f1": 0.0769,
+        "macro_f1": 0.0711
+      },
+      "per_db": {
+        "real_world__rba": {
+          "cls_precision": 0.0,
+          "cls_recall": 0.0,
+          "cls_f1": 0.0,
+          "rel_precision": 0.0,
+          "rel_recall": 0.0,
+          "rel_f1": 0.0,
+          "attr_precision": 0.0,
+          "attr_recall": 0.0,
+          "attr_f1": 0.0,
+          "macro_f1": 0.0
+        },
+        "real_world__iswc": {
+          "cls_precision": 0.8,
+          "cls_recall": 0.6667,
+          "cls_f1": 0.7273,
+          "rel_precision": 0.4286,
+          "rel_recall": 0.375,
+          "rel_f1": 0.4,
+          "attr_precision": 0.4828,
+          "attr_recall": 0.56,
+          "attr_f1": 0.5185,
+          "macro_f1": 0.5486
+        },
+        "real_world__mondial": {
+          "cls_precision": 0.0,
+          "cls_recall": 0.0,
+          "cls_f1": 0.0,
+          "rel_precision": 0.0,
+          "rel_recall": 0.0,
+          "rel_f1": 0.0,
+          "attr_precision": 0.0,
+          "attr_recall": 0.0,
+          "attr_f1": 0.0,
+          "macro_f1": 0.0
+        },
+        "real_world__npd": {
+          "cls_precision": 0.0,
+          "cls_recall": 0.0,
+          "cls_f1": 0.0,
+          "rel_precision": 0.0,
+          "rel_recall": 0.0,
+          "rel_f1": 0.0,
+          "attr_precision": 0.0,
+          "attr_recall": 0.0,
+          "attr_f1": 0.0,
+          "macro_f1": 0.0
+        }
+      }
+    },
+    "micro_all": {
+      "n": 54,
+      "mapping_based": {
+        "cls_precision": 0.7296,
+        "cls_recall": 0.6673,
+        "cls_f1": 0.6844,
+        "rel_precision": 0.5309,
+        "rel_recall": 0.515,
+        "rel_f1": 0.5137,
+        "attr_precision": 0.6196,
+        "attr_recall": 0.6091,
+        "attr_f1": 0.606,
+        "macro_f1": 0.6014
+      },
+      "name_based": {
+        "cls_precision": 0.7485,
+        "cls_recall": 0.7015,
+        "cls_f1": 0.7112,
+        "rel_precision": 0.3951,
+        "rel_recall": 0.3966,
+        "rel_f1": 0.3954,
+        "attr_precision": 0.5332,
+        "attr_recall": 0.5222,
+        "attr_f1": 0.5208,
+        "macro_f1": 0.5425
+      },
+      "by_category_macro_f1": {
+        "attributes": 0.3914,
+        "basic": 0.746,
+        "complex": 0.5538,
+        "hierarchy": 0.4667,
+        "nm_tables": 0.8395,
+        "normalized": 0.4576,
+        "one_to_n": 0.5834,
+        "one_to_one": 0.5111
+      }
+    }
+  },
+  "ogda_27b": {
+    "total_scenarios": 58,
+    "errors": 0,
+    "statuses": {
+      "no_output": 1,
+      "ok": 57
+    },
+    "valid_scored": 57,
+    "real_world": {
+      "n": 4,
+      "mapping_based": {
+        "cls_precision": 0.4494,
+        "cls_recall": 0.1541,
+        "cls_f1": 0.2024,
+        "rel_precision": 0.3304,
+        "rel_recall": 0.1058,
+        "rel_f1": 0.1472,
+        "attr_precision": 0.4036,
+        "attr_recall": 0.1444,
+        "attr_f1": 0.15,
+        "macro_f1": 0.1666
+      },
+      "name_based": {
+        "cls_precision": 0.6042,
+        "cls_recall": 0.215,
+        "cls_f1": 0.2944,
+        "rel_precision": 0.0,
+        "rel_recall": 0.0,
+        "rel_f1": 0.0,
+        "attr_precision": 0.1214,
+        "attr_recall": 0.09,
+        "attr_f1": 0.0842,
+        "macro_f1": 0.1262
+      },
+      "per_db": {
+        "real_world__rba": {
+          "cls_precision": 0.7143,
+          "cls_recall": 0.0862,
+          "cls_f1": 0.1538,
+          "rel_precision": 0.5714,
+          "rel_recall": 0.0482,
+          "rel_f1": 0.0889,
+          "attr_precision": 0.75,
+          "attr_recall": 0.0341,
+          "attr_f1": 0.0652,
+          "macro_f1": 0.1027
+        },
+        "real_world__npd": {
+          "cls_precision": 0.0,
+          "cls_recall": 0.0,
+          "cls_f1": 0.0,
+          "rel_precision": 0.0,
+          "rel_recall": 0.0,
+          "rel_f1": 0.0,
+          "attr_precision": 0.0,
+          "attr_recall": 0.0,
+          "attr_f1": 0.0,
+          "macro_f1": 0.0
+        },
+        "real_world__iswc": {
+          "cls_precision": 0.75,
+          "cls_recall": 0.5,
+          "cls_f1": 0.6,
+          "rel_precision": 0.75,
+          "rel_recall": 0.375,
+          "rel_f1": 0.5,
+          "attr_precision": 0.4643,
+          "attr_recall": 0.52,
+          "attr_f1": 0.4906,
+          "macro_f1": 0.5302
+        },
+        "real_world__mondial": {
+          "cls_precision": 0.3333,
+          "cls_recall": 0.0303,
+          "cls_f1": 0.0556,
+          "rel_precision": 0.0,
+          "rel_recall": 0.0,
+          "rel_f1": 0.0,
+          "attr_precision": 0.4,
+          "attr_recall": 0.0235,
+          "attr_f1": 0.0444,
+          "macro_f1": 0.0333
+        }
+      }
+    },
+    "micro_all": {
+      "n": 54,
+      "mapping_based": {
+        "cls_precision": 0.875,
+        "cls_recall": 0.7446,
+        "cls_f1": 0.7753,
+        "rel_precision": 0.5691,
+        "rel_recall": 0.5705,
+        "rel_f1": 0.5617,
+        "attr_precision": 0.8476,
+        "attr_recall": 0.84,
+        "attr_f1": 0.8207,
+        "macro_f1": 0.7192
+      },
+      "name_based": {
+        "cls_precision": 0.9429,
+        "cls_recall": 0.8667,
+        "cls_f1": 0.8848,
+        "rel_precision": 0.3802,
+        "rel_recall": 0.3843,
+        "rel_f1": 0.3819,
+        "attr_precision": 0.7332,
+        "attr_recall": 0.7361,
+        "attr_f1": 0.7135,
+        "macro_f1": 0.6601
+      },
+      "by_category_macro_f1": {
+        "attributes": 0.454,
+        "basic": 0.9722,
+        "complex": 0.5234,
+        "hierarchy": 0.6913,
+        "nm_tables": 0.873,
+        "normalized": 0.6285,
+        "one_to_n": 0.7333,
+        "one_to_one": 0.5278
+      }
+    }
+  },
+  "evo_coldstart_27b": {
+    "total_scenarios": 58,
+    "errors": 0,
+    "statuses": {
+      "invalid": 2,
+      "invalid_prediction": 13,
+      "ok": 43
+    },
+    "valid_scored": 43,
+    "real_world": {
+      "n": 4,
+      "mapping_based": {
+        "cls_precision": 0.2004,
+        "cls_recall": 0.1882,
+        "cls_f1": 0.1681,
+        "rel_precision": 0.1706,
+        "rel_recall": 0.0433,
+        "rel_f1": 0.0516,
+        "attr_precision": 0.1889,
+        "attr_recall": 0.0584,
+        "attr_f1": 0.0847,
+        "macro_f1": 0.1015
+      },
+      "name_based": {
+        "cls_precision": 0.2083,
+        "cls_recall": 0.1964,
+        "cls_f1": 0.1909,
+        "rel_precision": 0.0,
+        "rel_recall": 0.0,
+        "rel_f1": 0.0,
+        "attr_precision": 0.05,
+        "attr_recall": 0.0326,
+        "attr_f1": 0.0395,
+        "macro_f1": 0.0768
+      },
+      "per_db": {
+        "real_world__iswc": {
+          "cls_precision": 0.4444,
+          "cls_recall": 0.6667,
+          "cls_f1": 0.5333,
+          "rel_precision": 0.1111,
+          "rel_recall": 0.125,
+          "rel_f1": 0.1176,
+          "attr_precision": 0.2,
+          "attr_recall": 0.12,
+          "attr_f1": 0.15,
+          "macro_f1": 0.267
+        },
+        "real_world__rba": {
+          "cls_precision": 0.3571,
+          "cls_recall": 0.0862,
+          "cls_f1": 0.1389,
+          "rel_precision": 0.5714,
+          "rel_recall": 0.0482,
+          "rel_f1": 0.0889,
+          "attr_precision": 0.5556,
+          "attr_recall": 0.1136,
+          "attr_f1": 0.1887,
+          "macro_f1": 0.1388
+        },
+        "real_world__mondial": {
+          "cls_precision": 0.0,
+          "cls_recall": 0.0,
+          "cls_f1": 0.0,
+          "rel_precision": 0.0,
+          "rel_recall": 0.0,
+          "rel_f1": 0.0,
+          "attr_precision": 0.0,
+          "attr_recall": 0.0,
+          "attr_f1": 0.0,
+          "macro_f1": 0.0
+        },
+        "real_world__npd": {
+          "cls_precision": 0.0,
+          "cls_recall": 0.0,
+          "cls_f1": 0.0,
+          "rel_precision": 0.0,
+          "rel_recall": 0.0,
+          "rel_f1": 0.0,
+          "attr_precision": 0.0,
+          "attr_recall": 0.0,
+          "attr_f1": 0.0,
+          "macro_f1": 0.0
+        }
+      }
+    },
+    "micro_all": {
+      "n": 54,
+      "mapping_based": {
+        "cls_precision": 0.5232,
+        "cls_recall": 0.5675,
+        "cls_f1": 0.5233,
+        "rel_precision": 0.3704,
+        "rel_recall": 0.4363,
+        "rel_f1": 0.3843,
+        "attr_precision": 0.6662,
+        "attr_recall": 0.6702,
+        "attr_f1": 0.6566,
+        "macro_f1": 0.5214
+      },
+      "name_based": {
+        "cls_precision": 0.6142,
+        "cls_recall": 0.7083,
+        "cls_f1": 0.642,
+        "rel_precision": 0.1852,
+        "rel_recall": 0.1852,
+        "rel_f1": 0.1852,
+        "attr_precision": 0.5285,
+        "attr_recall": 0.5473,
+        "attr_f1": 0.5276,
+        "macro_f1": 0.4516
+      },
+      "by_category_macro_f1": {
+        "attributes": 0.4845,
+        "basic": 0.787,
+        "complex": 0.3155,
+        "hierarchy": 0.2861,
+        "nm_tables": 0.6103,
+        "normalized": 0.4485,
+        "one_to_n": 0.3584,
+        "one_to_one": 0.5834
+      }
+    }
+  }
+}

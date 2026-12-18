@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="1280" height="720" viewBox="0 0 1280 720" font-family="&quot;黑体&quot;, sans-serif">
+<rect x="0" y="0" width="1280" height="720" fill="#FAFAFA" />
+<g id="shape-2" data-pptx-object="shape" data-pptx-frame="48 26 40 3" data-pptx-prst="rect" data-pptx-source-ref="slide:2" data-pptx-semantic-object="shape">
+<path d="M 48 26 L 88 26 L 88 29 L 48 29 Z" fill="#C84B31" stroke="none" data-pptx-part="geometry" />
+</g>
+<g id="shape-3" data-pptx-bounds="48 32 826.67 21.33">
+<text x="48" y="47" text-anchor="start" font-size="14" fill="#5B6472" font-weight="bold">04 / 工作一 / 轨迹归因</text>
+</g>
+<g id="shape-4" data-pptx-bounds="978.67 32 253.33 21.33">
+<text x="1232" y="47" text-anchor="end" font-size="14" fill="#5B6472">P05 / 10</text>
+</g>
+<g id="shape-5" data-pptx-bounds="48 48 1184 56">
+<text x="48" y="90" text-anchor="start" font-size="38" fill="#1B365D" font-weight="bold">三过程归因：证据已读、状态依赖与动作天花板</text>
+</g>
+<g id="shape-6" data-pptx-object="shape" data-pptx-frame="48 104.67 1184 1" data-pptx-prst="rect" data-pptx-source-ref="slide:6" data-pptx-semantic-object="shape">
+<path d="M 48 104.67 L 1232 104.67 L 1232 105.67 L 48 105.67 Z" fill="#D6DBE2" stroke="none" data-pptx-part="geometry" />
+</g>
+<g id="p05-card1" data-pptx-bounds="48 120 1184 184">
+<rect x="48" y="120" width="1184" height="184" fill="#F1F3F6" stroke="none" />
+<rect x="48" y="120" width="4" height="184" fill="#1B365D" />
+<text x="66" y="146.96" text-anchor="start" font-size="17" fill="#1B365D" font-weight="bold">检索（Search）｜为何整体提分有限，且异步 R4 普遍弱于同步 R3？</text>
+<text x="66" y="171.85" text-anchor="start" font-size="14.6" fill="#1F2937"><tspan font-weight="bold" fill="#1F2937">• 最显著原因 1（问题不在“没找到证据”）：</tspan><tspan>对全 7 阶段共同未解 410 道错题做离线轨迹归因发现，FinMMDocR + FinanceBench 中 87.0%（120/138）已打开</tspan></text>
+<text x="66" y="193.05" text-anchor="start" font-size="14.6" fill="#1F2937">至少 1 张金页（51.4% 全部打开），DABstep B2 中 99.4%（163/164）已读完核心费率规则并执行了代码。</text>
+<text x="66" y="219.25" text-anchor="start" font-size="14.6" fill="#1F2937"><tspan font-weight="bold" fill="#1F2937">• 执行与轮次瓶颈：</tspan><tspan>68.3%（280/410）错题撞上 10 轮上限并吐出 &lt;/tool_call&gt;；证据已进入上下文但后续推理或代码执行出错，外部检索调度无法直接解决。</tspan></text>
+<text x="66" y="245.45" text-anchor="start" font-size="14.6" fill="#1F2937"><tspan font-weight="bold" fill="#1F2937">• 最显著原因 2（强状态依赖致异步作废）：</tspan><tspan>检索每步强依赖上一轮读到的内容，异步抢跑（R4）在主进程推进后频繁版本漂移与无效预取，反而推高 prompt</tspan></text>
+<text x="66" y="266.65" text-anchor="start" font-size="14.6" fill="#1F2937">token（最高多耗 +34%）并拉低准确率。</text>
+</g>
+<g id="p05-card2" data-pptx-bounds="48 318 1184 134">
+<rect x="48" y="318" width="1184" height="134" fill="#F1F3F6" stroke="none" />
+<rect x="48" y="318" width="4" height="134" fill="#2E6F7E" />
+<text x="66" y="344.96" text-anchor="start" font-size="17" fill="#2E6F7E" font-weight="bold">上下文剪枝（Prune）｜为何异步 C5 反而表现最好？</text>
+<text x="66" y="369.85" text-anchor="start" font-size="14.6" fill="#1F2937"><tspan font-weight="bold" fill="#1F2937">• 最显著原因（延迟容忍 + 无阻塞后台卸载）：</tspan><tspan>历史工具块卸载不强依赖当前单步状态变化，属于延迟容忍过程。</tspan></text>
+<text x="66" y="396.05" text-anchor="start" font-size="14.6" fill="#1F2937"><tspan font-weight="bold" fill="#1F2937">• 实测收益：</tspan><tspan>在 DocFinQA 350 题超长财报上下文中，异步 DM（C5）在后台完成旧块卸载，既不阻塞主模型，又减少 13.8% 输入 token（66.8k vs 77.5k）并</tspan></text>
+<text x="66" y="417.25" text-anchor="start" font-size="14.6" fill="#1F2937">缓解长上下文干扰，实现准确率（38.9% vs 37.7%，净 +5）与耗时（49.6s vs 50.5s）双改善。</text>
+</g>
+<g id="p05-card3" data-pptx-bounds="48 466 1184 178">
+<rect x="48" y="466" width="1184" height="178" fill="#F1F3F6" stroke="none" />
+<rect x="48" y="466" width="4" height="178" fill="#C84B31" />
+<text x="66" y="492.96" text-anchor="start" font-size="17" fill="#C84B31" font-weight="bold">离线建图（Construct）｜为何异步 G4 明显弱于同步 G3，且整体增益偏小？</text>
+<text x="66" y="517.85" text-anchor="start" font-size="14.6" fill="#1F2937"><tspan font-weight="bold" fill="#1F2937">• 最显著原因 1（强状态耦合下大量重算浪费）：</tspan><tspan>建图中抽卡、验卡与冲突保留强耦合，异步抢跑（G4）因状态版本过期反复推翻重算，累计丢弃 132.7 万</tspan></text>
+<text x="66" y="539.05" text-anchor="start" font-size="14.6" fill="#1F2937">token，建图耗时（23.94s vs 22.08s）与下游配对准确率（−5 vs +1）双双落后于同步 G3（建图提速 9.8%）。</text>
+<text x="66" y="565.75" text-anchor="start" font-size="14.6" fill="#1F2937"><tspan font-weight="bold" fill="#1F2937">• 最显著原因 2（零样本浅层动作菜单的天花板）：</tspan><tspan>gemini-decision-1 仅在 4–6 个固定浅层动作间做零样本单步打分；共同 453 道基线错题中，相对简单结构</tspan></text>
+<text x="66" y="586.95" text-anchor="start" font-size="14.6" fill="#1F2937">化规则，DM 额外救回仅 3 题（0.7%），90.5%（410/453）无法靠外部轻量路由解决。</text>
+</g>
+<rect x="48" y="657.33" width="1184" height="1" fill="#D6DBE2" />
+<g id="footer-note" data-pptx-bounds="48 664 1184 30"><text x="48" y="683" text-anchor="start" font-size="13" fill="#5B6472">注：离线归因基于全 7 阶段共同未解错题集（410 题）；DABstep 的 164 条轨迹为检索阶段 78 条与剪枝阶段 86 条错题轨迹之和。</text></g>
+</svg>

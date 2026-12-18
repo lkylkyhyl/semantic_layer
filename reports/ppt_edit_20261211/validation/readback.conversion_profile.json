@@ -1,0 +1,28 @@
+{
+  "schema": "ppt-master.source_to_md.profile.v1",
+  "converter": "ppt_to_md.py",
+  "conversion_type": "pptx",
+  "source": {
+    "path": "D:/semantic_layer/reports/ppt_edit_20261211/exports/ppt_edit_20261211_20261211_162407_native_charts_tables.pptx",
+    "name": "ppt_edit_20261211_20261211_162407_native_charts_tables.pptx",
+    "suffix": ".pptx",
+    "kind": "file",
+    "exists": true,
+    "size_bytes": 77496
+  },
+  "outputs": {
+    "markdown": "readback.md",
+    "asset_dir": "",
+    "image_manifest": "",
+    "image_count": 0
+  },
+  "markdown": {
+    "line_count": 646,
+    "char_count": 16879,
+    "heading_count": 21,
+    "table_count": 6,
+    "image_ref_count": 0,
+    "link_count": 0
+  },
+  "warnings": []
+}

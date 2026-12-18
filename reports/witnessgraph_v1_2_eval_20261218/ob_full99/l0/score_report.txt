@@ -1,0 +1,27 @@
+# T1 Objective Evaluation (11-Metric Protocol: S 5 / M 3 / O 3)
+
+S layer (5): `parse`, `grain_lenient`, `join_semantic_f1`, `attr_semantics`, `metrics`; M layer (3): `column_binding`, `concept_match`, `conditional_mapping`; O layer (3): `relations`, `hierarchy`, `constraints`. Layer score = mean of applicable metrics in [0, 1]; Objective = (S + M + O) / 3, averaged within each dataset and then equally across datasets.
+
+## 1. Main Table (S / M / O and Three Views)
+
+| Config | Rank | Objective | S | M | O | Strict | Ok-Only |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| wg_l0_full-local | 1 | 0.273 | 0.353 | 0.386 | 0.080 | 0.273 | 0.273 |
+
+## 2. By Dataset (Objective, Main View)
+
+| Config | bi-bench | fdabench | relbench | kramabench |
+|---|---:|---:|---:|---:|
+| wg_l0_full-local | 0.341 | 0.388 |  | 0.091 |
+
+## 3. 11 Core Metrics Breakdown (Main View, non-ok = 0, Equal Dataset Weight)
+
+| Config | parse | grain_lenient | join_semantic_f1 | attr_semantics | metrics | column_binding | concept_match | conditional_mapping | relations | hierarchy | constraints |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| wg_l0_full-local | 0.452 | 0.499 | 0.477 | 0.048 | 0.174 | 0.479 | 0.443 | 0.008 | 0.217 | 0.023 | 0.000 |
+
+## 4. 11 Core Metrics Breakdown (Ok-Only, with Diagnostic pk / join_f1 / column_mapping)
+
+| Config | parse | grain_lenient | join_semantic_f1 | attr_semantics | metrics | column_binding | concept_match | conditional_mapping | relations | hierarchy | constraints | pk | join_f1 | column_mapping |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| wg_l0_full-local | 0.452 | 0.499 | 0.477 | 0.048 | 0.174 | 0.479 | 0.443 | 0.008 | 0.217 | 0.023 | 0.000 | 0.419 | 0.501 | 0.837 |

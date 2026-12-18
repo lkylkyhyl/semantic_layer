@@ -1,0 +1,41 @@
+{
+  "run_signature": "c6b15d0b9e8444fecb2ee5b5a5d0f60ecdd273774108156ea895a633cfbc82e1",
+  "created_at": "2026-12-17T12:33:35Z",
+  "suite": "ob",
+  "arm": "c_repaired_27b",
+  "inputs_digest": "80198b930ab6655f5a881f32aae3f2ee49616a72b7bf1fbd17af63bf351a4908",
+  "model": "qwen3.8-27b-fp8",
+  "lb_base_url": "http://127.0.0.1:18188/v1",
+  "prompt_sha256": "3d8e9c7cdcf3e01550c4799748647441ed7990f0954d0a327a1956c28d55189f",
+  "helper_digests": {
+    "ob_tools.py": "4ce2bd740a669150b68b8c1b2766c5cc23be1b0745b624ee177d842956c4e8a0"
+  },
+  "budget": {
+    "timeout_sec": 1800,
+    "max_output_tokens": 16384
+  },
+  "code_digests": {
+    "/data/workspace/yanmy/witnessgraph_baselines_20261213/baselines_eval/claude_qwen27b_repaired.py": "0886b4a278df19d46e7bea67f06449acb08319c2824381d6eb8118fac74b297d",
+    "/data/workspace/yanmy/witnessgraph_baselines_20261213/baselines_eval/ob_harness.py": "9e84ca252f949d4bbf0a56c9e3169a70d21b3d0e38bb2db9c82d70bb5976a1c6",
+    "/data/workspace/yanmy/witnessgraph_baselines_20261213/baselines_eval/ob_repair.py": "acd438b51e9db4d330488e93b59224401b8dfc4e6380572b8efb7101cfe928ad",
+    "/data/workspace/yanmy/witnessgraph_baselines_20261213/baselines_eval/repair_common.py": "48c37b9ce2b6f15f96185b92450ecceca4abf6a1b3f7963adf3aa277e750ed73"
+  },
+  "validator_digests": {
+    "/data/workspace/yanmy/ontologybench_followup/OntologyBench/harness/eob_t1/audit.py": "58d1e2baea1ca63c5881ca2acbdbbb6ed018064a1d2ad71b495283e3001d5a22",
+    "/data/workspace/yanmy/ontologybench_followup/OntologyBench/harness/guide/check_eob.py": "c5b782972510f8d27d86cbecc05c5cd53d5175b586adc29e5a7ef16d754c6cae",
+    "/data/workspace/yanmy/ontologybench_followup/OntologyBench/harness/guide/ossie/validation/validate.py": "f146a78bf00cd2c8553d83d3e0820bd949a8cbc1beee2085c4fc52331827fd87"
+  },
+  "env": {
+    "python": "3.12.13",
+    "platform": "Linux-x86_64",
+    "duckdb": "2.0.1",
+    "pyarrow": "26.0.1",
+    "pandas": "3.1.2",
+    "openpyxl": "3.1.5",
+    "PyYAML": "6.0.4",
+    "jsonschema": "4.26.0",
+    "rdflib": "7.6.0",
+    "sqlglot": null
+  },
+  "extra": {}
+}

@@ -1,0 +1,11 @@
+﻿slice,metric,compare,n,gain,wins,ties,losses,low,high
+all,macro_f1,wg_27b_auto-O,58,0.049459,22,25,11,-0.006725,0.105154
+all,macro_f1,wg_27b_auto-wg_l0_full,58,0.000884,2,49,7,-0.008843,0.013671
+real,macro_f1,wg_27b_auto-O,4,0.262625,3,0,1,0.03995,0.4853
+real,macro_f1,wg_27b_auto-Cfmt,4,0.1296,2,0,2,-0.04035,0.4039
+micro,macro_f1,wg_27b_auto-O,54,0.033669,19,25,10,-0.023161,0.088682
+micro,macro_f1,wg_27b_auto-wg_l0_full,54,0.00317,2,48,4,-0.006763,0.016389
+positive,rel_f1,wg_27b_auto-C,37,0.172095,10,26,1,0.0775,0.277642
+positive,rel_f1,wg_27b_auto-wg_l0_full,37,-0.000751,0,36,1,-0.002254,0.0
+rest38,macro_f1,wg_27b_auto-O,38,0.026445,12,19,7,-0.040777,0.090855
+rest38,macro_f1,wg_27b_auto-wg_l0_full,38,-0.001579,1,34,3,-0.010784,0.008418

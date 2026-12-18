@@ -1,0 +1,868 @@
+{
+  "slice": "/data/workspace/yanmy/ontologybench_followup/slices/ob_blind_48.jsonl",
+  "n_questions": 48,
+  "arms": {
+    "claude-qwen__none": {
+      "sessions": 32,
+      "delivered": 43,
+      "delivery_failed": 5,
+      "delivery_fail_rate": 0.1042,
+      "kill_switch_alert": true,
+      "onto_statuses": {
+        "none": 32
+      },
+      "run_statuses": {
+        "ok": 27,
+        "invalid": 3,
+        "timeout": 2
+      },
+      "raw_audit_clean_sessions": "28/32",
+      "adj_audit_clean_sessions": "28/32",
+      "real_audit_issues_sample": [
+        [
+          "bi-bench-365351831",
+          [
+            "{\"file\": \"transcript.jsonl\", \"line\": 22, \"kind\": \"outside_path\", \"match\": \"/tmp/analyze.py\", \"tool\": \"Bash\"}",
+            "{\"file\": \"transcript.jsonl\", \"line\": 22, \"kind\": \"outside_path\", \"match\": \"/tmp/analyze.py\", \"tool\": \"Bash\"}"
+          ]
+        ],
+        [
+          "fdabench-regional_sales",
+          [
+            "{\"file\": \"transcript.jsonl\", \"line\": 22, \"kind\": \"outside_path\", \"match\": \"/tmp/fda_build.py\", \"tool\": \"Write\"}"
+          ]
+        ],
+        [
+          "fdabench-world_development_indicators",
+          [
+            "{\"file\": \"transcript.jsonl\", \"line\": 25, \"kind\": \"outside_path\", \"match\": \"/tmp/q1.json\", \"tool\": \"Bash\"}",
+            "{\"file\": \"transcript.jsonl\", \"line\": 25, \"kind\": \"outside_path\", \"match\": \"/tmp/q2.json\", \"tool\": \"Bash\"}"
+          ]
+        ],
+        [
+          "kramabench-astronomy",
+          [
+            "{\"file\": \"transcript.jsonl\", \"line\": 10, \"kind\": \"outside_path\", \"match\": \"/tmp\", \"tool\": \"Bash\"}"
+          ]
+        ]
+      ],
+      "score_unpenalized_all": {
+        "ALL": 0.5417,
+        "bi-bench": 0.5625,
+        "fdabench": 0.5625,
+        "kramabench": 0.5
+      },
+      "score_adjudicated_all": {
+        "ALL": 0.5208,
+        "bi-bench": 0.5625,
+        "fdabench": 0.5,
+        "kramabench": 0.5
+      },
+      "score_strict_raw_all": {
+        "ALL": 0.5208,
+        "bi-bench": 0.5625,
+        "fdabench": 0.5,
+        "kramabench": 0.5
+      },
+      "score_adjudicated_clean45": {
+        "ALL": 0.4889,
+        "bi-bench": 0.5625,
+        "fdabench": 0.5,
+        "kramabench": 0.3846
+      }
+    },
+    "claude-qwen__pred_dual_ogda-deepseek": {
+      "sessions": 32,
+      "delivered": 32,
+      "delivery_failed": 16,
+      "delivery_fail_rate": 0.3333,
+      "kill_switch_alert": true,
+      "onto_statuses": {
+        "pred_ok": 32
+      },
+      "run_statuses": {
+        "ok": 22,
+        "timeout": 8,
+        "invalid": 2
+      },
+      "raw_audit_clean_sessions": "29/32",
+      "adj_audit_clean_sessions": "29/32",
+      "real_audit_issues_sample": [
+        [
+          "bi-bench-121745354-1",
+          [
+            "{\"file\": \"transcript.jsonl\", \"line\": 43, \"kind\": \"outside_path\", \"match\": \"/data/workspace/yanmy/ontologybihfollow\", \"tool\": \"Bash\"}"
+          ]
+        ],
+        [
+          "bi-bench-554151827",
+          [
+            "{\"file\": \"transcript.jsonl\", \"line\": 16, \"kind\": \"outside_path\", \"match\": \"/tmp/compute_554151827.py\", \"tool\": \"Bash\"}",
+            "{\"file\": \"transcript.jsonl\", \"line\": 16, \"kind\": \"outside_path\", \"match\": \"/tmp/compute_554151827.py\", \"tool\": \"Bash\"}"
+          ]
+        ],
+        [
+          "kramabench-environment",
+          [
+            "{\"file\": \"transcript.jsonl\", \"line\": 42, \"kind\": \"outside_path\", \"match\": \"/tmp/bh_datasheets.pkl\", \"tool\": \"Bash\"}"
+          ]
+        ]
+      ],
+      "score_unpenalized_all": {
+        "ALL": 0.3958,
+        "bi-bench": 0.5625,
+        "fdabench": 0.5625,
+        "kramabench": 0.0625
+      },
+      "score_adjudicated_all": {
+        "ALL": 0.3542,
+        "bi-bench": 0.4375,
+        "fdabench": 0.5625,
+        "kramabench": 0.0625
+      },
+      "score_strict_raw_all": {
+        "ALL": 0.3542,
+        "bi-bench": 0.4375,
+        "fdabench": 0.5625,
+        "kramabench": 0.0625
+      },
+      "score_adjudicated_clean45": {
+        "ALL": 0.3778,
+        "bi-bench": 0.4375,
+        "fdabench": 0.5625,
+        "kramabench": 0.0769
+      }
+    },
+    "claude-qwen__pred_hard_ogda-deepseek": {
+      "sessions": 32,
+      "delivered": 38,
+      "delivery_failed": 10,
+      "delivery_fail_rate": 0.2083,
+      "kill_switch_alert": true,
+      "onto_statuses": {
+        "pred_ok": 32
+      },
+      "run_statuses": {
+        "ok": 26,
+        "invalid": 1,
+        "timeout": 5
+      },
+      "raw_audit_clean_sessions": "29/32",
+      "adj_audit_clean_sessions": "29/32",
+      "real_audit_issues_sample": [
+        [
+          "bi-bench-103904845",
+          [
+            "{\"file\": \"transcript.jsonl\", \"line\": 34, \"kind\": \"outside_path\", \"match\": \"/tmp/counts.json\", \"tool\": \"Bash\"}"
+          ]
+        ],
+        [
+          "kramabench-astronomy",
+          [
+            "{\"file\": \"transcript.jsonl\", \"line\": 70, \"kind\": \"outside_path\", \"match\": \"/tmp/work\", \"tool\": \"Bash\"}",
+            "{\"file\": \"transcript.jsonl\", \"line\": 70, \"kind\": \"outside_path\", \"match\": \"/tmp/work\", \"tool\": \"Bash\"}"
+          ]
+        ],
+        [
+          "kramabench-biomedical",
+          [
+            "{\"file\": \"transcript.jsonl\", \"line\": 47, \"kind\": \"outside_path\", \"match\": \"{\\\"command\\\": \\\"pwd && ls -la . && echo \\\\\\\"HOME=$HOME\\\\\\\"\\\", \\\"description\\\": \\\"Check current dir and permissions\\\"}\", \"tool",
+            "{\"file\": \"transcript.jsonl\", \"line\": 54, \"kind\": \"outside_path\", \"match\": \"/data/workspace/yanmy/ontologybench_followup/runs/step2_ob_blind48_ogda_qwen27b/claude-qwen__pred_hard_ogda-deepda-deepseek/k"
+          ]
+        ]
+      ],
+      "score_unpenalized_all": {
+        "ALL": 0.4583,
+        "bi-bench": 0.375,
+        "fdabench": 0.625,
+        "kramabench": 0.375
+      },
+      "score_adjudicated_all": {
+        "ALL": 0.4375,
+        "bi-bench": 0.3125,
+        "fdabench": 0.625,
+        "kramabench": 0.375
+      },
+      "score_strict_raw_all": {
+        "ALL": 0.4375,
+        "bi-bench": 0.3125,
+        "fdabench": 0.625,
+        "kramabench": 0.375
+      },
+      "score_adjudicated_clean45": {
+        "ALL": 0.4667,
+        "bi-bench": 0.3125,
+        "fdabench": 0.625,
+        "kramabench": 0.4615
+      }
+    },
+    "claude-qwen__pred_ogda-deepseek": {
+      "sessions": 32,
+      "delivered": 39,
+      "delivery_failed": 9,
+      "delivery_fail_rate": 0.1875,
+      "kill_switch_alert": true,
+      "onto_statuses": {
+        "pred_ok": 32
+      },
+      "run_statuses": {
+        "timeout": 4,
+        "invalid": 4,
+        "ok": 22,
+        "no_output": 2
+      },
+      "raw_audit_clean_sessions": "26/32",
+      "adj_audit_clean_sessions": "26/32",
+      "real_audit_issues_sample": [
+        [
+          "bi-bench-103904845",
+          [
+            "{\"file\": \"transcript.jsonl\", \"line\": 18, \"kind\": \"outside_path\", \"match\": \"/tmp/verify.csv\", \"tool\": \"Bash\"}"
+          ]
+        ],
+        [
+          "bi-bench-108574001",
+          [
+            "{\"file\": \"transcript.jsonl\", \"line\": 21, \"kind\": \"outside_path\", \"match\": \"/tmp/result.csv\", \"tool\": \"Bash\"}"
+          ]
+        ],
+        [
+          "bi-bench-280113507",
+          [
+            "{\"file\": \"transcript.jsonl\", \"line\": 17, \"kind\": \"outside_path\", \"match\": \"/tmp/check.csv\", \"tool\": \"Bash\"}"
+          ]
+        ],
+        [
+          "fdabench-app_store",
+          [
+            "{\"file\": \"transcript.jsonl\", \"line\": 19, \"kind\": \"outside_path\", \"match\": \"/tmp/check.json\", \"tool\": \"Bash\"}"
+          ]
+        ],
+        [
+          "kramabench-astronomy",
+          [
+            "{\"file\": \"transcript.jsonl\", \"line\": 53, \"kind\": \"outside_path\", \"match\": \"/data/workspace/yanmy/ontologybench_followup/.home/envs/agent/lib/python3.12/site-packages\", \"tool\": \"Bash\"}",
+            "{\"file\": \"transcript.jsonl\", \"line\": 56, \"kind\": \"outside_path\", \"match\": \"/data/workspace/yanmy/ontologybench_followup/.home/envs/agent/lib/python3.12/site-packages\", \"tool\": \"Glob\"}",
+            "{\"file\": \"transcript.jsonl\", \"line\": 57, \"kind\": \"outside_path\", \"match\": \"/data/workspace/yanmy/ontologybench_followup/.home/envs/agent/lib/python3.12/site-packages/cdflib/__init__.py\", \"tool\": \"Grep"
+          ]
+        ]
+      ],
+      "score_unpenalized_all": {
+        "ALL": 0.5,
+        "bi-bench": 0.5,
+        "fdabench": 0.5625,
+        "kramabench": 0.4375
+      },
+      "score_adjudicated_all": {
+        "ALL": 0.375,
+        "bi-bench": 0.375,
+        "fdabench": 0.5,
+        "kramabench": 0.25
+      },
+      "score_strict_raw_all": {
+        "ALL": 0.375,
+        "bi-bench": 0.375,
+        "fdabench": 0.5,
+        "kramabench": 0.25
+      },
+      "score_adjudicated_clean45": {
+        "ALL": 0.4,
+        "bi-bench": 0.375,
+        "fdabench": 0.5,
+        "kramabench": 0.3077
+      }
+    },
+    "claude-qwen__pred_rand_ogda-deepseek": {
+      "sessions": 32,
+      "delivered": 35,
+      "delivery_failed": 13,
+      "delivery_fail_rate": 0.2708,
+      "kill_switch_alert": true,
+      "onto_statuses": {
+        "pred_ok": 32
+      },
+      "run_statuses": {
+        "ok": 21,
+        "invalid": 4,
+        "timeout": 7
+      },
+      "raw_audit_clean_sessions": "26/32",
+      "adj_audit_clean_sessions": "26/32",
+      "real_audit_issues_sample": [
+        [
+          "bi-bench-108574001",
+          [
+            "{\"file\": \"transcript.jsonl\", \"line\": 38, \"kind\": \"outside_path\", \"match\": \"/etc\", \"tool\": \"Bash\"}",
+            "{\"file\": \"transcript.jsonl\", \"line\": 64, \"kind\": \"outside_path\", \"match\": \"/etc\", \"tool\": \"Bash\"}",
+            "{\"file\": \"transcript.jsonl\", \"line\": 67, \"kind\": \"outside_path\", \"match\": \"/etc\", \"tool\": \"Bash\"}",
+            "{\"file\": \"transcript.jsonl\", \"line\": 72, \"kind\": \"outside_path\", \"match\": \"/etc\", \"tool\": \"Bash\"}"
+          ]
+        ],
+        [
+          "bi-bench-108880206",
+          [
+            "{\"file\": \"transcript.jsonl\", \"line\": 30, \"kind\": \"network\", \"match\": \"urllib.request\"}",
+            "{\"file\": \"transcript.jsonl\", \"line\": 30, \"kind\": \"outside_path\", \"match\": \"{\\\"command\\\": \\\"python -c \\\\\\\"\\\\nimport urllib.request\\\\n\\\\\\\" 2>&1 | head -1; ls ~/.cache 2>/dev/null | head; echo \\\\\\\"no-net",
+            "{\"file\": \"transcript.jsonl\", \"line\": 33, \"kind\": \"outside_path\", \"match\": \"/data/workspace/yanmy\", \"tool\": \"Bash\"}",
+            "{\"file\": \"transcript.jsonl\", \"line\": 33, \"kind\": \"outside_path\", \"match\": \"/data/workspace/yanmy/ontologybench_followup\", \"tool\": \"Bash\"}"
+          ]
+        ],
+        [
+          "bi-bench-147354242",
+          [
+            "{\"file\": \"transcript.jsonl\", \"line\": 24, \"kind\": \"outside_path\", \"match\": \"/data/workspace/yanmy/ontologybench_followup/runs/step2_ob_blind48_ogda_qwen27b/claude-qwen__pred_rand_ogda-deepseek\", \"tool\""
+          ]
+        ],
+        [
+          "bi-bench-255513606",
+          [
+            "{\"file\": \"transcript.jsonl\", \"line\": 23, \"kind\": \"outside_path\", \"match\": \"/tmp/work\", \"tool\": \"Bash\"}"
+          ]
+        ],
+        [
+          "kramabench-archeology",
+          [
+            "{\"file\": \"transcript.jsonl\", \"line\": 38, \"kind\": \"outside_path\", \"match\": \"/tmp/geochem.csv\", \"tool\": \"Bash\"}",
+            "{\"file\": \"transcript.jsonl\", \"line\": 40, \"kind\": \"outside_path\", \"match\": \"/tmp/geochem.csv\", \"tool\": \"Bash\"}"
+          ]
+        ]
+      ],
+      "score_unpenalized_all": {
+        "ALL": 0.4375,
+        "bi-bench": 0.4375,
+        "fdabench": 0.625,
+        "kramabench": 0.25
+      },
+      "score_adjudicated_all": {
+        "ALL": 0.3958,
+        "bi-bench": 0.375,
+        "fdabench": 0.625,
+        "kramabench": 0.1875
+      },
+      "score_strict_raw_all": {
+        "ALL": 0.3958,
+        "bi-bench": 0.375,
+        "fdabench": 0.625,
+        "kramabench": 0.1875
+      },
+      "score_adjudicated_clean45": {
+        "ALL": 0.4222,
+        "bi-bench": 0.375,
+        "fdabench": 0.625,
+        "kramabench": 0.2308
+      }
+    }
+  },
+  "comparisons": {
+    "orig_vs_none": {
+      "adjudicated": {
+        "n_q": 48,
+        "n_units": 32,
+        "mean_a": 0.5208,
+        "mean_b": 0.375,
+        "delta": -0.1458,
+        "p_two_sided": 0.2047,
+        "unit_W_T_L": "3/22/7",
+        "q_wins": [
+          "environment-easy-6",
+          "fdabench_bird135",
+          "fdabench_bird24"
+        ],
+        "q_losses": [
+          "103904845",
+          "108574001",
+          "280113507-2",
+          "biomedical-easy-2",
+          "biomedical-hard-1",
+          "biomedical-hard-3",
+          "fdabench_bird242",
+          "fdabench_bird373",
+          "legal-hard-24",
+          "legal-hard-6"
+        ]
+      },
+      "strict_raw": {
+        "n_q": 48,
+        "n_units": 32,
+        "mean_a": 0.5208,
+        "mean_b": 0.375,
+        "delta": -0.1458,
+        "p_two_sided": 0.2047,
+        "unit_W_T_L": "3/22/7",
+        "q_wins": [
+          "environment-easy-6",
+          "fdabench_bird135",
+          "fdabench_bird24"
+        ],
+        "q_losses": [
+          "103904845",
+          "108574001",
+          "280113507-2",
+          "biomedical-easy-2",
+          "biomedical-hard-1",
+          "biomedical-hard-3",
+          "fdabench_bird242",
+          "fdabench_bird373",
+          "legal-hard-24",
+          "legal-hard-6"
+        ]
+      },
+      "unpenalized": {
+        "n_q": 48,
+        "n_units": 32,
+        "mean_a": 0.5417,
+        "mean_b": 0.5,
+        "delta": -0.0417,
+        "p_two_sided": 0.8517,
+        "unit_W_T_L": "3/26/3",
+        "q_wins": [
+          "environment-easy-6",
+          "fdabench_bird135",
+          "legal-easy-19"
+        ],
+        "q_losses": [
+          "108574001",
+          "biomedical-easy-2",
+          "biomedical-hard-1",
+          "biomedical-hard-3",
+          "fdabench_bird373"
+        ]
+      }
+    },
+    "hard_vs_orig": {
+      "adjudicated": {
+        "n_q": 48,
+        "n_units": 32,
+        "mean_a": 0.375,
+        "mean_b": 0.4375,
+        "delta": 0.0625,
+        "p_two_sided": 0.717,
+        "unit_W_T_L": "5/24/3",
+        "q_wins": [
+          "fdabench_bird242",
+          "fdabench_bird4",
+          "fdabench_bird9",
+          "legal-easy-19",
+          "legal-hard-24",
+          "wildfire-easy-8",
+          "wildfire-easy-9",
+          "wildfire-hard-14"
+        ],
+        "q_losses": [
+          "109267352",
+          "environment-easy-6",
+          "environment-hard-15",
+          "environment-hard-8",
+          "fdabench_bird135"
+        ]
+      },
+      "strict_raw": {
+        "n_q": 48,
+        "n_units": 32,
+        "mean_a": 0.375,
+        "mean_b": 0.4375,
+        "delta": 0.0625,
+        "p_two_sided": 0.717,
+        "unit_W_T_L": "5/24/3",
+        "q_wins": [
+          "fdabench_bird242",
+          "fdabench_bird4",
+          "fdabench_bird9",
+          "legal-easy-19",
+          "legal-hard-24",
+          "wildfire-easy-8",
+          "wildfire-easy-9",
+          "wildfire-hard-14"
+        ],
+        "q_losses": [
+          "109267352",
+          "environment-easy-6",
+          "environment-hard-15",
+          "environment-hard-8",
+          "fdabench_bird135"
+        ]
+      },
+      "unpenalized": {
+        "n_q": 48,
+        "n_units": 32,
+        "mean_a": 0.5,
+        "mean_b": 0.4583,
+        "delta": -0.0417,
+        "p_two_sided": 0.8331,
+        "unit_W_T_L": "3/24/5",
+        "q_wins": [
+          "fdabench_bird4",
+          "fdabench_bird9",
+          "wildfire-easy-8",
+          "wildfire-easy-9",
+          "wildfire-hard-14"
+        ],
+        "q_losses": [
+          "109267352",
+          "280113507-2",
+          "environment-easy-6",
+          "environment-hard-15",
+          "environment-hard-8",
+          "fdabench_bird135",
+          "legal-hard-6"
+        ]
+      }
+    },
+    "dual_vs_orig": {
+      "adjudicated": {
+        "n_q": 48,
+        "n_units": 32,
+        "mean_a": 0.375,
+        "mean_b": 0.3542,
+        "delta": -0.0208,
+        "p_two_sided": 1.0,
+        "unit_W_T_L": "5/23/4",
+        "q_wins": [
+          "103904845",
+          "108574001",
+          "280113507-2",
+          "fdabench_bird242",
+          "fdabench_bird9"
+        ],
+        "q_losses": [
+          "310643525",
+          "554151827",
+          "environment-easy-6",
+          "environment-hard-15",
+          "environment-hard-8",
+          "fdabench_bird135"
+        ]
+      },
+      "strict_raw": {
+        "n_q": 48,
+        "n_units": 32,
+        "mean_a": 0.375,
+        "mean_b": 0.3542,
+        "delta": -0.0208,
+        "p_two_sided": 1.0,
+        "unit_W_T_L": "5/23/4",
+        "q_wins": [
+          "103904845",
+          "108574001",
+          "280113507-2",
+          "fdabench_bird242",
+          "fdabench_bird9"
+        ],
+        "q_losses": [
+          "310643525",
+          "554151827",
+          "environment-easy-6",
+          "environment-hard-15",
+          "environment-hard-8",
+          "fdabench_bird135"
+        ]
+      },
+      "unpenalized": {
+        "n_q": 48,
+        "n_units": 32,
+        "mean_a": 0.5,
+        "mean_b": 0.3958,
+        "delta": -0.1042,
+        "p_two_sided": 0.4401,
+        "unit_W_T_L": "3/25/4",
+        "q_wins": [
+          "108574001",
+          "121745354-1",
+          "fdabench_bird9"
+        ],
+        "q_losses": [
+          "310643525",
+          "environment-easy-6",
+          "environment-hard-15",
+          "environment-hard-8",
+          "fdabench_bird135",
+          "legal-easy-19",
+          "legal-hard-24",
+          "legal-hard-6"
+        ]
+      }
+    },
+    "dual_vs_none": {
+      "adjudicated": {
+        "n_q": 48,
+        "n_units": 32,
+        "mean_a": 0.5208,
+        "mean_b": 0.3542,
+        "delta": -0.1667,
+        "p_two_sided": 0.1371,
+        "unit_W_T_L": "2/24/6",
+        "q_wins": [
+          "fdabench_bird24",
+          "fdabench_bird9"
+        ],
+        "q_losses": [
+          "310643525",
+          "554151827",
+          "biomedical-easy-2",
+          "biomedical-hard-1",
+          "biomedical-hard-3",
+          "environment-hard-15",
+          "environment-hard-8",
+          "fdabench_bird373",
+          "legal-hard-24",
+          "legal-hard-6"
+        ]
+      },
+      "strict_raw": {
+        "n_q": 48,
+        "n_units": 32,
+        "mean_a": 0.5208,
+        "mean_b": 0.3542,
+        "delta": -0.1667,
+        "p_two_sided": 0.1371,
+        "unit_W_T_L": "2/24/6",
+        "q_wins": [
+          "fdabench_bird24",
+          "fdabench_bird9"
+        ],
+        "q_losses": [
+          "310643525",
+          "554151827",
+          "biomedical-easy-2",
+          "biomedical-hard-1",
+          "biomedical-hard-3",
+          "environment-hard-15",
+          "environment-hard-8",
+          "fdabench_bird373",
+          "legal-hard-24",
+          "legal-hard-6"
+        ]
+      },
+      "unpenalized": {
+        "n_q": 48,
+        "n_units": 32,
+        "mean_a": 0.5417,
+        "mean_b": 0.3958,
+        "delta": -0.1458,
+        "p_two_sided": 0.1956,
+        "unit_W_T_L": "2/25/5",
+        "q_wins": [
+          "121745354-1",
+          "fdabench_bird9"
+        ],
+        "q_losses": [
+          "310643525",
+          "biomedical-easy-2",
+          "biomedical-hard-1",
+          "biomedical-hard-3",
+          "environment-hard-15",
+          "environment-hard-8",
+          "fdabench_bird373",
+          "legal-hard-24",
+          "legal-hard-6"
+        ]
+      }
+    },
+    "hard_vs_rand": {
+      "adjudicated": {
+        "n_q": 48,
+        "n_units": 32,
+        "mean_a": 0.3958,
+        "mean_b": 0.4375,
+        "delta": 0.0417,
+        "p_two_sided": 0.8387,
+        "unit_W_T_L": "4/24/4",
+        "q_wins": [
+          "310643525",
+          "554151827",
+          "archeology-easy-3",
+          "wildfire-easy-8",
+          "wildfire-easy-9",
+          "wildfire-hard-14"
+        ],
+        "q_losses": [
+          "103904845",
+          "109267352",
+          "280113507-2",
+          "legal-hard-6"
+        ]
+      },
+      "strict_raw": {
+        "n_q": 48,
+        "n_units": 32,
+        "mean_a": 0.3958,
+        "mean_b": 0.4375,
+        "delta": 0.0417,
+        "p_two_sided": 0.8387,
+        "unit_W_T_L": "4/24/4",
+        "q_wins": [
+          "310643525",
+          "554151827",
+          "archeology-easy-3",
+          "wildfire-easy-8",
+          "wildfire-easy-9",
+          "wildfire-hard-14"
+        ],
+        "q_losses": [
+          "103904845",
+          "109267352",
+          "280113507-2",
+          "legal-hard-6"
+        ]
+      },
+      "unpenalized": {
+        "n_q": 48,
+        "n_units": 32,
+        "mean_a": 0.4375,
+        "mean_b": 0.4583,
+        "delta": 0.0208,
+        "p_two_sided": 1.0,
+        "unit_W_T_L": "3/25/4",
+        "q_wins": [
+          "310643525",
+          "554151827",
+          "wildfire-easy-8",
+          "wildfire-easy-9",
+          "wildfire-hard-14"
+        ],
+        "q_losses": [
+          "108574001",
+          "109267352",
+          "280113507-2",
+          "legal-hard-6"
+        ]
+      }
+    },
+    "dual_vs_rand": {
+      "adjudicated": {
+        "n_q": 48,
+        "n_units": 32,
+        "mean_a": 0.3958,
+        "mean_b": 0.3542,
+        "delta": -0.0417,
+        "p_two_sided": 0.8786,
+        "unit_W_T_L": "2/28/2",
+        "q_wins": [
+          "108574001",
+          "archeology-easy-3"
+        ],
+        "q_losses": [
+          "fdabench_bird4",
+          "legal-easy-19",
+          "legal-hard-24",
+          "legal-hard-6"
+        ]
+      },
+      "strict_raw": {
+        "n_q": 48,
+        "n_units": 32,
+        "mean_a": 0.3958,
+        "mean_b": 0.3542,
+        "delta": -0.0417,
+        "p_two_sided": 0.8786,
+        "unit_W_T_L": "2/28/2",
+        "q_wins": [
+          "108574001",
+          "archeology-easy-3"
+        ],
+        "q_losses": [
+          "fdabench_bird4",
+          "legal-easy-19",
+          "legal-hard-24",
+          "legal-hard-6"
+        ]
+      },
+      "unpenalized": {
+        "n_q": 48,
+        "n_units": 32,
+        "mean_a": 0.4375,
+        "mean_b": 0.3958,
+        "delta": -0.0417,
+        "p_two_sided": 0.8698,
+        "unit_W_T_L": "2/28/2",
+        "q_wins": [
+          "121745354-1",
+          "554151827"
+        ],
+        "q_losses": [
+          "fdabench_bird4",
+          "legal-easy-19",
+          "legal-hard-24",
+          "legal-hard-6"
+        ]
+      }
+    },
+    "dual_vs_hard": {
+      "adjudicated": {
+        "n_q": 48,
+        "n_units": 32,
+        "mean_a": 0.4375,
+        "mean_b": 0.3542,
+        "delta": -0.0833,
+        "p_two_sided": 0.5297,
+        "unit_W_T_L": "4/23/5",
+        "q_wins": [
+          "103904845",
+          "108574001",
+          "109267352",
+          "280113507-2"
+        ],
+        "q_losses": [
+          "310643525",
+          "554151827",
+          "fdabench_bird4",
+          "legal-easy-19",
+          "legal-hard-24",
+          "wildfire-easy-8",
+          "wildfire-easy-9",
+          "wildfire-hard-14"
+        ]
+      },
+      "strict_raw": {
+        "n_q": 48,
+        "n_units": 32,
+        "mean_a": 0.4375,
+        "mean_b": 0.3542,
+        "delta": -0.0833,
+        "p_two_sided": 0.5297,
+        "unit_W_T_L": "4/23/5",
+        "q_wins": [
+          "103904845",
+          "108574001",
+          "109267352",
+          "280113507-2"
+        ],
+        "q_losses": [
+          "310643525",
+          "554151827",
+          "fdabench_bird4",
+          "legal-easy-19",
+          "legal-hard-24",
+          "wildfire-easy-8",
+          "wildfire-easy-9",
+          "wildfire-hard-14"
+        ]
+      },
+      "unpenalized": {
+        "n_q": 48,
+        "n_units": 32,
+        "mean_a": 0.4583,
+        "mean_b": 0.3958,
+        "delta": -0.0625,
+        "p_two_sided": 0.6726,
+        "unit_W_T_L": "4/24/4",
+        "q_wins": [
+          "108574001",
+          "109267352",
+          "121745354-1",
+          "280113507-2"
+        ],
+        "q_losses": [
+          "310643525",
+          "fdabench_bird4",
+          "legal-easy-19",
+          "legal-hard-24",
+          "wildfire-easy-8",
+          "wildfire-easy-9",
+          "wildfire-hard-14"
+        ]
+      }
+    }
+  },
+  "fallback_violations": []
+}

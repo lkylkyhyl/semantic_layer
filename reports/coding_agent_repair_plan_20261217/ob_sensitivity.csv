@@ -1,0 +1,6 @@
+﻿case,count,C,WG_v11_minus_C
+official,0,0.2119769002,0.0821147998
+audit_format_ok,14,0.2795944147,0.0144972853
+all_failed_format_ok,17,0.2843789975,0.0097127025
+two_FDA_audit,2,0.2575231965,0.0365685035
+all_non_ok_with_score,37,0.313921947,-0.019830247

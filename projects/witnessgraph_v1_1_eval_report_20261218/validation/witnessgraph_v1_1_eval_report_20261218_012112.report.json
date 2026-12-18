@@ -1,0 +1,209 @@
+{
+  "schema": "ppt-master.pptx-postflight-report.v1",
+  "status": "passed",
+  "output": {
+    "path": "D:\\semantic_layer\\projects\\witnessgraph_v1_1_eval_report_20261218\\exports\\witnessgraph_v1_1_eval_report_20261218_012112.pptx",
+    "bytes": 88053
+  },
+  "source": {
+    "svg_slide_count": 9,
+    "layout_definition_count": 0,
+    "fingerprint": {
+      "algorithm": "sha256",
+      "digest": "9f675cb008895bc3d7f1811c7dd4754bf45eed3bd8cafcda447ff10b35a49ac4",
+      "file_count": 9,
+      "files": [
+        {
+          "file": "01_cover.svg",
+          "sha256": "6aa8dd0f06ee67e3df389005ce0989d86f46ccaf825fa18e4089cb8717e0520a"
+        },
+        {
+          "file": "02_benchmark_ob.svg",
+          "sha256": "cec5fbfc0f25d62861a4bd62fd1e5a80066d4991c9ed0598eba94cc1af17676e"
+        },
+        {
+          "file": "03_benchmark_burr.svg",
+          "sha256": "cee7823e3bba2fbe287f38a48be2727498ddc2dbf30b44e3e6661d837edb6c64"
+        },
+        {
+          "file": "04_benchmark_dabstep.svg",
+          "sha256": "a78ff6d2e669f18971e39b83f314436d9c372ba154d47c231a871a68420cd195"
+        },
+        {
+          "file": "05_baselines_overview.svg",
+          "sha256": "4fdeedc1108d75d8fc12b454dc682f6f7853a9fb686bc0cf94a78e224417beaf"
+        },
+        {
+          "file": "06_baseline_results.svg",
+          "sha256": "14ca5b9bd8778570a73dd5495a292c3cf451a64447c7569a94eb7244850e20e8"
+        },
+        {
+          "file": "07_v1_1_quality.svg",
+          "sha256": "a253df8638b8b26780e7ed35d4979a641c3584194e2f8ebc6f11ac75a544a1ea"
+        },
+        {
+          "file": "08_v1_1_speed_cost.svg",
+          "sha256": "73d0b241295404cee3639f12f8a6bbff30fba17d4c916bc8a776d58feb088279"
+        },
+        {
+          "file": "09_summary_roadmap.svg",
+          "sha256": "94e98d62a9a6aad5fcb3ef2f6fd7d8ec08326d9b6c53caa9aa3ef18a1fe7a926"
+        }
+      ]
+    },
+    "authoring_roundtrip": null
+  },
+  "package": {
+    "zip_integrity": "passed",
+    "corrupt_member": null,
+    "slides": 9,
+    "notes": 9,
+    "masters": 1,
+    "layouts": 1
+  },
+  "checks": {
+    "zip_integrity": "passed",
+    "slide_count": "passed",
+    "internal_relationships": "enforced-at-build",
+    "structured_package": "not-applicable",
+    "transitions": "enforced-at-build",
+    "animations": "enforced-at-build",
+    "project_svg_contract": "enforced-at-build",
+    "compatibility_normalization": "not-applicable",
+    "authoring_roundtrip": "not-applicable",
+    "quality_gate": "passed",
+    "quality_warnings": "passed",
+    "template_tokens": "passed",
+    "external_images": "passed",
+    "font_portability": "passed"
+  },
+  "quality": {
+    "status": "loaded",
+    "path": "D:\\semantic_layer\\projects\\witnessgraph_v1_1_eval_report_20261218\\validation\\svg_quality_report.json",
+    "schema": "ppt-master.svg-quality-report.v1",
+    "stage": "final",
+    "source_match": "passed",
+    "source_fingerprint": {
+      "algorithm": "sha256",
+      "digest": "9f675cb008895bc3d7f1811c7dd4754bf45eed3bd8cafcda447ff10b35a49ac4",
+      "file_count": 9,
+      "files": [
+        {
+          "file": "01_cover.svg",
+          "sha256": "6aa8dd0f06ee67e3df389005ce0989d86f46ccaf825fa18e4089cb8717e0520a"
+        },
+        {
+          "file": "02_benchmark_ob.svg",
+          "sha256": "cec5fbfc0f25d62861a4bd62fd1e5a80066d4991c9ed0598eba94cc1af17676e"
+        },
+        {
+          "file": "03_benchmark_burr.svg",
+          "sha256": "cee7823e3bba2fbe287f38a48be2727498ddc2dbf30b44e3e6661d837edb6c64"
+        },
+        {
+          "file": "04_benchmark_dabstep.svg",
+          "sha256": "a78ff6d2e669f18971e39b83f314436d9c372ba154d47c231a871a68420cd195"
+        },
+        {
+          "file": "05_baselines_overview.svg",
+          "sha256": "4fdeedc1108d75d8fc12b454dc682f6f7853a9fb686bc0cf94a78e224417beaf"
+        },
+        {
+          "file": "06_baseline_results.svg",
+          "sha256": "14ca5b9bd8778570a73dd5495a292c3cf451a64447c7569a94eb7244850e20e8"
+        },
+        {
+          "file": "07_v1_1_quality.svg",
+          "sha256": "a253df8638b8b26780e7ed35d4979a641c3584194e2f8ebc6f11ac75a544a1ea"
+        },
+        {
+          "file": "08_v1_1_speed_cost.svg",
+          "sha256": "73d0b241295404cee3639f12f8a6bbff30fba17d4c916bc8a776d58feb088279"
+        },
+        {
+          "file": "09_summary_roadmap.svg",
+          "sha256": "94e98d62a9a6aad5fcb3ef2f6fd7d8ec08326d9b6c53caa9aa3ef18a1fe7a926"
+        }
+      ]
+    },
+    "summary": {
+      "total": 9,
+      "passed": 9,
+      "warnings": 0,
+      "errors": 0
+    },
+    "categories": {
+      "blocking": {
+        "count": 0,
+        "issues": []
+      },
+      "introduced": {
+        "count": 0,
+        "issues": []
+      },
+      "inherited": {
+        "count": 0,
+        "issues": []
+      },
+      "source-import": {
+        "count": 0,
+        "summary": {
+          "warning_count": 0,
+          "by_code": {}
+        }
+      }
+    }
+  },
+  "resources": {
+    "unresolved_template_tokens": [],
+    "fonts": {
+      "stacks": [
+        "Arial, Microsoft YaHei, sans-serif",
+        "Cambria, SimSun, serif",
+        "Microsoft YaHei, Arial, sans-serif",
+        "SimSun, Cambria, serif"
+      ],
+      "generic_only_stacks": [],
+      "unsafe_exported_faces": []
+    },
+    "images": {
+      "data_uri": 0,
+      "local": 0,
+      "external": 0,
+      "external_references": []
+    }
+  },
+  "export_policy": {
+    "project_svg_contract": "strict",
+    "dangerous_normalization_count": 0
+  },
+  "deck_motion": {
+    "transition": {
+      "effect": "fade",
+      "effect_options": {},
+      "duration": 0.4,
+      "auto_advance": null,
+      "sound": null
+    },
+    "animation": {
+      "effect": "none",
+      "effect_request": null,
+      "duration": 0.4,
+      "stagger": 0.5,
+      "trigger": "after-previous"
+    },
+    "cli_overrides": {
+      "transition": false,
+      "transition_duration": false,
+      "auto_advance": false,
+      "transition_sound": false,
+      "animation": false,
+      "animation_duration": false,
+      "animation_stagger": false,
+      "animation_trigger": false
+    },
+    "narration_timings": false
+  },
+  "backup_path": "D:\\semantic_layer\\projects\\witnessgraph_v1_1_eval_report_20261218\\backup\\20261218_012112\\svg_output",
+  "conversion_trace_path": null
+}

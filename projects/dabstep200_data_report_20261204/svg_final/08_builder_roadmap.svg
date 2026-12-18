@@ -1,0 +1,170 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" data-pptx-page-role="ending" font-family="Microsoft YaHei, Arial, sans-serif">
+  <rect id="bg" data-pptx-role="background" x="0" y="0" width="1280" height="720" fill="#FAFAFA" />
+
+  
+  <g id="p08-header" data-pptx-bounds="48 24 1184 82">
+    <rect x="48" y="26" width="40" height="3" fill="#C84B31" />
+    <text x="48" y="46" font-size="14" font-weight="bold" fill="#1B365D" letter-spacing="1">07 / 研究路线收敛与验证计划</text>
+    <text x="1232" y="46" font-size="14" fill="#5B6472" text-anchor="end">P08 / 08 · 离线建层主线 + 验真备选视角</text>
+    <text x="48" y="90" font-family="SimSun, Cambria, serif" font-size="40" font-weight="bold" fill="#1B365D">下一步方向：离线反证建层主线与语义合成验真备选</text>
+    <line x1="48" y1="104" x2="1232" y2="104" stroke="#D6DBE2" stroke-width="1" />
+  </g>
+
+  
+  <g id="p08-mainline-label" data-pptx-bounds="48 114 796 30">
+    
+  <g transform="translate(48, 118) scale(0.833333)" fill="none" stroke="#1B365D" stroke-width="2">
+    <path d="M5 6a1 1 0 0 1 1 -1h12a1 1 0 0 1 1 1v12a1 1 0 0 1 -1 1h-12a1 1 0 0 1 -1 -1l0 -12" />
+    <path d="M9 9h6v6h-6l0 -6" />
+    <path d="M3 10h2" />
+    <path d="M3 14h2" />
+    <path d="M10 3v2" />
+    <path d="M14 3v2" />
+    <path d="M21 10h-2" />
+    <path d="M21 14h-2" />
+    <path d="M14 21v-2" />
+    <path d="M10 21v-2" />
+  </g>
+    <text x="76" y="134" font-size="17" font-weight="bold" fill="#1B365D">主攻方向：纯离线自动建语义层算法（数据反证 + 双轴规则依赖图）</text>
+  </g>
+
+  
+  <g id="p08-builder-flow" data-pptx-bounds="48 152 796 156">
+    
+    <rect x="48" y="152" width="246" height="156" fill="#FFFFFF" stroke="#D6DBE2" stroke-width="1" />
+    <rect x="48" y="152" width="246" height="4" fill="#1B365D" />
+    <text x="64" y="180" font-size="15" font-weight="bold" fill="#1B365D">01 跨源候选规则发现</text>
+    <text fill="#1F2937" font-size="14" x="64" y="206">
+      <tspan>联合扫描数据表结构、样</tspan>
+      </text><text fill="#1F2937" font-size="14" x="64" y="229"><tspan>本值域与业务文档，挖掘</tspan>
+      </text><text fill="#1F2937" font-size="14" x="64" y="252"><tspan>改变算数的适用条件、时</tspan>
+      </text><text fill="#1F2937" font-size="14" x="64" y="275"><tspan>间粒度与多对一归并候选。</tspan>
+    </text><line x1="298" y1="230" x2="316" y2="230" stroke="#1B365D" stroke-width="2" />
+    <polygon points="314,224 322,230 314,236" fill="#1B365D" />
+
+    
+    <rect x="323" y="152" width="246" height="156" fill="#FDF2F0" stroke="#E2B4AA" stroke-width="1" />
+    <rect x="323" y="152" width="246" height="4" fill="#C84B31" />
+    <text x="339" y="180" font-size="15" font-weight="bold" fill="#C84B31">02 数据反证与双轴标定</text>
+    <text fill="#1F2937" font-size="14" x="339" y="206">
+      <tspan>用真实行记录跑竞争解释</tspan>
+      </text><text fill="#1F2937" font-size="14" x="339" y="229"><tspan>并留存差异反例，独立编码</tspan>
+      </text><text fill="#1F2937" font-size="14" x="339" y="252"><tspan><tspan font-weight="bold" fill="#C84B31">证据确定性</tspan>（已证/待确认）</tspan>
+      </text><text fill="#1F2937" font-size="14" x="339" y="275"><tspan>与<tspan font-weight="bold" fill="#1B365D">约束性质</tspan>（强制/可覆写）。</tspan>
+    </text><line x1="573" y1="230" x2="591" y2="230" stroke="#C84B31" stroke-width="2" />
+    <polygon points="589,224 597,230 589,236" fill="#C84B31" />
+
+    
+    <rect x="598" y="152" width="246" height="156" fill="#FFFFFF" stroke="#D6DBE2" stroke-width="1" />
+    <rect x="598" y="152" width="246" height="4" fill="#2E6F7E" />
+    <text x="614" y="180" font-size="15" font-weight="bold" fill="#2E6F7E">03 依赖闭包与双视图编译</text>
+    <text fill="#1F2937" font-size="14" x="614" y="206">
+      <tspan>离线展开完整传递依赖，</tspan>
+      </text><text fill="#1F2937" font-size="14" x="614" y="229"><tspan>同源输出闭包文本与带显</tspan>
+      </text><text fill="#1F2937" font-size="14" x="614" y="252"><tspan>式入参算子，兼容 MCP</tspan>
+      </text><text fill="#1F2937" font-size="14" x="614" y="275"><tspan>接口并兼顾组合与假设题。</tspan>
+    </text></g>
+
+  
+  <g id="p08-dual-axis-strip" data-pptx-bounds="48 320 796 102">
+    <rect x="48" y="320" width="796" height="102" fill="#F1F3F6" />
+    <rect x="48" y="320" width="4" height="102" fill="#1B365D" />
+    
+  <g transform="translate(64, 332) scale(0.75)" fill="none" stroke="#1B365D" stroke-width="2">
+    <path d="M11.46 20.846a12 12 0 0 1 -7.96 -14.846a12 12 0 0 0 8.5 -3a12 12 0 0 0 8.5 3a12 12 0 0 1 -.09 7.06" />
+    <path d="M15 19l2 2l4 -4" />
+  </g>
+    <text x="88" y="346" font-size="15" font-weight="bold" fill="#1B365D">两项关键机制边界（告别临时探针与硬编码补丁）</text>
+    <text fill="#1F2937" font-size="14" x="64" y="374">
+      <tspan>• <tspan font-weight="bold" fill="#C84B31">证据确定性控发布门控：</tspan>真实数据算出分歧仅代表口径敏感，无依据即挂起待确认；1 次确认局部重编。</tspan>
+      </text><text fill="#1F2937" font-size="14" x="64" y="399"><tspan>• <tspan font-weight="bold" fill="#1B365D">约束性质编入算子签名：</tspan>假设情景可改参数暴露为显式入参且优先于默认口径，杜绝硬契约伤假设题。</tspan>
+    </text></g>
+
+  
+  <g id="p08-pilot-label" data-pptx-bounds="48 436 796 28">
+    
+  <g transform="translate(48, 440) scale(0.833333)" fill="none" stroke="#1B365D" stroke-width="2">
+    <path d="M14 3v4a1 1 0 0 0 1 1h4" />
+    <path d="M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2" />
+    <path d="M9 17l0 -5" />
+    <path d="M12 17l0 -1" />
+    <path d="M15 17l0 -3" />
+  </g>
+    <text x="76" y="456" font-size="17" font-weight="bold" fill="#1B365D">最小三步先导量差实验（先定量测清四阶段各自占比，再全量建层）</text>
+  </g>
+
+  <g id="p08-pilot-grid" data-pptx-bounds="48 472 796 170">
+    
+    <rect x="48" y="472" width="254" height="170" fill="#FFFFFF" stroke="#D6DBE2" stroke-width="1" />
+    <rect x="48" y="472" width="254" height="3" fill="#1B365D" />
+    <text x="64" y="498" font-size="15" font-weight="bold" fill="#1B365D">实验 1｜量阶段 1 发现漏率</text>
+    <text fill="#1F2937" font-size="14" x="64" y="524">
+      <tspan>盲建参考规则清单并封存，</tspan>
+      </text><text fill="#1F2937" font-size="14" x="64" y="547"><tspan>对比现有三法与原型候选，</tspan>
+      </text><text fill="#1F2937" font-size="14" x="64" y="570"><tspan>精确计量差距里多少源自</tspan>
+      </text><text fill="#1F2937" font-size="14" x="64" y="593"><tspan>“压根没发现”而非“没验清”。</tspan>
+    </text><rect x="319" y="472" width="254" height="170" fill="#FFFFFF" stroke="#D6DBE2" stroke-width="1" />
+    <rect x="319" y="472" width="254" height="3" fill="#C84B31" />
+    <text x="335" y="498" font-size="15" font-weight="bold" fill="#C84B31">实验 2｜量阶段 2 验真精度</text>
+    <text fill="#1F2937" font-size="14" x="335" y="524">
+      <tspan>固定同一候选池，对比直写</tspan>
+      </text><text fill="#1F2937" font-size="14" x="335" y="547"><tspan>与反证双轴标定，报已确认</tspan>
+      </text><text fill="#1F2937" font-size="14" x="335" y="570"><tspan>精确率、误固化率及单次源</tspan>
+      </text><text fill="#1F2937" font-size="14" x="335" y="593"><tspan>级确认救回 18 题的比例。</tspan>
+    </text><rect x="590" y="472" width="254" height="170" fill="#FFFFFF" stroke="#D6DBE2" stroke-width="1" />
+    <rect x="590" y="472" width="254" height="3" fill="#2E6F7E" />
+    <text x="606" y="498" font-size="15" font-weight="bold" fill="#2E6F7E">实验 3｜拆交付与轮数边界</text>
+    <text fill="#1F2937" font-size="14" x="606" y="524">
+      <tspan>同底座固定 10 轮与长轮数</tspan>
+      </text><text fill="#1F2937" font-size="14" x="606" y="547"><tspan>配对跑单跳、闭包文本及双</tspan>
+      </text><text fill="#1F2937" font-size="14" x="606" y="570"><tspan>视图，计算差距追回率并监</tspan>
+      </text><text fill="#1F2937" font-size="14" x="606" y="593"><tspan>控原答对题的带偏数量。</tspan>
+    </text></g>
+
+  
+  <g id="p08-codex-sidebar" data-pptx-bounds="868 116 364 526">
+    <rect x="868" y="116" width="364" height="526" fill="#F1F3F6" />
+    <rect x="868" y="116" width="364" height="4" fill="#2E6F7E" />
+
+    
+  <g transform="translate(888, 136) scale(0.833333)" fill="none" stroke="#2E6F7E" stroke-width="2">
+    <path d="M8 6a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2l0 -8" />
+    <path d="M16 16v2a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2v-8a2 2 0 0 1 2 -2h2" />
+  </g>
+    <text x="916" y="152" font-size="17" font-weight="bold" fill="#2E6F7E">备选方向：语义合成验真</text>
+    <text x="888" y="176" font-size="13" fill="#5B6472">（Codex 讨论提出的另一条查询期思路）</text>
+
+    <line x1="888" y1="190" x2="1212" y2="190" stroke="#D6DBE2" stroke-width="1" />
+
+    <text x="888" y="216" font-size="15" font-weight="bold" fill="#1B365D">核心思路（查询期部分识别）</text>
+    <text fill="#1F2937" font-size="14" x="888" y="240">
+      <tspan>不把重心放在离线构建完整语义层，</tspan>
+      </text><text fill="#1F2937" font-size="14" x="888" y="263"><tspan>而是针对单条查询，在限定算子空间</tspan>
+      </text><text fill="#1F2937" font-size="14" x="888" y="286"><tspan>内搜索所有符合文档与数据的合法</tspan>
+      </text><text fill="#1F2937" font-size="14" x="888" y="309"><tspan>程序，直接判定最终答案是否唯一。</tspan>
+    </text><line x1="888" y1="330" x2="1212" y2="330" stroke="#D6DBE2" stroke-width="1" />
+
+    <text x="888" y="356" font-size="15" font-weight="bold" fill="#1B365D">三态输出与验真机制</text>
+    <text fill="#1F2937" font-size="14" x="888" y="382">
+      <tspan>• <tspan font-weight="bold" fill="#2E6F7E">自动作答：</tspan>全部合法程序答案一</tspan>
+      </text><text fill="#1F2937" font-size="14" x="898" y="404"><tspan>致，签发可复验的自动作答证书；</tspan>
+      </text><text fill="#1F2937" font-size="14" x="888" y="429"><tspan>• <tspan font-weight="bold" fill="#C84B31">待确认分叉：</tspan>找出两条答案不同</tspan>
+      </text><text fill="#1F2937" font-size="14" x="898" y="451"><tspan>的程序与数据反例，触发源级确认；</tspan>
+      </text><text fill="#1F2937" font-size="14" x="888" y="476"><tspan>• <tspan font-weight="bold" fill="#5B6472">系统未完成：</tspan>缺来源或超时单列，</tspan>
+      </text><text fill="#1F2937" font-size="14" x="898" y="498"><tspan>绝不与证据不足混为一谈。</tspan>
+    </text><line x1="888" y1="520" x2="1212" y2="520" stroke="#D6DBE2" stroke-width="1" />
+
+    <text x="888" y="544" font-size="15" font-weight="bold" fill="#2E6F7E">定位与主线衔接</text>
+    <text fill="#1F2937" font-size="14" x="888" y="568">
+      <tspan>以固定错误风险下的安全覆盖率评</tspan>
+      </text><text fill="#1F2937" font-size="14" x="888" y="590"><tspan>测（偏 VLDB / SIGMOD 理论视角）。</tspan>
+      </text><text fill="#1F2937" font-size="14" x="888" y="612"><tspan>当前仍以左侧<tspan font-weight="bold" fill="#1B365D">离线建层为主线</tspan>，</tspan>
+      </text><text fill="#1F2937" font-size="14" x="888" y="634"><tspan>该思路保留作在线安全验真延展。</tspan>
+    </text></g>
+
+  
+  <g id="p08-footer" data-pptx-bounds="48 656 1184 40">
+    <line x1="48" y1="658" x2="1232" y2="658" stroke="#D6DBE2" stroke-width="1" />
+    <text x="48" y="682" font-size="14" fill="#5B6472">行动收敛：先用最小三步先导实验定量锁死四阶段落差，再聚焦“数据反证 + 双轴依赖图”离线建层迭代；DABstep 195 题盲测集继续永久封存零触碰。</text>
+  </g>
+</svg>

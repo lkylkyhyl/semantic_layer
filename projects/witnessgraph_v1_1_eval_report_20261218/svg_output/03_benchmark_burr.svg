@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" font-family="Microsoft YaHei, Arial, sans-serif" data-pptx-page-role="content">
+  <rect id="bg" data-pptx-role="background" x="0" y="0" width="1280" height="720" fill="#F8FAFC"/>
+  <rect id="top-rule" data-pptx-role="decoration" x="0" y="0" width="1280" height="4" fill="#0F294A"/>
+
+  <g id="header" data-pptx-bounds="56 20 1168 118">
+    <text x="56" y="44" font-size="16" font-weight="bold" fill="#2563EB">PART 01 · 三大正交评测基准（2 / 3）</text>
+    <text x="56" y="88" font-family="SimSun, Cambria, serif" font-size="36" font-weight="bold" fill="#0F294A">基准二：Burr-58（SIGMOD 2026）— 关系库本体映射</text>
+    <text x="56" y="122" font-size="20" fill="#64748B">覆盖 54 个典型 RDB2Onto 微场景与 4 个真实大库，通过严格 D2RQ/Turtle 编译评估结构等价性</text>
+    <line x1="56" y1="136" x2="1224" y2="136" stroke="#CBD5E1" stroke-width="1"/>
+  </g>
+
+  <g id="burr-micro-panel" data-pptx-bounds="56 150 632 208">
+    <rect x="56" y="150" width="632" height="208" rx="4" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+    <rect x="56" y="150" width="632" height="4" fill="#0F294A"/>
+    <use data-icon="tabler-outline/table" x="74" y="170" width="24" height="24" fill="#0F294A" stroke-width="2"/>
+    <text x="108" y="190" font-size="22" font-weight="bold" fill="#0F294A">01-A 组成：Micro-54（8 大经典关系映射模式）</text>
+    <text x="74" y="218" font-size="15" fill="#64748B">每场景含 DDL 与 CSV 实例行，逐项检验关系模式到本体的还原精度</text>
+
+    <rect x="74" y="234" width="142" height="48" rx="3" fill="#F1F5F9"/>
+    <text x="86" y="256" font-size="16" font-weight="bold" fill="#0F294A">basic (12)</text>
+    <text x="86" y="274" font-size="14" fill="#64748B">无 PK/FK 基础</text>
+
+    <rect x="226" y="234" width="142" height="48" rx="3" fill="#F1F5F9"/>
+    <text x="238" y="256" font-size="16" font-weight="bold" fill="#0F294A">nm_tables (9)</text>
+    <text x="238" y="274" font-size="14" fill="#64748B">桥表/复合/三元</text>
+
+    <rect x="378" y="234" width="142" height="48" rx="3" fill="#F1F5F9"/>
+    <text x="390" y="256" font-size="16" font-weight="bold" fill="#0F294A">normalized (8)</text>
+    <text x="390" y="274" font-size="14" fill="#64748B">范式/单表多类</text>
+
+    <rect x="530" y="234" width="142" height="48" rx="3" fill="#F1F5F9"/>
+    <text x="542" y="256" font-size="16" font-weight="bold" fill="#0F294A">attributes (7)</text>
+    <text x="542" y="274" font-size="14" fill="#64748B">布尔/多值/隐晦</text>
+
+    <rect x="74" y="294" width="142" height="48" rx="3" fill="#F1F5F9"/>
+    <text x="86" y="316" font-size="16" font-weight="bold" fill="#0F294A">complex (7)</text>
+    <text x="86" y="334" font-size="14" fill="#64748B">多模式复合库</text>
+
+    <rect x="226" y="294" width="142" height="48" rx="3" fill="#F1F5F9"/>
+    <text x="238" y="316" font-size="16" font-weight="bold" fill="#0F294A">hierarchy (5)</text>
+    <text x="238" y="334" font-size="14" fill="#64748B">单表/多表继承</text>
+
+    <rect x="378" y="294" width="142" height="48" rx="3" fill="#F1F5F9"/>
+    <text x="390" y="316" font-size="16" font-weight="bold" fill="#0F294A">one_to_n (4)</text>
+    <text x="390" y="334" font-size="14" fill="#64748B">1:N 与自连接</text>
+
+    <rect x="530" y="294" width="142" height="48" rx="3" fill="#F1F5F9"/>
+    <text x="542" y="316" font-size="16" font-weight="bold" fill="#0F294A">one_to_one (2)</text>
+    <text x="542" y="334" font-size="14" fill="#64748B">一对一双关系</text>
+  </g>
+
+  <g id="burr-real-panel" data-pptx-bounds="708 150 516 208">
+    <rect x="708" y="150" width="516" height="208" rx="4" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+    <rect x="708" y="150" width="516" height="4" fill="#D97706"/>
+    <use data-icon="tabler-outline/database" x="726" y="170" width="24" height="24" fill="#D97706" stroke-width="2"/>
+    <text x="760" y="190" font-size="22" font-weight="bold" fill="#0F294A">01-B 组成：Real-4（4 个真实复杂大库）</text>
+
+    <text x="726" y="226" font-size="18" fill="#1E293B"><tspan x="726" dy="0">· <tspan font-weight="bold" fill="#0F294A">ISWC</tspan>：学术会议关系库，考察角色与关系精度</tspan><tspan x="726" dy="32">· <tspan font-weight="bold" fill="#0F294A">Mondial</tspan>：世界地理库（<tspan font-weight="bold">46 张表</tspan>），多跳地理关联</tspan><tspan x="726" dy="32">· <tspan font-weight="bold" fill="#0F294A">NPD</tspan>：挪威石油局（<tspan font-weight="bold">70+ 表 / 974 列</tspan>），规模墙</tspan><tspan x="726" dy="32">· <tspan font-weight="bold" fill="#D97706">RBA</tspan>：企业架构（7 表 <tspan font-weight="bold">0 PK/FK</tspan>，含 58 隐式类）</tspan></text>
+  </g>
+
+  <g id="burr-protocol" data-pptx-bounds="56 374 528 296">
+    <rect x="56" y="374" width="528" height="296" rx="4" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+    <rect x="56" y="374" width="528" height="4" fill="#2563EB"/>
+    <use data-icon="tabler-outline/arrows-join-2" x="74" y="394" width="24" height="24" fill="#2563EB" stroke-width="2"/>
+    <text x="108" y="414" font-size="22" font-weight="bold" fill="#0F294A">02 怎么评测（严格 D2RQ 编译 + 失败计零）</text>
+
+    <g id="p03-pipe-1" data-pptx-authoring="preset" data-pptx-object="shape" data-pptx-prst="homePlate" data-pptx-frame="74 434 152 54" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.2">
+      <path d="M 74 434 L 199 434 L 226 461 L 199 488 L 74 488 Z"/>
+    </g>
+    <text x="142" y="467" font-size="16" font-weight="bold" fill="#0F294A" text-anchor="middle">Burr JSON</text>
+
+    <g id="p03-pipe-2" data-pptx-authoring="preset" data-pptx-object="shape" data-pptx-prst="chevron" data-pptx-frame="230 434 174 54" fill="#E0E7FF" stroke="#0F294A" stroke-width="1.2">
+      <path d="M 230 434 L 377 434 L 404 461 L 377 488 L 230 488 L 257 461 Z"/>
+    </g>
+    <text x="322" y="467" font-size="16" font-weight="bold" fill="#0F294A" text-anchor="middle">D2RQ → Turtle</text>
+
+    <g id="p03-pipe-3" data-pptx-authoring="preset" data-pptx-object="shape" data-pptx-prst="chevron" data-pptx-frame="408 434 156 54" fill="#0F294A" stroke="none">
+      <path d="M 408 434 L 537 434 L 564 461 L 537 488 L 408 488 L 435 461 Z"/>
+    </g>
+    <text x="492" y="467" font-size="16" font-weight="bold" fill="#FFFFFF" text-anchor="middle">官方评测器</text>
+
+    <text x="74" y="522" font-size="18" fill="#1E293B"><tspan x="74" dy="0">· 不透明湖名（unit_000..057）防止暴露模式标签</tspan><tspan x="74" dy="30">· 预算：微场景 <tspan font-weight="bold">900s</tspan>，真实大库 <tspan font-weight="bold">3,600s</tspan></tspan><tspan x="74" dy="30">· 语法错（非法 XSD IRI / join 写字面量）记 <tspan font-weight="bold" fill="#DC2626">0 分</tspan></tspan><tspan x="74" dy="30">· 58 库等权汇总，单列 Micro、Real 与 41 关系正例</tspan></text>
+  </g>
+
+  <g id="burr-metrics-top" data-pptx-bounds="604 374 620 198">
+    <rect x="604" y="374" width="620" height="198" rx="4" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+    <rect x="604" y="374" width="620" height="4" fill="#059669"/>
+    <use data-icon="tabler-outline/target" x="622" y="394" width="24" height="24" fill="#059669" stroke-width="2"/>
+    <text x="656" y="414" font-size="22" font-weight="bold" fill="#0F294A">03 评测什么（结构等价为主 · 命名为辅）</text>
+
+    <text x="622" y="452" font-size="18" fill="#1E293B"><tspan x="622" dy="0" font-weight="bold" fill="#0F294A">· 主指标 Mapping-Based Macro-F1（结构语义等价）</tspan><tspan x="622" dy="26">不纠结命名措辞，按映射到底层数据库表、主键模板、外键</tspan><tspan x="622" dy="26">Join 与列绑定是否语义等价，分别算 Class / Rel / Attr F1。</tspan><tspan x="622" dy="32" font-weight="bold" fill="#2563EB">· 辅指标 Name-Based Macro-F1：<tspan font-weight="normal" fill="#1E293B">评估类、关系、属性命名匹配度。</tspan></tspan></text>
+  </g>
+
+  <g id="burr-formula" data-pptx-replace-with="formula" data-pptx-x="604" data-pptx-y="584" data-pptx-width="620" data-pptx-height="86" data-pptx-bounds="604 584 620 86">
+    <metadata type="application/json"><![CDATA[{"latex":"\\text{Map-F1} = \\frac{\\text{Class F1} + \\text{Relation F1} + \\text{Attribute F1}}{3}","display":"block","font_size":22,"color":"#0F294A","align":"center"}]]></metadata>
+    <rect x="604" y="584" width="620" height="86" rx="4" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1"/>
+    <text x="914" y="634" font-family="Cambria, SimSun, serif" font-size="22" font-weight="bold" fill="#0F294A" text-anchor="middle">Map-F1 = (Class F1 + Relation F1 + Attribute F1) / 3</text>
+  </g>
+
+  <g id="footer" data-pptx-role="footer" data-pptx-bounds="56 680 1168 30" font-size="14" fill="#64748B">
+    <text x="56" y="700">来源：Burr (SIGMOD 2026) · 官方 JsonMapping / D2RQ 解析器与 MappingBased / NameBased 评测器</text>
+    <text x="1224" y="700" text-anchor="end">03 / 09</text>
+  </g>
+</svg>

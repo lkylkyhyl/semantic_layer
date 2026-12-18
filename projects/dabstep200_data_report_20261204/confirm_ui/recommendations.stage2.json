@@ -1,0 +1,129 @@
+{
+  "stage": "stage2",
+  "selection_sha256": "b7668d51f748d0f0599a4456da50b47fc7017ef632911595f8bc3815d2fe18df",
+  "lang": "zh",
+  "recommend": {
+    "delivery_purpose": "balanced",
+    "mode": "custom",
+    "visual_style": "custom",
+    "image_strategy": "custom",
+    "image_usage": ["none"],
+    "generation_mode": "continuous"
+  },
+  "page_count": { "value": "9-11" },
+  "image_notes": {
+    "value": "本次为纯实验数据与统计口径汇报，核心证据由原生可编辑图表、热力矩阵和结构化数据表承载，不添加装饰性配图。"
+  },
+  "proactive_speaker_notes": { "value": true },
+  "proactive_custom_animations": { "value": false },
+  "proactive_narration_audio": { "value": false },
+  "refine_spec": { "value": false },
+  "design_spec_depth": { "value": "brief" },
+  "design_directions": {
+    "selected": 0,
+    "candidates": [
+      {
+        "id": "editorial-data-brief",
+        "name": "科研数据简报",
+        "note": "以学术数据新闻与期刊简报为基调，细线分栏、衬线大标题配清晰无衬线数据表，克制高亮关键指标。",
+        "mode": "custom",
+        "mode_behavior": "以 briefing 为唯一目录基底：全程保持客观中性的数据呈现口径，采用主题式标题而非主观论断句，按「口径总览→DABstep 200题主表与跨批对照→外部参照与任务族矩阵→统计检验与工程遥测→KramaBench 10题参考」平稳展开，同类指标等权呈现、不做归因推导。",
+        "visual_style": "custom",
+        "visual_style_behavior": "由 data-journalism 负责多栏高信息密度图表网格、细分割线与页脚来源口径标注，editorial 负责顶部细规则、眉标与衬线/无衬线字重层级；整体扁平克制，以极细边框和留白替代重阴影卡片，颜色严格按数据语义（主序列、参照序列、高亮极值）编码而非装饰。",
+        "icons": "tabler-outline",
+        "color": {
+          "name": "学术深蓝·朱砂标注",
+          "palette": {
+            "background": "#FAFAFA",
+            "secondary_bg": "#F1F3F6",
+            "primary": "#1B365D",
+            "accent": "#C84B31",
+            "secondary_accent": "#2E6F7E",
+            "body_text": "#1F2937"
+          }
+        },
+        "typography": {
+          "name": "宋体+Cambria 标题 / 微软雅黑+Arial 正文",
+          "heading": { "primary": "SimSun", "english": "Cambria", "css": "serif" },
+          "body": { "primary": "Microsoft YaHei", "english": "Arial", "css": "sans-serif" },
+          "body_size": 24
+        },
+        "image_strategy": {
+          "name": "期刊数据信息图",
+          "rendering": "custom",
+          "visual": "极简抽象编辑式几何块与细线图表意象，严格服从栏宽与留白节奏",
+          "mood": "冷静、审慎、期刊发表级质感，接近经济学人数据专栏配图",
+          "behavior": "以 editorial 为唯一渲染基底：采用精确细线与平整色块，局部保留极淡纸感肌理，零投影、零装饰渐变，严格复用当前深蓝与朱砂主辅色角色。"
+        }
+      },
+      {
+        "id": "swiss-benchmark-grid",
+        "name": "瑞士栅格实验台",
+        "note": "纯白底面配合严格模块栅格与锐利直角结构，统一无衬线字体与大面积留白，适合精确核对指标。",
+        "mode": "custom",
+        "mode_behavior": "以 briefing 为唯一目录基底：每页仅聚焦一个独立数据切片（口径、总榜、跨批、分族、显著性、遥测、参考），标题直述对象与样本量，数值完整列出且保持严格对齐，不引入额外叙事转折或分析结论。",
+        "visual_style": "custom",
+        "visual_style_behavior": "以 swiss-minimal 为唯一视觉基底：严格模块栅格、0–2px 锐利直角平面、单粗细结构分割线与慷慨负空间；纯二维平面零投影零渐变，以一个主色区域划定视觉重心，强调色仅作局部数据标点，同类页面保持一致的基准轴线以便跨页比对。",
+        "icons": "chunk-filled",
+        "color": {
+          "name": "纯白钴蓝·琥珀标点",
+          "palette": {
+            "background": "#FFFFFF",
+            "secondary_bg": "#F3F5F8",
+            "primary": "#0F4C81",
+            "accent": "#D97706",
+            "secondary_accent": "#475569",
+            "body_text": "#111827"
+          }
+        },
+        "typography": {
+          "name": "微软雅黑 + Segoe UI 全统无衬线",
+          "heading": { "primary": "Microsoft YaHei", "english": "Segoe UI", "css": "sans-serif" },
+          "body": { "primary": "Microsoft YaHei", "english": "Segoe UI", "css": "sans-serif" },
+          "body_size": 24
+        },
+        "image_strategy": {
+          "name": "瑞士构成几何",
+          "rendering": "custom",
+          "visual": "按六栏栅格精确排布的纯二维色块与单线几何构图，大留白背景",
+          "mood": "理性、克制、建筑图纸般的严谨实验室秩序",
+          "behavior": "以 minimalist-swiss 为唯一渲染基底：统一线宽、纯平填色、无材质无阴影无渐变，色块承担区域划分功能，强调色占比控制在极小焦点。"
+        }
+      },
+      {
+        "id": "dark-telemetry-console",
+        "name": "深色遥测数据屏",
+        "note": "深蓝灰暗场搭配高对比亮青与琥珀数据条，专为投影暗环境组会打造的仪器面板质感。",
+        "mode": "custom",
+        "mode_behavior": "由 briefing 负责主体数据页的完整、中性、无主观推论汇报结构，showcase 仅在封面与关键总览锚点页承担大字号核心样本量与指标标尺的视觉引领，使远距离投影也能一眼读清核心数据。",
+        "visual_style": "custom",
+        "visual_style_behavior": "以 dark-tech 为唯一视觉基底：深色底面配合细亮边微框与柔和层级区隔，利用亮青与暖琥珀高对比数据条突出核心指标和跨臂差值，辅以等宽风格标注样本量与统计口径，依靠明暗层次而非重阴影构建空间感。",
+        "icons": "phosphor-duotone",
+        "color": {
+          "name": "深空岩灰·亮青琥珀",
+          "palette": {
+            "background": "#0F172A",
+            "secondary_bg": "#1E293B",
+            "primary": "#38BDF8",
+            "accent": "#F59E0B",
+            "secondary_accent": "#34D399",
+            "body_text": "#F1F5F9"
+          }
+        },
+        "typography": {
+          "name": "微软雅黑 + Calibri 清晰屏显",
+          "heading": { "primary": "Microsoft YaHei", "english": "Calibri", "css": "sans-serif" },
+          "body": { "primary": "Microsoft YaHei", "english": "Calibri", "css": "sans-serif" },
+          "body_size": 24
+        },
+        "image_strategy": {
+          "name": "暗色数据仪表意象",
+          "rendering": "custom",
+          "visual": "深色界面中的干净卡片与抽象折线/柱形仪表视觉隐喻，不含伪造数值文字",
+          "mood": "精密、现代、高对比度工程遥测控制台质感",
+          "behavior": "以 digital-dashboard 为唯一渲染基底：干净的圆角数字面板、均匀细线图表元素与柔和微光层次，严格绑定深蓝底色与亮青/琥珀高对比点缀色。"
+        }
+      }
+    ]
+  }
+}

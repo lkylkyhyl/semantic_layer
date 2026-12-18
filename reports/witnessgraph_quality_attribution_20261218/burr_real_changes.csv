@@ -1,0 +1,5 @@
+﻿scene,join_slots,same_domains_and_evidence,join_off_to_on,new_supported,new_partial,new_with_support_tie,new_relations,dropped_columns,lost_to_new_links,constant_fields,constants,delta_macro_A_minus_L0,delta_macro_A_minus_Cplus,delta_cls_hit,delta_cls_pred,delta_cls_contribution_real4,delta_rel_hit,delta_rel_pred,delta_rel_contribution_real4,delta_attr_hit,delta_attr_pred,delta_attr_contribution_real4
+iswc,14,14,0,0,0,0,1,2,0,2,5,-0.0328,-0.0987,0,1,-0.004275,0,1,-0.01389167,0,3,-0.006525
+mondial,109,109,1,1,0,1,1,4,0,4,42,-0.0374,-0.1394,0,0,-0.00175833,0,1,-0.00635,-4,38,-0.02673333
+npd,325,325,83,76,40,83,86,65,65,0,0,-0.0497,-0.0964,0,3,0.00876667,0,86,-0.03168333,-44,-65,-0.001175
+rba,0,0,0,0,0,0,0,0,0,0,0,0.0,-0.0255,0,0,-0.00558333,0,0,-0.00358333,0,0,0.00279167

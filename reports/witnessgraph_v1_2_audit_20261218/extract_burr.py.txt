@@ -1,0 +1,57 @@
+from pathlib import Path as P
+import json,hashlib
+from collections import Counter,defaultdict
+def j(f):return json.loads(P(f).read_text())
+R=P("wg_experiments/results/v1_2_eval")
+dirs=['ob_full99_auto','ob_full99_l0','burr_full58','dab_open200']
+au='wg_27b_auto';l0='wg_l0_full'
+def lines(f):return [json.loads(q)for q in f.read_text().splitlines() if q.strip()]
+def sha(f):return hashlib.sha256(f.read_bytes()).hexdigest()
+def readb(d):
+ p=R/d/('wg_l0_full' if d.endswith('_l0')else au)/'builds'
+ return j(next(p.glob('*/build.json'),p/'build.json'))
+
+J=P('wg_experiments/results/v1_2_eval/verify_298c67ef_20261218')
+def patch(b,phase=-1):
+ h=j(b/'build.json')
+ return j(b/'snapshots'/h['snapshots'][phase]/'patch.json')
+def epoch_row(b):
+ x=j(b/'build.json');ep=x['epochs']
+ d=dict(snapshot=x['snapshot_id'],revision=x['build_revision'],degraded=int(x['degraded']),seconds=x['seconds'])
+ if len(ep)>1:
+  for nr,e in enumerate(ep[1:],1):
+   for k in ('abstains','structural_reviews','new_conflicts','review_changes','resolved_slots','invalid_proposals','proposals','verification_rejected','transport_errors','lowering_errors','effective_evidence_delta'):
+    d[f'e{nr}_'+k]=e.get(k,0)
+   d[f'e{nr}_calls']=e['llm_usage'].get('calls',0)
+   d[f'e{nr}_tasks']=e.get('tasks',{})
+   d[f'e{nr}_attr']=e.get('attribute_items',{})
+   d[f'e{nr}_fallback']=int(bool(e.get('fallback')))
+ return d
+
+def inspect(b):
+ x=j(b/'build.json')
+ s=b/'snapshots'/x['snapshot_id'];p=j(s/'burr/projection.json');pr=j(s/'burr/prediction.json')
+ D={o['id']:o for o in patch(b)['objects']};V={'wg_'+t['id'][-14:]:t for t in D.values()if t['id'].startswith("View:")}
+ cols={k for k,v in p['reasons'].items() if v.startswith('reference represented')}
+ refs=defaultdict(list)
+ for edge in pr['object_properties']:
+  tag=edge['mapping_id']
+  for eq in edge.get('join',[]):
+   lhs,rhs=eq.split(" = ")
+   if lhs not in cols or lhs.split(".")[0]+"_map"!=edge["belongsToClassMap"] or rhs.split(".")[0]+"_map"!=edge.get("refersToClassMap"):continue
+   if tag.startswith("fk_"):
+    refs[lhs].append('DDL')
+   elif tag in V:
+    for e in V[tag]['evidence']:
+     if D[e]['test']=='IND':
+      t=D[e];c=json.loads(t['claim'])
+      if c.get('kind')=='STRICT_FK' and c.get('target_unique')and not c.get('orphans')and not edge.get('condition'):
+       refs[lhs].append(t['completeness']+'_'+t['state'])
+ def classify(k):
+  return 'DDL' if 'DDL'in refs[k] else '/'.join(sorted(set(refs[k])))or 'unknown'
+ cnt=Counter(classify(k)for k in cols)
+ slots=[x for x in D.values() if x['id'].startswith("DecisionSlot:") and x['kind']=='join_key' and x['backbone']=='UNDERDETERMINED']
+ evs=[D[k]for q in V.values()if q['kind']=='relationship' for k in q['evidence'] if D[k]['test']=='IND']
+ return dict(unit=b.name,arm=b.parents[1].name,**epoch_row(b),ref_loss=len(cols),by_reason=dict(cnt),inferred_loss_cols=sorted(k for k in cols if classify(k)!='DDL'),ambiguous=len(slots),ambiguous_off=sum(q['selected']=='OFF' for q in slots),rel_evidence=dict(Counter(" ".join((t['completeness'],t['state'],json.loads(t['claim'])['kind']))for t in evs)))
+rows=[inspect(f.parent)for f in sorted((J/dirs[2]).glob('wg_*/builds/*/build.json'))]
+print(json.dumps(rows,ensure_ascii=True))

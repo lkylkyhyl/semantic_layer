@@ -1,0 +1,28 @@
+{
+  "schema": "ppt-master.source_to_md.profile.v1",
+  "converter": "ppt_to_md.py",
+  "conversion_type": "pptx",
+  "source": {
+    "path": "D:/semantic_layer/reports/weekly_report_factocontract_20261211.pptx",
+    "name": "weekly_report_factocontract_20261211.pptx",
+    "suffix": ".pptx",
+    "kind": "file",
+    "exists": true,
+    "size_bytes": 77153
+  },
+  "outputs": {
+    "markdown": "final_readback.md",
+    "asset_dir": "",
+    "image_manifest": "",
+    "image_count": 0
+  },
+  "markdown": {
+    "line_count": 638,
+    "char_count": 16885,
+    "heading_count": 21,
+    "table_count": 6,
+    "image_ref_count": 0,
+    "link_count": 0
+  },
+  "warnings": []
+}

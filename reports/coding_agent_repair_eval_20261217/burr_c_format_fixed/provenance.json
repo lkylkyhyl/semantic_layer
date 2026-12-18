@@ -1,0 +1,35 @@
+{
+  "run_signature": "9874e74e65ba2d30b43451b1c273f7668fbd5386f548fe9bee1cfa68bc2f9ca4",
+  "created_at": "2026-12-17T08:06:40Z",
+  "suite": "burr",
+  "arm": "c_format_fixed",
+  "inputs_digest": "76c1a890df12c49e4e0f786b747c3690ca353367d2a055e461b953163a426dc1",
+  "model": "none-deterministic-normalizer",
+  "lb_base_url": "http://127.0.0.1:18188/v1",
+  "prompt_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "helper_digests": {},
+  "budget": {
+    "llm_calls": 0
+  },
+  "code_digests": {
+    "/data/workspace/yanmy/witnessgraph_baselines_20261213/baselines_eval/burr_harness.py": "632b5400c5907d178bda4ae5b25f55cdf9ba7fd7280f92fff61ed410d37003be",
+    "/data/workspace/yanmy/witnessgraph_baselines_20261213/baselines_eval/c_format_fixed.py": "0b105f1f29386bf82cdb808b0a605a3369bf65f83e855ab4fe208817aa999036",
+    "/data/workspace/yanmy/witnessgraph_baselines_20261213/baselines_eval/repair_common.py": "48c37b9ce2b6f15f96185b92450ecceca4abf6a1b3f7963adf3aa277e750ed73"
+  },
+  "validator_digests": {},
+  "env": {
+    "python": "3.12.13",
+    "platform": "Linux-x86_64",
+    "duckdb": "2.0.1",
+    "pyarrow": "26.0.1",
+    "pandas": "3.1.2",
+    "openpyxl": "3.1.5",
+    "PyYAML": "6.0.4",
+    "jsonschema": "4.26.0",
+    "rdflib": "7.6.0",
+    "sqlglot": null
+  },
+  "extra": {
+    "source_c_root": "/data/workspace/yanmy/witnessgraph_baselines_20261213/full_runs/burr_full58/coding_agent_27b"
+  }
+}

@@ -1,0 +1,398 @@
+[
+  {
+    "suite": "bi-bench",
+    "lake": "101102807"
+  },
+  {
+    "suite": "bi-bench",
+    "lake": "101248502"
+  },
+  {
+    "suite": "bi-bench",
+    "lake": "103098579"
+  },
+  {
+    "suite": "bi-bench",
+    "lake": "103904845"
+  },
+  {
+    "suite": "bi-bench",
+    "lake": "106024162"
+  },
+  {
+    "suite": "bi-bench",
+    "lake": "106937217"
+  },
+  {
+    "suite": "bi-bench",
+    "lake": "107157327"
+  },
+  {
+    "suite": "bi-bench",
+    "lake": "107951886"
+  },
+  {
+    "suite": "bi-bench",
+    "lake": "108449512"
+  },
+  {
+    "suite": "bi-bench",
+    "lake": "108574001"
+  },
+  {
+    "suite": "bi-bench",
+    "lake": "108880206"
+  },
+  {
+    "suite": "bi-bench",
+    "lake": "109267352"
+  },
+  {
+    "suite": "bi-bench",
+    "lake": "110371958"
+  },
+  {
+    "suite": "bi-bench",
+    "lake": "111676720"
+  },
+  {
+    "suite": "bi-bench",
+    "lake": "113826403"
+  },
+  {
+    "suite": "bi-bench",
+    "lake": "119569203-1"
+  },
+  {
+    "suite": "bi-bench",
+    "lake": "120119190"
+  },
+  {
+    "suite": "bi-bench",
+    "lake": "120507295"
+  },
+  {
+    "suite": "bi-bench",
+    "lake": "121745354"
+  },
+  {
+    "suite": "bi-bench",
+    "lake": "121745354-1"
+  },
+  {
+    "suite": "bi-bench",
+    "lake": "121963756"
+  },
+  {
+    "suite": "bi-bench",
+    "lake": "122000300"
+  },
+  {
+    "suite": "bi-bench",
+    "lake": "123469601"
+  },
+  {
+    "suite": "bi-bench",
+    "lake": "131131207"
+  },
+  {
+    "suite": "bi-bench",
+    "lake": "132725207"
+  },
+  {
+    "suite": "bi-bench",
+    "lake": "132844915"
+  },
+  {
+    "suite": "bi-bench",
+    "lake": "135177634"
+  },
+  {
+    "suite": "bi-bench",
+    "lake": "136224686"
+  },
+  {
+    "suite": "bi-bench",
+    "lake": "138368400"
+  },
+  {
+    "suite": "bi-bench",
+    "lake": "138548946"
+  },
+  {
+    "suite": "bi-bench",
+    "lake": "138743598"
+  },
+  {
+    "suite": "bi-bench",
+    "lake": "142885391"
+  },
+  {
+    "suite": "bi-bench",
+    "lake": "143360930"
+  },
+  {
+    "suite": "bi-bench",
+    "lake": "144879316"
+  },
+  {
+    "suite": "bi-bench",
+    "lake": "147349705"
+  },
+  {
+    "suite": "bi-bench",
+    "lake": "147354242"
+  },
+  {
+    "suite": "bi-bench",
+    "lake": "148631860"
+  },
+  {
+    "suite": "bi-bench",
+    "lake": "149483118"
+  },
+  {
+    "suite": "bi-bench",
+    "lake": "149612320"
+  },
+  {
+    "suite": "bi-bench",
+    "lake": "151056735"
+  },
+  {
+    "suite": "bi-bench",
+    "lake": "151159190"
+  },
+  {
+    "suite": "bi-bench",
+    "lake": "157434690"
+  },
+  {
+    "suite": "bi-bench",
+    "lake": "157709950"
+  },
+  {
+    "suite": "bi-bench",
+    "lake": "159612708"
+  },
+  {
+    "suite": "bi-bench",
+    "lake": "160743148"
+  },
+  {
+    "suite": "bi-bench",
+    "lake": "162096458"
+  },
+  {
+    "suite": "bi-bench",
+    "lake": "162319649"
+  },
+  {
+    "suite": "bi-bench",
+    "lake": "165790004"
+  },
+  {
+    "suite": "bi-bench",
+    "lake": "168073359"
+  },
+  {
+    "suite": "bi-bench",
+    "lake": "168584084"
+  },
+  {
+    "suite": "bi-bench",
+    "lake": "169833271"
+  },
+  {
+    "suite": "bi-bench",
+    "lake": "170685166"
+  },
+  {
+    "suite": "bi-bench",
+    "lake": "181749291-1"
+  },
+  {
+    "suite": "bi-bench",
+    "lake": "194321012"
+  },
+  {
+    "suite": "bi-bench",
+    "lake": "195439535-1"
+  },
+  {
+    "suite": "bi-bench",
+    "lake": "196073081"
+  },
+  {
+    "suite": "bi-bench",
+    "lake": "226605615"
+  },
+  {
+    "suite": "bi-bench",
+    "lake": "229334275"
+  },
+  {
+    "suite": "bi-bench",
+    "lake": "244046227"
+  },
+  {
+    "suite": "bi-bench",
+    "lake": "253297541"
+  },
+  {
+    "suite": "bi-bench",
+    "lake": "254342705"
+  },
+  {
+    "suite": "bi-bench",
+    "lake": "254957695"
+  },
+  {
+    "suite": "bi-bench",
+    "lake": "255513606"
+  },
+  {
+    "suite": "bi-bench",
+    "lake": "273752476"
+  },
+  {
+    "suite": "bi-bench",
+    "lake": "277309008"
+  },
+  {
+    "suite": "bi-bench",
+    "lake": "280113507"
+  },
+  {
+    "suite": "bi-bench",
+    "lake": "283375085"
+  },
+  {
+    "suite": "bi-bench",
+    "lake": "293029633"
+  },
+  {
+    "suite": "bi-bench",
+    "lake": "296511271"
+  },
+  {
+    "suite": "bi-bench",
+    "lake": "302735597"
+  },
+  {
+    "suite": "bi-bench",
+    "lake": "310643525"
+  },
+  {
+    "suite": "bi-bench",
+    "lake": "310701654"
+  },
+  {
+    "suite": "bi-bench",
+    "lake": "311026747"
+  },
+  {
+    "suite": "bi-bench",
+    "lake": "323781751"
+  },
+  {
+    "suite": "bi-bench",
+    "lake": "329063214"
+  },
+  {
+    "suite": "bi-bench",
+    "lake": "338938979"
+  },
+  {
+    "suite": "bi-bench",
+    "lake": "365351831"
+  },
+  {
+    "suite": "bi-bench",
+    "lake": "481604864"
+  },
+  {
+    "suite": "bi-bench",
+    "lake": "514950901"
+  },
+  {
+    "suite": "bi-bench",
+    "lake": "543577582"
+  },
+  {
+    "suite": "bi-bench",
+    "lake": "554151827"
+  },
+  {
+    "suite": "bi-bench",
+    "lake": "750549015"
+  },
+  {
+    "suite": "bi-bench",
+    "lake": "940663376"
+  },
+  {
+    "suite": "fdabench",
+    "lake": "app_store"
+  },
+  {
+    "suite": "fdabench",
+    "lake": "genes"
+  },
+  {
+    "suite": "fdabench",
+    "lake": "movielens"
+  },
+  {
+    "suite": "fdabench",
+    "lake": "music_tracker"
+  },
+  {
+    "suite": "fdabench",
+    "lake": "professional_basketball"
+  },
+  {
+    "suite": "fdabench",
+    "lake": "regional_sales"
+  },
+  {
+    "suite": "fdabench",
+    "lake": "shooting"
+  },
+  {
+    "suite": "fdabench",
+    "lake": "soccer_2016"
+  },
+  {
+    "suite": "fdabench",
+    "lake": "superstore"
+  },
+  {
+    "suite": "fdabench",
+    "lake": "world_development_indicators"
+  },
+  {
+    "suite": "kramabench",
+    "lake": "archeology"
+  },
+  {
+    "suite": "kramabench",
+    "lake": "astronomy"
+  },
+  {
+    "suite": "kramabench",
+    "lake": "biomedical"
+  },
+  {
+    "suite": "kramabench",
+    "lake": "environment"
+  },
+  {
+    "suite": "kramabench",
+    "lake": "legal"
+  },
+  {
+    "suite": "kramabench",
+    "lake": "wildfire"
+  }
+]

@@ -1,0 +1,808 @@
+{
+  "scope": "Physical prediction checks and archived prediction comparison only. The reference file restriction excludes the official benchmark scorers.",
+  "reference_scores": null,
+  "imports_audited": 68,
+  "pytest": "946 passed in 41.52s",
+  "l0": {
+    "unit_002": {
+      "archived_l0": {
+        "snapshot_id": "Snapshot:ca4fa4a1be9fddb6467edda2c5d574830774465388cd17504ab8884f41cf0be3",
+        "manifest": "913c86325f4d4498f3b8a5bcd6e59377b254ce8c437860bf426664cd258d5143",
+        "g8": true,
+        "classes": 107,
+        "subtypes": 0,
+        "attributes": 974,
+        "joins": 347,
+        "rdf_triples": 7046,
+        "declared_mappings": 96,
+        "inferred_single": 177,
+        "multi_condition": 37,
+        "same_row": 37,
+        "multi_target_groups": 70,
+        "multi_target_edges": 168
+      },
+      "current_l0": {
+        "snapshot_id": "Snapshot:dcbde8bb78b337a4f62a2e0b600aba89c93bf8e054f9a180801d4496dc0c7198",
+        "manifest": "913c86325f4d4498f3b8a5bcd6e59377b254ce8c437860bf426664cd258d5143",
+        "g8": true,
+        "classes": 88,
+        "subtypes": 0,
+        "attributes": 844,
+        "joins": 245,
+        "rdf_triples": 5836,
+        "declared_mappings": 96,
+        "inferred_single": 95,
+        "multi_condition": 36,
+        "same_row": 18,
+        "native_fields": 974,
+        "declared_fk": 96,
+        "declared_join_equations_verified": 96,
+        "multi_target_groups": 0,
+        "multi_target_edges": 0,
+        "calls": 0,
+        "seconds": 66.47,
+        "transport_errors": 0,
+        "epochs_verified": 1
+      }
+    },
+    "unit_031": {
+      "archived_l0": {
+        "snapshot_id": "Snapshot:df40f800b91e5d21ce8b65a537398c432c1dfcd30ab2ebf017518047fd384d18",
+        "manifest": "25b13455d4fdad9d5d32b45b287876806c37d6cc3840449d409ee254395c78fe",
+        "g8": true,
+        "classes": 3,
+        "subtypes": 2,
+        "attributes": 4,
+        "joins": 0,
+        "rdf_triples": 47,
+        "declared_mappings": 0,
+        "inferred_single": 0,
+        "multi_condition": 0,
+        "same_row": 0,
+        "multi_target_groups": 0,
+        "multi_target_edges": 0
+      },
+      "current_l0": {
+        "snapshot_id": "Snapshot:08c4487799c1af813c725c6240e8ad7028778973a0fc1c5456d6025a1c9082f9",
+        "manifest": "25b13455d4fdad9d5d32b45b287876806c37d6cc3840449d409ee254395c78fe",
+        "g8": true,
+        "classes": 3,
+        "subtypes": 2,
+        "attributes": 3,
+        "joins": 0,
+        "rdf_triples": 42,
+        "declared_mappings": 0,
+        "inferred_single": 0,
+        "multi_condition": 0,
+        "same_row": 0,
+        "native_fields": 5,
+        "declared_fk": 0,
+        "multi_target_groups": 0,
+        "multi_target_edges": 0,
+        "calls": 0,
+        "seconds": 0.69,
+        "transport_errors": 0,
+        "epochs_verified": 1
+      }
+    },
+    "unit_012": {
+      "archived_l0": {
+        "snapshot_id": "Snapshot:b000d826b17a16b8a86417553026f593608b96a418ac97dfba6f5a468b00617a",
+        "manifest": "fd02cd6b99693f43b6e8f2bd5a8327a28ae14c16662aee91db87d6cd5c99c686",
+        "g8": true,
+        "classes": 2,
+        "subtypes": 0,
+        "attributes": 3,
+        "joins": 1,
+        "rdf_triples": 33,
+        "declared_mappings": 0,
+        "inferred_single": 1,
+        "multi_condition": 0,
+        "same_row": 0,
+        "multi_target_groups": 0,
+        "multi_target_edges": 0
+      },
+      "current_l0": {
+        "snapshot_id": "Snapshot:15085fe8ad7bd3a1a728a9bab71f4e908bdd5d54ce62664bfb1821d31ec9615b",
+        "manifest": "fd02cd6b99693f43b6e8f2bd5a8327a28ae14c16662aee91db87d6cd5c99c686",
+        "g8": true,
+        "classes": 2,
+        "subtypes": 0,
+        "attributes": 0,
+        "joins": 1,
+        "rdf_triples": 18,
+        "declared_mappings": 0,
+        "inferred_single": 1,
+        "multi_condition": 0,
+        "same_row": 0,
+        "native_fields": 3,
+        "declared_fk": 0,
+        "multi_target_groups": 0,
+        "multi_target_edges": 0,
+        "calls": 0,
+        "seconds": 0.55,
+        "transport_errors": 0,
+        "epochs_verified": 1
+      }
+    },
+    "unit_036": {
+      "archived_l0": {
+        "snapshot_id": "Snapshot:01cf67b262548f8e98c189d8f1f2904bd67852a5a074ace09718b1f69fc62b14",
+        "manifest": "660f1263647a55c0a7f6a6f7c4537276acbda8187ab23f01921f1b066be92e1a",
+        "g8": true,
+        "classes": 2,
+        "subtypes": 0,
+        "attributes": 6,
+        "joins": 1,
+        "rdf_triples": 52,
+        "declared_mappings": 0,
+        "inferred_single": 0,
+        "multi_condition": 1,
+        "same_row": 0,
+        "multi_target_groups": 0,
+        "multi_target_edges": 0
+      },
+      "current_l0": {
+        "snapshot_id": "Snapshot:a29877ce9b12fc361f019947e262e356109616b94d86a956e9e1f778647241ce",
+        "manifest": "660f1263647a55c0a7f6a6f7c4537276acbda8187ab23f01921f1b066be92e1a",
+        "g8": true,
+        "classes": 2,
+        "subtypes": 0,
+        "attributes": 6,
+        "joins": 1,
+        "rdf_triples": 52,
+        "declared_mappings": 0,
+        "inferred_single": 0,
+        "multi_condition": 1,
+        "same_row": 0,
+        "native_fields": 11,
+        "declared_fk": 2,
+        "retained_composite_key_attributes": 5,
+        "multi_target_groups": 0,
+        "multi_target_edges": 0,
+        "calls": 0,
+        "seconds": 0.83,
+        "transport_errors": 0,
+        "epochs_verified": 1
+      }
+    },
+    "fdabench/world_development_indicators": {
+      "archived_l0": {
+        "snapshot_id": "Snapshot:50b80ffa7ec4eeccffdae75b61ddaa985b55317a620af2622452e9819a49b427",
+        "manifest": "3763d5defaec37602761a87081a8b04968a4448e46561d10eca94a0d0033e1ed",
+        "g8": true,
+        "metrics": 10,
+        "recognized": 0,
+        "joins": 3,
+        "tiny_targets": 0,
+        "subtypes": 8,
+        "conditions": 8,
+        "requires": 0,
+        "duckdb": "PASSED",
+        "recognized_by_kind": {},
+        "partial_paths": 0,
+        "multi_target_groups": 0,
+        "multi_target_edges": 0
+      },
+      "current_l0": {
+        "snapshot_id": "Snapshot:05186c7aaae5d2ba1ba0631f4ba3728a3b643bcdf643f9f34f0e44364d4c58b9",
+        "manifest": "3763d5defaec37602761a87081a8b04968a4448e46561d10eca94a0d0033e1ed",
+        "g8": true,
+        "metrics": 14,
+        "recognized": 14,
+        "joins": 9,
+        "tiny_targets": 0,
+        "subtypes": 0,
+        "conditions": 0,
+        "requires": 0,
+        "duckdb": "PASSED",
+        "recognized_by_kind": {
+          "COUNT": 6,
+          "AVG": 4,
+          "SUM": 4
+        },
+        "partial_paths": 5,
+        "partial_details": [
+          {
+            "source": "countrynotes",
+            "columns": [
+              "countrycode"
+            ],
+            "target": "country",
+            "target_columns": [
+              "countrycode"
+            ],
+            "matched": 4856,
+            "coverage": 0.9997941115915174,
+            "orphans": 1
+          },
+          {
+            "source": "footnotes",
+            "columns": [
+              "countrycode"
+            ],
+            "target": "country",
+            "target_columns": [
+              "countrycode"
+            ],
+            "matched": 532100,
+            "coverage": 0.9994083562634412,
+            "orphans": 315
+          },
+          {
+            "source": "indicators",
+            "columns": [
+              "countryname"
+            ],
+            "target": "country",
+            "target_columns": [
+              "tablename"
+            ],
+            "matched": 5461799,
+            "coverage": 0.9655864146785851,
+            "orphans": 194659
+          },
+          {
+            "source": "footnotes",
+            "columns": [
+              "seriescode"
+            ],
+            "target": "series",
+            "target_columns": [
+              "seriescode"
+            ],
+            "matched": 532304,
+            "coverage": 0.9997915160166412,
+            "orphans": 111
+          },
+          {
+            "source": "indicators",
+            "columns": [
+              "indicatorname"
+            ],
+            "target": "series",
+            "target_columns": [
+              "indicatorname"
+            ],
+            "matched": 5160426,
+            "coverage": 0.9123069595849558,
+            "orphans": 496032
+          }
+        ],
+        "multi_target_groups": 0,
+        "multi_target_edges": 0,
+        "calls": 0,
+        "seconds": 24.62,
+        "transport_errors": 0,
+        "epochs_verified": 1
+      }
+    },
+    "fdabench/soccer_2016": {
+      "archived_l0": {
+        "snapshot_id": "Snapshot:f8794ab775328b0683b0ff8531e6b17bb7d72c0f16ebe11292d5c4a65c0661b5",
+        "manifest": "7da7c9acb66f87099a2ef184fcf1939134ccf851ba85ed1b69a241e058d1c3a3",
+        "g8": true,
+        "metrics": 39,
+        "recognized": 0,
+        "joins": 13,
+        "tiny_targets": 3,
+        "subtypes": 25,
+        "conditions": 25,
+        "requires": 0,
+        "duckdb": "PASSED",
+        "recognized_by_kind": {},
+        "partial_paths": 0,
+        "multi_target_groups": 0,
+        "multi_target_edges": 0
+      },
+      "current_l0": {
+        "snapshot_id": "Snapshot:4e9cf210c188c599f38931004f21fd92ebe6d754c26d176c4bdf08dbf6909258",
+        "manifest": "7da7c9acb66f87099a2ef184fcf1939134ccf851ba85ed1b69a241e058d1c3a3",
+        "g8": true,
+        "metrics": 37,
+        "recognized": 37,
+        "joins": 36,
+        "tiny_targets": 7,
+        "subtypes": 15,
+        "conditions": 15,
+        "requires": 0,
+        "duckdb": "PASSED",
+        "recognized_by_kind": {
+          "COUNT": 21,
+          "AVG": 8,
+          "SUM": 8
+        },
+        "partial_paths": 0,
+        "multi_target_groups": 0,
+        "multi_target_edges": 0,
+        "calls": 0,
+        "seconds": 3.13,
+        "transport_errors": 0,
+        "epochs_verified": 1
+      }
+    },
+    "kramabench/legal": {
+      "archived_l0": {
+        "snapshot_id": "Snapshot:927ab037352d14061eff38e967e02fb9f562f3e045b7fdd64c5dc5208b725fdb",
+        "manifest": "099804938fb91919bbdc193639f7c53e88249da3021079983010531d99a2e01a",
+        "g8": true,
+        "metrics": 78,
+        "recognized": 0,
+        "joins": 189,
+        "tiny_targets": 92,
+        "subtypes": 105,
+        "conditions": 105,
+        "requires": 0,
+        "duckdb": "PASSED",
+        "recognized_by_kind": {},
+        "partial_paths": 0,
+        "multi_target_groups": 65,
+        "multi_target_edges": 161
+      },
+      "current_l0": {
+        "snapshot_id": "Snapshot:f0abc14626a41b7784f8e2a9bee4bebed439f70ae2b14682c32a198db3932f40",
+        "manifest": "099804938fb91919bbdc193639f7c53e88249da3021079983010531d99a2e01a",
+        "g8": true,
+        "metrics": 94,
+        "recognized": 94,
+        "joins": 40,
+        "tiny_targets": 11,
+        "subtypes": 0,
+        "conditions": 0,
+        "requires": 0,
+        "duckdb": "PASSED",
+        "recognized_by_kind": {
+          "COUNT": 68,
+          "AVG": 13,
+          "SUM": 13
+        },
+        "partial_paths": 3,
+        "multi_target_groups": 0,
+        "multi_target_edges": 0,
+        "calls": 0,
+        "seconds": 11.18,
+        "transport_errors": 0,
+        "epochs_verified": 1
+      }
+    },
+    "kramabench/environment": {
+      "archived_l0": {
+        "snapshot_id": "Snapshot:9c2156280a0adc04923a6f995ddf55a3f9283637ac36c3dad7d75f048f37abf6",
+        "manifest": "5a8878a63b8b695587a21f3b717aab3816f55e5342c21f01b371d5bc5dadb3a8",
+        "g8": true,
+        "metrics": 37,
+        "recognized": 0,
+        "joins": 1,
+        "tiny_targets": 0,
+        "subtypes": 4,
+        "conditions": 4,
+        "requires": 0,
+        "duckdb": "PASSED",
+        "recognized_by_kind": {},
+        "partial_paths": 0,
+        "multi_target_groups": 0,
+        "multi_target_edges": 0
+      },
+      "current_l0": {
+        "snapshot_id": "Snapshot:053c173a1e4f010bba2a1e3aac0c6e6120d824b36f784187eff3bddd421ed10e",
+        "manifest": "5a8878a63b8b695587a21f3b717aab3816f55e5342c21f01b371d5bc5dadb3a8",
+        "g8": true,
+        "metrics": 63,
+        "recognized": 63,
+        "joins": 8,
+        "tiny_targets": 0,
+        "subtypes": 0,
+        "conditions": 0,
+        "requires": 0,
+        "duckdb": "PASSED",
+        "recognized_by_kind": {
+          "COUNT": 11,
+          "AVG": 26,
+          "SUM": 26
+        },
+        "partial_paths": 7,
+        "multi_target_groups": 0,
+        "multi_target_edges": 0,
+        "calls": 0,
+        "seconds": 3.86,
+        "transport_errors": 0,
+        "epochs_verified": 1
+      }
+    },
+    "kramabench/biomedical": {
+      "archived_l0": {
+        "snapshot_id": "Snapshot:4bee92e0d4bf564fbd801c630d7c86e2850e34987be330c6e700ae9ea4b98cae",
+        "manifest": "c6b256ea051db43bb3ba57e85d0f7a4e92bdd615431c0059db4f591c7507ee6b",
+        "g8": true,
+        "metrics": 80,
+        "recognized": 0,
+        "joins": 3,
+        "tiny_targets": 0,
+        "subtypes": 78,
+        "conditions": 78,
+        "requires": 0,
+        "duckdb": "PASSED",
+        "recognized_by_kind": {},
+        "partial_paths": 0,
+        "multi_target_groups": 1,
+        "multi_target_edges": 2
+      },
+      "current_l0": {
+        "snapshot_id": "Snapshot:a466defcc99c5027048c2fc96424c3c8c9ae6d7dfe17c3731faab33015e302b1",
+        "manifest": "c6b256ea051db43bb3ba57e85d0f7a4e92bdd615431c0059db4f591c7507ee6b",
+        "g8": true,
+        "metrics": 129,
+        "recognized": 129,
+        "joins": 18,
+        "tiny_targets": 0,
+        "subtypes": 13,
+        "conditions": 13,
+        "requires": 0,
+        "duckdb": "PASSED",
+        "recognized_by_kind": {
+          "COUNT": 31,
+          "AVG": 49,
+          "SUM": 49
+        },
+        "partial_paths": 10,
+        "multi_target_groups": 0,
+        "multi_target_edges": 0,
+        "calls": 0,
+        "seconds": 149.28,
+        "transport_errors": 0,
+        "epochs_verified": 1
+      }
+    }
+  },
+  "smoke": {
+    "burr": {
+      "wg_l0_full": {
+        "unit": "unit_004",
+        "archive": {
+          "snapshot_id": "Snapshot:789878c425e81bc8653acc0a40246fa8a5ba339c49d0b62c4937b12164968bcf",
+          "manifest": "43022e60a312ecc918ca503704e6a3e7f5c0fc5f52a7cd04ec6b66d603f228af",
+          "g8": true,
+          "classes": 1,
+          "subtypes": 0,
+          "attributes": 8,
+          "joins": 0,
+          "rdf_triples": 49,
+          "declared_mappings": 0,
+          "inferred_single": 0,
+          "multi_condition": 0,
+          "same_row": 0,
+          "multi_target_groups": 0,
+          "multi_target_edges": 0
+        },
+        "observed": {
+          "snapshot_id": "Snapshot:93be7fb805196e1b25034a66febaf6de53b0b5c3d234c8e0e129e4257a8dca45",
+          "manifest": "43022e60a312ecc918ca503704e6a3e7f5c0fc5f52a7cd04ec6b66d603f228af",
+          "g8": true,
+          "classes": 1,
+          "subtypes": 0,
+          "attributes": 7,
+          "joins": 0,
+          "rdf_triples": 44,
+          "declared_mappings": 0,
+          "inferred_single": 0,
+          "multi_condition": 0,
+          "same_row": 0,
+          "native_fields": 8,
+          "declared_fk": 0,
+          "multi_target_groups": 0,
+          "multi_target_edges": 0,
+          "calls": 0,
+          "seconds": 0.98,
+          "transport_errors": 0,
+          "epochs_verified": 1
+        }
+      },
+      "wg_27b_auto": {
+        "unit": "unit_004",
+        "archive": {
+          "snapshot_id": "Snapshot:76ceb3c08fab281f34c44c307ed3cfeb06665642d2521bdbba7362bede39f91f",
+          "manifest": "43022e60a312ecc918ca503704e6a3e7f5c0fc5f52a7cd04ec6b66d603f228af",
+          "g8": true,
+          "classes": 1,
+          "subtypes": 0,
+          "attributes": 8,
+          "joins": 0,
+          "rdf_triples": 49,
+          "declared_mappings": 0,
+          "inferred_single": 0,
+          "multi_condition": 0,
+          "same_row": 0,
+          "multi_target_groups": 0,
+          "multi_target_edges": 0
+        },
+        "observed": {
+          "snapshot_id": "Snapshot:eca3d721bb9fa06f7e746dedf04fbb2e7335b9593a949e9433475d9f648fe49d",
+          "manifest": "43022e60a312ecc918ca503704e6a3e7f5c0fc5f52a7cd04ec6b66d603f228af",
+          "g8": true,
+          "classes": 1,
+          "subtypes": 0,
+          "attributes": 6,
+          "joins": 1,
+          "rdf_triples": 44,
+          "declared_mappings": 0,
+          "inferred_single": 0,
+          "multi_condition": 0,
+          "same_row": 1,
+          "native_fields": 8,
+          "declared_fk": 0,
+          "multi_target_groups": 0,
+          "multi_target_edges": 0,
+          "calls": 8,
+          "seconds": 4.67,
+          "transport_errors": 0,
+          "epochs_verified": 3
+        }
+      }
+    },
+    "ob": {
+      "wg_l0_full": {
+        "unit": "fdabench/genes",
+        "archive": {
+          "snapshot_id": "Snapshot:7ecae7d64fd15cd3d927bf73496b10f95319792496bcdaea327ac531f0e451b4",
+          "manifest": "5631e5c3989b33558799b6c47c1bb4c21a7bfa0bda6756955e695ac2f33f4885",
+          "g8": true,
+          "metrics": 5,
+          "recognized": 0,
+          "joins": 3,
+          "tiny_targets": 0,
+          "subtypes": 27,
+          "conditions": 27,
+          "requires": 0,
+          "duckdb": "PASSED",
+          "recognized_by_kind": {},
+          "partial_paths": 0,
+          "multi_target_groups": 0,
+          "multi_target_edges": 0
+        },
+        "observed": {
+          "snapshot_id": "Snapshot:fe7bb1d22c68ecd7507288db695780040e004c71e46d38b50e0721f23bcdad87",
+          "manifest": "5631e5c3989b33558799b6c47c1bb4c21a7bfa0bda6756955e695ac2f33f4885",
+          "g8": true,
+          "metrics": 7,
+          "recognized": 7,
+          "joins": 3,
+          "tiny_targets": 0,
+          "subtypes": 0,
+          "conditions": 0,
+          "requires": 0,
+          "duckdb": "PASSED",
+          "recognized_by_kind": {
+            "COUNT": 3,
+            "AVG": 2,
+            "SUM": 2
+          },
+          "partial_paths": 0,
+          "constraints": {
+            "valid": 0,
+            "raw": 0,
+            "trivial": 0,
+            "invalid_syntax": 0,
+            "violated": 0
+          },
+          "multi_target_groups": 0,
+          "multi_target_edges": 0,
+          "calls": 0,
+          "seconds": 1.01,
+          "transport_errors": 0,
+          "epochs_verified": 1
+        }
+      },
+      "wg_27b_auto": {
+        "unit": "fdabench/genes",
+        "archive": {
+          "snapshot_id": "Snapshot:39e06ed77c365e3d3be9ec52ffde9b58b07369b17c7fe0896c0b38f31002e9c9",
+          "manifest": "5631e5c3989b33558799b6c47c1bb4c21a7bfa0bda6756955e695ac2f33f4885",
+          "g8": true,
+          "metrics": 5,
+          "recognized": 0,
+          "joins": 3,
+          "tiny_targets": 0,
+          "subtypes": 24,
+          "conditions": 27,
+          "requires": 2,
+          "duckdb": "PASSED",
+          "recognized_by_kind": {},
+          "partial_paths": 0,
+          "multi_target_groups": 0,
+          "multi_target_edges": 0
+        },
+        "observed": {
+          "snapshot_id": "Snapshot:70e2a34c72b87b826347f45622cc518e4ab48846c29d186823564feaecb780ea",
+          "manifest": "5631e5c3989b33558799b6c47c1bb4c21a7bfa0bda6756955e695ac2f33f4885",
+          "g8": true,
+          "metrics": 7,
+          "recognized": 7,
+          "joins": 3,
+          "tiny_targets": 0,
+          "subtypes": 0,
+          "conditions": 0,
+          "requires": 2,
+          "duckdb": "PASSED",
+          "recognized_by_kind": {
+            "COUNT": 3,
+            "AVG": 2,
+            "SUM": 2
+          },
+          "partial_paths": 0,
+          "constraints": {
+            "valid": 2,
+            "raw": 2,
+            "trivial": 0,
+            "invalid_syntax": 0,
+            "violated": 0
+          },
+          "multi_target_groups": 0,
+          "multi_target_edges": 0,
+          "calls": 13,
+          "seconds": 6.16,
+          "transport_errors": 0,
+          "epochs_verified": 3
+        }
+      }
+    }
+  },
+  "anchor_audit": "anchor_audit.json",
+  "grouping": "OB counts paths per source dataset and column set with multiple target datasets. Burr counts single-condition properties per source column with multiple destination class maps.",
+  "build_revisions": {
+    "ob": "887ffb197a9566e607b25ffd367dd75ea4b761fb66056d4dcae31272f530ec15",
+    "burr": "cc598e9973e093dddd0dcd74f67ed377b343503c59a0a9a986c046e30b75bb49"
+  },
+  "verified_epochs": 17,
+  "quote_only_replay": {
+    "by_lake": {
+      "101248502": {
+        "before": 0,
+        "after": 9,
+        "count": 9
+      },
+      "103904845": {
+        "before": 0,
+        "after": 30,
+        "count": 30
+      },
+      "108449512": {
+        "before": 0,
+        "after": 35,
+        "count": 35
+      },
+      "113826403": {
+        "before": 0,
+        "after": 39,
+        "count": 39
+      },
+      "229334275": {
+        "before": 0,
+        "after": 97,
+        "count": 99
+      },
+      "302735597": {
+        "before": 0,
+        "after": 17,
+        "count": 17
+      },
+      "365351831": {
+        "before": 0,
+        "after": 77,
+        "count": 80
+      },
+      "481604864": {
+        "before": 0,
+        "after": 21,
+        "count": 21
+      },
+      "genes": {
+        "before": 0,
+        "after": 5,
+        "count": 5
+      },
+      "superstore": {
+        "before": 0,
+        "after": 18,
+        "count": 18
+      },
+      "soccer_2016": {
+        "before": 0,
+        "after": 40,
+        "count": 40
+      },
+      "world_development_indicators": {
+        "before": 0,
+        "after": 10,
+        "count": 10
+      },
+      "archeology": {
+        "before": 0,
+        "after": 20,
+        "count": 20
+      },
+      "astronomy": {
+        "before": 0,
+        "after": 22,
+        "count": 22
+      },
+      "biomedical": {
+        "before": 0,
+        "after": 80,
+        "count": 80
+      },
+      "environment": {
+        "before": 0,
+        "after": 37,
+        "count": 37
+      },
+      "legal": {
+        "before": 0,
+        "after": 77,
+        "count": 77
+      },
+      "wildfire": {
+        "before": 0,
+        "after": 53,
+        "count": 53
+      }
+    },
+    "before": 0,
+    "after": 687,
+    "count": 692
+  },
+  "constraint_replay": {
+    "biomedical": {
+      "physical_anchors": 96,
+      "before_violated": 37,
+      "after_violated": 0,
+      "after_invalid_syntax": 0,
+      "logical_constraints_passed": 96,
+      "internal_violations": 0,
+      "affected_nonmissing_cells": 3809
+    },
+    "environment": {
+      "physical_anchors": 67,
+      "before_violated": 17,
+      "after_violated": 0,
+      "after_invalid_syntax": 0,
+      "logical_constraints_passed": 4,
+      "internal_violations": 0,
+      "affected_nonmissing_cells": 246667
+    }
+  },
+  "ob_totals": {
+    "metrics": 337,
+    "recognized": 337,
+    "joins": 111,
+    "partial_paths": 25,
+    "subtypes": 28,
+    "multi_target_edges": 0
+  },
+  "metric_equivalence": {
+    "archived_metrics_executed": 692,
+    "fixtures_per_metric": 2,
+    "inputs": "Synthetic mixed numeric text, non-numeric text and NULL, plus a separate all-NULL group. All selected real lakes also execute both forms in G8.",
+    "mismatches": 0,
+    "duckdb_keyword_bindings": 508,
+    "duckdb_version": "2.0.1",
+    "quoted_table_qualifiers": {
+      "table": 5
+    }
+  },
+  "performance_probes": {
+    "kramabench/astronomy": {
+      "seconds": 31.3,
+      "scope": "L0 native build, native gate validation and projection"
+    },
+    "bi-bench/108449512": {
+      "seconds": 12.68,
+      "scope": "L0 native build, native gate validation and projection"
+    }
+  },
+  "official_sql_validation": "SKIPPED",
+  "wg_duckdb_validation": "PASSED",
+  "reference_score_status": "Not run because the official scorers read prohibited reference files.",
+  "smoke_builds": 4,
+  "smoke_model_calls": 21,
+  "l0_model_calls": 0
+}

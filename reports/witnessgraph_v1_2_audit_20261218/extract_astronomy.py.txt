@@ -1,0 +1,48 @@
+from pathlib import Path as P
+import json,hashlib
+from collections import Counter,defaultdict
+def j(f):return json.loads(P(f).read_text())
+R=P("wg_experiments/results/v1_2_eval")
+dirs=['ob_full99_auto','ob_full99_l0','burr_full58','dab_open200']
+au='wg_27b_auto';l0='wg_l0_full'
+def lines(f):return [json.loads(q)for q in f.read_text().splitlines() if q.strip()]
+def sha(f):return hashlib.sha256(f.read_bytes()).hexdigest()
+def readb(d):
+ p=R/d/('wg_l0_full' if d.endswith('_l0')else au)/'builds'
+ return j(next(p.glob('*/build.json'),p/'build.json'))
+
+J=P('wg_experiments/results/v1_2_eval/verify_298c67ef_20261218')
+def patch(b,phase=-1):
+ h=j(b/'build.json')
+ return j(b/'snapshots'/h['snapshots'][phase]/'patch.json')
+def epoch_row(b):
+ x=j(b/'build.json');ep=x['epochs']
+ d=dict(snapshot=x['snapshot_id'],revision=x['build_revision'],degraded=int(x['degraded']),seconds=x['seconds'])
+ if len(ep)>1:
+  for nr,e in enumerate(ep[1:],1):
+   for k in ('abstains','structural_reviews','new_conflicts','review_changes','resolved_slots','invalid_proposals','proposals','verification_rejected','transport_errors','lowering_errors','effective_evidence_delta'):
+    d[f'e{nr}_'+k]=e.get(k,0)
+   d[f'e{nr}_calls']=e['llm_usage'].get('calls',0)
+   d[f'e{nr}_tasks']=e.get('tasks',{})
+   d[f'e{nr}_attr']=e.get('attribute_items',{})
+   d[f'e{nr}_fallback']=int(bool(e.get('fallback')))
+ return d
+
+import yaml
+def inspect(base,dr,arm):
+ lake='kramabench-astronomy'
+ t=base/dr/arm; b=t/'builds'/lake
+ x=j(b/'build.json')
+ phases=[]
+ for i in range(len(x["snapshots"])):
+  D={o['id']:o for o in patch(b,i)['objects']}
+  bundles=[{k:o[k]for k in ('backbone','domain','selected')}for o in D.values() if o.get('kind')=='entity_bundle' and 'bee3bb89057f1ed90' in o.get('domain',[])]
+  subjects=[o for o in D.values()if o.get('kind')=='entity' and any('omni2' in D[s].get('path','').lower() for s in o['sources'])]
+  phases.append(dict(bundle=bundles,identity=[D[s]['selected']for sub in subjects for _,s in sub['slots'] if D[s]['kind']=='identity'],endpoints=[json.loads(o['claim'])['endpoints']for o in D.values()if o.get('test')=='LOGICAL_ENDPOINTS']))
+ eob=next((t/'runs').iterdir())/lake/'eob'
+ def y(ext):return yaml.load(next(eob.glob('*.'+ext+'.yaml')).read_bytes(),Loader=yaml.CSafeLoader)
+ sm=y('semantic_model'); mp=y('mapping')
+ ds=[o for o in sm['datasets']if 'omni2' in o['name'].lower()]
+ sc=next(o for o in lines(t/'scores-11metrics/runs.jsonl')if o['unit']=='astronomy')['score']
+ return dict(phase=phases,fields={o['name']:len(o['fields'])for o in ds},maps=[dict(name=o['concept'],referents=[v for m in o['object_mappings']for v in m.get('referent_mappings',[])],link_count=len(o.get('link_mappings',[]))) for o in mp['concept_mappings']if 'omni2_wu.' in str(o)and 'referent_mappings'in str(o)],binding=sc['layers']['column_binding'])
+print(json.dumps({v+'_'+arm:inspect(base,dr,arm) for v,base in [('v11',R.parent/'v1_1_eval'),('v12',R)] for dr,arm in [(dirs[0],au),(dirs[1],l0)]},ensure_ascii=True))

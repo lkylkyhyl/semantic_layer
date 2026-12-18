@@ -1,0 +1,29 @@
+[
+  {
+    "segment": 1,
+    "workers": 4,
+    "started_epoch": 1797501244.0,
+    "ended_epoch": 1797506932.3739476,
+    "wall_sec": 5688.37,
+    "records_at_end": 28,
+    "note": "graceful_stop_to_scale_to_8_workers"
+  },
+  {
+    "segment": 2,
+    "workers": 8,
+    "started_epoch": 1797506935.0,
+    "ended_epoch": 1797510807.8383439,
+    "wall_sec": 3872.84,
+    "records_at_end": 54,
+    "note": "auto_fallback_to_4_workers_timeout_rate_32pct"
+  },
+  {
+    "segment": 3,
+    "workers": 4,
+    "started_epoch": 1797510811.4260073,
+    "ended_epoch": 1797522259.1982217,
+    "wall_sec": 11447.77,
+    "records_at_end": 99,
+    "rc": 0
+  }
+]

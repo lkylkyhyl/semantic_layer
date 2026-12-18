@@ -1,0 +1,253 @@
+OB
+C main 0.21391 subsets [0.14018, 0.49407, 0.00747] join 0.22375 sec 24163.5 ok 7
+paired W vs C WDL (13, 0, 5) diff 0.05785 bootstrap CI (-0.01665, 0.11937)
+conditional plain W vs C 0.33303 0.44894 weighted 0.27697 0.36655 contrib common/failure -0.05184 0.10969 speed ratio 38.0205
+O main 0.124 subsets [0.05407, 0.28658, 0.03136] join 0.18188 sec 22689.7 ok 12
+paired W vs O WDL (17, 0, 1) diff 0.14776 bootstrap CI (0.09962, 0.19854)
+conditional plain W vs O 0.27553 0.14725 weighted 0.27553 0.14725 contrib common/failure 0.08492 0.06283 speed ratio 21.11234
+E main 0.18297 subsets [0.24386, 0.25278, 0.05226] join 0.25121 sec 12032.62 ok 17
+paired W vs E WDL (16, 0, 2) diff 0.08879 bootstrap CI (0.05323, 0.12414)
+conditional plain W vs E 0.27823 0.19268 weighted 0.27969 0.18645 contrib common/failure 0.08829 0.00051 speed ratio 9.89091
+wg_l0_full main 0.2018 subsets [0.21788, 0.30158, 0.08594] join 0.41731 sec 287.63649 ok 18
+paired W vs wg_l0_full WDL (17, 1, 0) diff 0.06996 bootstrap CI (0.04791, 0.0912)
+conditional plain W vs wg_l0_full 0.26328 0.1925 weighted 0.27176 0.2018 contrib common/failure 0.06996 0.0 speed ratio 0.22195
+wg_27b_auto main 0.27176 subsets [0.30542, 0.38178, 0.12807] join 0.41731 sec 1295.94888 ok 18
+per unit
+101248502 0.845 0.241 0.515 0.219 0.372
+103904845 0.0 0.142 0.149 0.166 0.173
+108449512 0.277 0.018 0.218 0.244 0.338
+113826403 0.0 0.0 0.235 0.261 0.394
+229334275 0.0 0.031 0.174 0.204 0.354
+302735597 0.0 0.0 0.356 0.43 0.488
+365351831 0.0 0.0 0.101 0.109 0.155
+481604864 0.0 0.0 0.202 0.11 0.169
+archeology 0.0 0.036 0.152 0.125 0.159
+astronomy 0.0 0.148 0.0 0.13 0.172
+biomedical 0.0 0.0 0.055 0.071 0.132
+environment 0.045 0.0 0.011 0.056 0.094
+genes 0.405 0.389 0.296 0.244 0.352
+legal 0.0 0.0 0.0 0.005 0.009
+soccer_2016 0.527 0.168 0.279 0.4 0.4
+superstore 0.525 0.215 0.103 0.271 0.341
+wildfire 0.0 0.004 0.096 0.129 0.202
+world_development_indicators 0.519 0.375 0.333 0.292 0.434
+parse 0.08975 0.095 0.38123 0.40369 0.40369 0.0 0.01483 0.02962
+grain_lenient 0.35604 0.22801 0.48664 0.41297 0.66425 0.0196 0.02179 0.02643
+join_semantic_f1 0.22375 0.18188 0.25121 0.41731 0.41731 0.0 0.01601 0.04554
+attr_semantics 0.1287 0.0 0.0 0.0 0.0418 0.00232 -0.00995 0.06481
+metrics 0.0 0.0 0.05863 0.0 0.0 0.0 0.0 0.04977
+column_binding 0.34792 0.3141 0.27292 0.41624 0.44114 0.00187 0.01059 0.07112
+concept_match 0.36067 0.28225 0.38422 0.37601 0.47536 0.01292 0.01677 0.06352
+conditional_mapping 0.0 0.0 0.0 0.03178 0.03178 0.0 0.00132 0.08664
+relations 0.26075 0.10192 0.10811 0.08371 0.13179 0.00611 -0.01587 0.09801
+hierarchy 0.07767 0.0 0.0 0.0 0.0 0.0 -0.00853 0.10648
+constraints 0.13237 0.0 0.0 0.0 0.24421 0.02713 0.01088 0.08629
+gain, remaining 0.06995 0.72823
+wg_l0_full edge {'tp': 86, 'pred': 392, 'gold': 1318316}
+wg_l0_full semantic {'tp_eff': 79.25}
+wg_l0_full coverage {'gold_files': 1926, 'gold_files_covered': 1816, 'lake_files': 1934, 'lake_files_used': 1822, 'pred_datasets': 317, 'gold_datasets': 336}
+wg_l0_full grain_lenient {'gold': 2909, 'exact': 83, 'unique_alternative': 33, 'unchecked': 1}
+wg_l0_full metrics {'gold': 82}
+wg_l0_full hierarchy {'pred': 451, 'gold': 79, 'direct_gold': 72}
+wg_l0_full conditional_mapping {'pred': 78, 'gold': 44, 'tp': 1}
+wg_l0_full relations {'pred': 240, 'gold': 263, 'tp': 18}
+wg_l0_full constraints {'gold': 26259, 'gold_raw': 26267}
+wg_l0_full column_binding {'tp': 41413, 'pred': 42857, 'gold': 56191}
+wg_l0_full bi-bench [('tp', 48), ('pred', 83), ('gold', 134)] 42.5 macp/r 0.500625 0.32325
+wg_l0_full fdabench [('tp', 27), ('pred', 27), ('gold', 58)] 27.0 macp/r 1.0 0.6885
+wg_l0_full kramabench [('tp', 11), ('pred', 282), ('gold', 1318124)] 9.75 macp/r 0.17416666666666666 0.06383333333333334
+wg_l0_full all [('tp', 86), ('pred', 392), ('gold', 1318316)] 79.25 macp/r 0.5027777777777778 0.3179444444444444
+wg_27b_auto edge {'tp': 86, 'pred': 392, 'gold': 1318316}
+wg_27b_auto semantic {'tp_eff': 79.25}
+wg_27b_auto coverage {'gold_files': 1926, 'gold_files_covered': 1816, 'lake_files': 1934, 'lake_files_used': 1822, 'pred_datasets': 317, 'gold_datasets': 336}
+wg_27b_auto grain_lenient {'gold': 2909, 'exact': 135, 'unique_alternative': 73, 'unchecked': 1}
+wg_27b_auto metrics {'gold': 82}
+wg_27b_auto hierarchy {'gold': 79, 'direct_gold': 72, 'pred': 368}
+wg_27b_auto conditional_mapping {'pred': 79, 'gold': 44, 'tp': 1}
+wg_27b_auto relations {'tp': 23, 'pred': 240, 'gold': 263}
+wg_27b_auto constraints {'gold': 26259, 'gold_raw': 26267, 'tp': 1621, 'pred': 3197, 'recalled': 1621, 'pred_valid': 3143, 'pred_raw': 3197, 'pred_violated': 54}
+wg_27b_auto column_binding {'tp': 41598, 'pred': 44908, 'gold': 56191}
+wg_27b_auto bi-bench [('tp', 48), ('pred', 83), ('gold', 134)] 42.5 macp/r 0.500625 0.32325
+wg_27b_auto fdabench [('tp', 27), ('pred', 27), ('gold', 58)] 27.0 macp/r 1.0 0.6885
+wg_27b_auto kramabench [('tp', 11), ('pred', 282), ('gold', 1318124)] 9.75 macp/r 0.17416666666666666 0.06383333333333334
+wg_27b_auto all [('tp', 86), ('pred', 392), ('gold', 1318316)] 79.25 macp/r 0.5027777777777778 0.3179444444444444
+
+BURR
+positive 13
+C all [0.53061, 0.6197, 0.35334, 0.61878] micro [0.62897, 0.72917, 0.41667, 0.74107] real [0.13715, 0.18182, 0.1, 0.12962] pos [0.6972, 0.82052, 0.4359, 0.83516]
+ok 13 [0.81632, 0.70892, 0.69929]
+O all [0.60584, 0.64464, 0.40802, 0.76485] micro [0.71567, 0.75521, 0.47321, 0.91856] real [0.16655, 0.20235, 0.14722, 0.15005] pos [0.70072, 0.81411, 0.35165, 0.93639]
+ok 19 [0.63773, 0.61865, 0.61195]
+E all [0.40422, 0.41836, 0.22532, 0.56895] micro [0.47991, 0.48094, 0.26875, 0.69002] real [0.10145, 0.16805, 0.05163, 0.08468] pos [0.49421, 0.52234, 0.25385, 0.70641]
+ok 14 [0.57746, 0.60207, 0.6013]
+wg_l0_full all [0.61382, 0.70923, 0.49593, 0.63632] micro [0.67554, 0.78794, 0.5625, 0.67617] real [0.36697, 0.39437, 0.22962, 0.47693] pos [0.65561, 0.79029, 0.53846, 0.63807]
+wg_27b_auto all [0.60667, 0.73887, 0.44483, 0.63632] micro [0.66839, 0.82901, 0.5, 0.67617] real [0.35978, 0.3783, 0.22412, 0.47693] pos [0.67612, 0.85183, 0.53846, 0.63807]
+C_fmt 0.67579 0.76984 0.29957
+wg_27b_auto C 0.07606 (8, 1, 11) CI (-0.05875, 0.22806) exclude NPD 0.05341
+wg_27b_auto O 0.00082 (9, 1, 10) CI (-0.10163, 0.10529) exclude NPD -0.02578
+wg_27b_auto C_fmt -0.06912 (5, 1, 14) CI (-0.15268, 0.0215) exclude NPD -0.09941
+wg_27b_auto wg_l0_full -0.00716 (1, 15, 4) CI (-0.05859, 0.03801) exclude NPD -0.00671
+wg_l0_full C 0.08322 (8, 1, 11) CI (-0.04988, 0.23262) exclude NPD 0.06012
+wg_l0_full O 0.00798 (9, 1, 10) CI (-0.09578, 0.11038) exclude NPD -0.01908
+wg_l0_full C_fmt -0.06196 (5, 1, 14) CI (-0.14558, 0.02777) exclude NPD -0.09271
+unit_004 micro__attributes__boolean_relation__beverages 0.0 0.1667 0.1574 0.1574 [0.0, 0.0, 0.0, 0.0] Δcounts [0, 0, 0]
+unit_010 micro__attributes__weak_entity__hotel 1.0 0.6667 0.9167 0.9167 [1.0, 0.0, 1.0, 1.0] Δcounts [0, 0, 0]
+unit_012 micro__basic__no_fk_available__movie_director_simple 1.0 1.0 0.6667 0.6667 [1.0, 1.0, 1.0, 1.0] Δcounts [0, 0, 0]
+unit_028 micro__complex__scenario_e__paper 1.0 0.8632 0.9167 0.9167 [1.0, 1.0, 1.0, 1.0] Δcounts [0, 0, 0]
+unit_031 micro__hierarchy__denormalized__reviewer_1 1.0 0.7857 0.9524 0.5714 [1.0, 1.0, 1.0, 0.0] Δcounts [1, 1, 0]
+unit_033 micro__hierarchy__normalized__reviewer_1 0.4444 0.7778 0.3333 0.3333 [0.0, 1.0, 0.0, 0.0] Δcounts [0, 0, 0]
+unit_035 micro__nm_tables__additional_attributes__group_1 0.8889 0.6667 0.8667 0.8667 [0.6667, 0.0, 1.0, 1.0] Δcounts [0, 0, 0]
+unit_036 micro__nm_tables__composite_keys__university_1 1.0 1.0 1.0 1.0 [1.0, 1.0, 1.0, 1.0] Δcounts [0, 0, 0]
+unit_039 micro__nm_tables__general__employee_skill 1.0 1.0 0.8889 0.8889 [1.0, 1.0, 1.0, 1.0] Δcounts [0, 0, 0]
+unit_043 micro__nm_tables__ternary_relation__textbook_course_instructor 0.8571 0.8571 0.494 0.494 [0.0, 0.5714, 0.0, 0.0] Δcounts [0, 0, 0]
+unit_045 micro__normalized__multiple_concepts_same_table__library 0.619 0.6667 0.5 0.5 [0.0, 0.0, 0.0, 0.0] Δcounts [0, 0, 0]
+unit_048 micro__normalized__same_concept_in_same_table__friendship 0.6667 0.3333 0.2667 0.5333 [0.0, 0.0, 0.0, 0.0] Δcounts [1, 1, 0]
+unit_049 micro__normalized__same_concept_multiple_tables__library 0.9524 0.7778 1.0 1.0 [0.0, 1.0, 1.0, 1.0] Δcounts [0, 0, 0]
+unit_053 micro__one_to_n__binary_n1_with_extra_table__extra_attribute 0.6667 0.6667 0.5714 0.5714 [0.0, 0.0, 0.0, 0.0] Δcounts [0, 0, 0]
+unit_055 micro__one_to_n__binary_reflexive_n1__boss_employee 0.6667 0.6667 0.8333 0.8333 [0.0, 0.0, 1.0, 1.0] Δcounts [0, 0, 0]
+unit_056 micro__one_to_one__binary_one_to_one_single_relation__marriage 0.5556 0.5556 0.4444 0.4444 [0.0, 0.0, 0.0, 0.0] Δcounts [0, 0, 0]
+unit_000 real_world__iswc 0.5486 0.5302 0.3921 0.3813 [0.4, 0.5, 0.3704, 0.3571] Δcounts [1, 1, 0]
+unit_001 real_world__mondial 0.5018 0.0333 0.3563 0.3541 [0.0, 0.0, 0.172, 0.1714] Δcounts [2, 1, 0]
+unit_002 real_world__npd 0.0 0.0 0.5221 0.5063 [0.0, 0.0, 0.3761, 0.368] Δcounts [11, 10, 0]
+unit_003 real_world__rba 0.1479 0.1027 0.1974 0.1974 [0.0, 0.0889, 0.0, 0.0] Δcounts [0, 0, 0]
+real_world__iswc {'classes': 6, 'relations': 8, 'attributes': 25} {'classes': 15, 'relations': 20, 'attributes': 44} [0.6667, 0.625, 0.56]
+real_world__mondial {'classes': 33, 'relations': 66, 'attributes': 85} {'classes': 93, 'relations': 249, 'attributes': 170} [0.7273, 0.4091, 0.7647]
+real_world__npd {'classes': 80, 'relations': 105, 'attributes': 682} {'classes': 118, 'relations': 357, 'attributes': 974} [0.825, 0.8095, 0.588]
+real_world__rba {'classes': 58, 'relations': 83, 'attributes': 88} {'classes': 13, 'relations': 6, 'attributes': 168} [0.0517, 0.0, 0.7386]
+
+DAB
+pipe Counter({'total_fees': 23, 'payment_ids': 21, 'rate_change': 13})
+fingerprint Counter({('mean_credit', 'S'): 10, ('mean_mcc', 'S'): 10, ('mean_account', 'S'): 9, ('filter_ids', 'S'): 9, ('filter_ids', 'W'): 2, ('mean_account', 'W'): 1}) Counter({'S': 38, 'W': 3})
+fingerprint E Counter({('filter_ids', 'W'): 10, ('mean_credit', 'S'): 9, ('mean_mcc', 'W'): 7, ('mean_account', 'S'): 6, ('mean_account', 'W'): 4, ('mean_mcc', 'S'): 3, ('mean_credit', 'W'): 1, ('filter_ids', 'S'): 1})
+audited x fingerprint WG Counter({(0, 'S'): 38, (1, 'W'): 3})
+group N C O E D wg_27b_auto delta_E both WG_only E_only neither WG_limit E_limit WG_official E_official p
+all 200 75 55 83 57 49 -34 40 9 43 108 106 93 48 82 2.04e-06
+easy 34 28 27 25 29 27 2 24 3 1 6 6 5 25 26 0.625
+hard 166 47 28 58 28 22 -36 16 6 42 102 100 88 23 56 1e-07
+batch2 100 39 28 44 30 24 -20 21 3 23 53 55 49 24 43 8.798e-05
+complex41 41 0 0 0 0 0 0 0 0 0 41 40 41 0 0 1
+static41 41 22 7 22 4 3 -19 2 1 20 18 3 0 3 22 2.098e-05
+transaction57 57 10 8 19 11 8 -11 6 2 13 36 53 47 8 18 0.00738525
+other102 102 43 40 42 42 38 -4 32 6 10 54 50 46 37 42 0.45449829
+no_fee_static_no_complex_no_transaction 84 43 40 42 42 38 -4 32 6 10 36 32 28 37 42 0.45449829
+easy::fraud_analytics 8 6 6 5 6 5 0 5 0 0 3 0 0 5 5 1
+easy::general_analytics 24 21 20 19 22 21 2 18 3 1 2 5 3 19 20 0.625
+easy::not_applicable 2 1 1 1 1 1 0 1 0 0 1 1 2 1 1 1
+hard::average_fee 30 12 6 12 0 1 -11 1 0 11 18 1 0 1 12 0.00097656
+hard::counterfactual_aci 12 0 0 0 0 0 0 0 0 0 12 12 12 0 0 1
+hard::fee_delta 24 6 7 10 7 6 -4 5 1 5 13 22 21 6 9 0.21875
+hard::fee_ids 32 14 3 20 8 4 -16 2 2 18 10 22 14 4 20 0.00040245
+hard::general_analytics 45 15 12 16 13 11 -5 8 3 8 26 21 18 12 15 0.2265625
+hard::total_fees 23 0 0 0 0 0 0 0 0 0 23 22 23 0 0 1
+ACI_argmax 10 0 0 0 0 0 0 0 0 0 10 2 0 1 0 1
+MCC_argmax 4 0 0 0 0 0 0 0 0 0 4 0 0 0 0 1
+affected 12 6 4 9 8 3 -6 2 1 7 2 11 5 3 9 0.0703125
+counterfactual_aci 12 0 0 0 0 0 0 0 0 0 12 12 12 0 0 1
+filter_ids 11 10 1 10 4 2 -8 1 1 9 0 2 0 2 10 0.02148438
+fraud_analytics 8 6 6 5 6 5 0 5 0 0 3 0 0 5 5 1
+general_analytics 24 21 20 19 22 21 2 18 3 1 2 5 3 19 20 0.625
+group 6 2 3 1 2 1 0 0 1 1 4 1 1 1 1 1
+mcc_change 11 0 1 1 0 0 -1 0 0 1 10 11 11 0 1 1
+mean_account 10 9 2 4 0 1 -3 1 0 3 6 0 0 1 4 0.25
+mean_credit 10 0 0 1 0 0 -1 0 0 1 9 0 0 0 1 1
+mean_mcc 10 3 4 7 0 0 -7 0 0 7 3 1 0 0 7 0.015625
+not_applicable 2 1 1 1 1 1 0 1 0 0 1 1 2 1 1 1
+payment_ids 21 4 2 10 4 2 -8 1 1 9 10 20 14 2 10 0.02148438
+rate_change 13 6 6 9 7 6 -3 5 1 4 3 11 10 6 8 0.375
+scheme_stat 7 7 5 6 3 7 1 6 1 0 0 1 6 7 5 1
+steer 6 0 0 0 0 0 0 0 0 0 6 6 6 0 0 1
+total_fees 23 0 0 0 0 0 0 0 0 0 23 22 23 0 0 1
+family sign flip [0, 2, 0, -11, 0, -4, -16, -5, 0] 0.125
+WG vs C wins,ties,losses (5, 164, 31) p 1.2913485988974571e-05 CI (-0.19, -0.075) baseline official 76
+WG vs O wins,ties,losses (13, 168, 19) p 0.37708558747544885 CI (-0.085, 0.025) baseline official 56
+WG vs E wins,ties,losses (9, 148, 43) p 2.0377698612961126e-06 CI (-0.235, -0.105) baseline official 82
+WG vs D wins,ties,losses (8, 176, 16) p 0.15158963203430176 CI (-0.09, 0.005) baseline official 55
+{'group': 'all', 'arm': 'E', 'N': 200, 'correct': 83, 'hit_limit': 93, 'limit_correct': 23, 'turns_median': 9.0, 'prompt_mean': 101576.81, 'tool_errors': 38, 'tasks_with_tool_error': 34, 'trunc_calls': 1, 'resolve_tasks': 187, 'read_tasks': 166, 'read_repeat': 132, 'p50_resolve': '', 'p95_resolve': '', 'mean_resolve': '', 'resolve_trunc': '', 'calls': {'browse_semantics': 314, 'read_file': 372, 'resolve_semantics': 189, 'run_python': 843, 'run_sql': 254}, 'errors': {'run_python': 28, 'run_sql': 10}}
+{'group': 'all', 'arm': 'wg_27b_auto', 'N': 200, 'correct': 49, 'hit_limit': 106, 'limit_correct': 13, 'turns_median': 11.0, 'prompt_mean': 81869.795, 'tool_errors': 59, 'tasks_with_tool_error': 48, 'trunc_calls': 0, 'resolve_tasks': 157, 'read_tasks': 184, 'read_repeat': 143, 'p50_resolve': 7603, 'p95_resolve': 11195, 'mean_resolve': 7470.18471, 'resolve_trunc': 0, 'calls': {'browse_semantics': 338, 'read_file': 438, 'resolve_semantics': 157, 'run_python': 627, 'run_sql': 727}, 'errors': {'run_python': 20, 'run_sql': 39}}
+{'group': 'complex41', 'arm': 'E', 'N': 41, 'correct': 0, 'hit_limit': 41, 'limit_correct': 0, 'turns_median': 11, 'prompt_mean': 159837.04878, 'tool_errors': 8, 'tasks_with_tool_error': 5, 'trunc_calls': 0, 'resolve_tasks': 41, 'read_tasks': 41, 'read_repeat': 41, 'p50_resolve': '', 'p95_resolve': '', 'mean_resolve': '', 'resolve_trunc': '', 'calls': {'browse_semantics': 68, 'read_file': 122, 'resolve_semantics': 41, 'run_python': 255, 'run_sql': 77}, 'errors': {'run_python': 8}}
+{'group': 'complex41', 'arm': 'wg_27b_auto', 'N': 41, 'correct': 0, 'hit_limit': 40, 'limit_correct': 0, 'turns_median': 11, 'prompt_mean': 121233.14634, 'tool_errors': 23, 'tasks_with_tool_error': 20, 'trunc_calls': 0, 'resolve_tasks': 35, 'read_tasks': 41, 'read_repeat': 41, 'p50_resolve': 7262, 'p95_resolve': 14614, 'mean_resolve': 7412.6, 'resolve_trunc': 0, 'calls': {'browse_semantics': 80, 'read_file': 127, 'resolve_semantics': 35, 'run_python': 140, 'run_sql': 252}, 'errors': {'run_python': 6, 'run_sql': 17}}
+forced Counter({('hit_turn_limit', True, False): 93, ('ok', False, False): 58, ('ok', False, True): 36, ('hit_turn_limit', True, True): 13})
+resolve evidence all Counter({(True, 0, 1): 82, (True, 0, 0): 43, (True, 1, 0): 20, (False, 1, 0): 16, (False, 0, 0): 15, (True, 1, 1): 12, (False, 0, 1): 11, (False, 1, 1): 1})
+resolve evidence complex41 Counter({(True, 0, 1): 34, (False, 0, 1): 6, (True, 0, 0): 1})
+resolve evidence static41 Counter({(True, 0, 0): 24, (False, 0, 0): 11, (True, 1, 0): 3, (True, 0, 1): 2, (False, 0, 1): 1})
+resolve evidence transaction57 Counter({(True, 0, 1): 41, (True, 1, 1): 6, (False, 0, 1): 5, (True, 0, 0): 2, (False, 0, 0): 1, (False, 1, 1): 1, (True, 1, 0): 1})
+resolve evidence other102 Counter({(True, 0, 1): 39, (True, 0, 0): 17, (True, 1, 0): 16, (False, 1, 0): 16, (True, 1, 1): 6, (False, 0, 1): 5, (False, 0, 0): 3})
+80 wg_27b_auto Counter({('hard', False): 53, ('easy', True): 14, ('hard', True): 7, ('easy', False): 6}) Counter({'Snapshot:90cfe71': 80})
+80 wg_l0_full Counter({('hard', False): 52, ('easy', True): 16, ('hard', True): 8, ('easy', False): 4}) Counter({'Snapshot:7e830b3': 80})
+80 overlap 31 24 (4, 69, 7) (6, 71, 3)
+80 snapshots [('dab_open200wg_27b_auto', 'Snapshot:8ac43c3681d', '6e34a2bf0e61'), ('dab_open80wg_l0_full', 'Snapshot:7e830b3adfe', '6b0d92b781c4'), ('dab_open80wg_27b_auto', 'Snapshot:90cfe71d71d', '0cb7c63e7ea5')]
+
+Additional checks
+OB raw objective w/o status filter: 0.23409020061728394
+OB failures with non-zero residuals [('103904845', 'audit_failed', '0.012499999999999999'), ('302735597', 'timeout', '0.4718611111111111')]
+OB F1, delta, semantic precision dataset-equal 0.4173055555555556 0.16609722222222228 0.5582638888888889
+OB violation cases [('environment', 17), ('biomedical', 37)]
+OB excluding legal 75.5 125
+hierarchy 17 Counter({'pred': 368, 'gold': 79, 'direct_gold': 72})
+metrics 14 Counter({'gold': 82})
+conditional_mapping 13 Counter({'pred': 57, 'gold': 44, 'tp': 1, 'r': 0.5, 'f1': 0.286, 'p': 0.2})
+relations 18 Counter({'gold': 263, 'pred': 240, 'tp': 23, 'p': 3.7590000000000003, 'f1': 2.2190000000000003, 'r': 1.626})
+OB emitter wg_l0_full {'metrics': 714, 'quoted': 714, 'counts': 317, 'avgs': 397, 'unquoted_prefix': 0}
+OB emitter wg_27b_auto {'metrics': 692, 'quoted': 692, 'counts': 317, 'avgs': 375, 'unquoted_prefix': 0}
+ob_dev18_v3 build total seconds, LLM calls [('wg_l0_full', 287.63649, 0), ('wg_27b_auto', 1295.94888, 1471)]
+ob_dev18_v3 1 Counter({'RelationTopologyChoice': 611, 'AttrSemanticsExtraction': 361, 'EntityBundleLabeling': 348, 'ConditionalRoleJudgment': 82, 'DocClauseToAST': 25}) {'calls': 1471, 'effective_evidence_delta': 948, 'resolved_slots': 276, 'new_conflicts': 0, 'accepted_documents': 1}
+ob_dev18_v3 2 Counter() {'calls': 0, 'effective_evidence_delta': 0, 'resolved_slots': 0, 'new_conflicts': 0, 'accepted_documents': 0}
+burr_dev20 build total seconds, LLM calls [('wg_l0_full', 104.28962, 0), ('wg_27b_auto', 741.88123, 1285)]
+burr_dev20 1 Counter({'RelationTopologyChoice': 789, 'EntityBundleLabeling': 250, 'AttrSemanticsExtraction': 177, 'ConditionalRoleJudgment': 14}) {'calls': 1285, 'effective_evidence_delta': 797, 'resolved_slots': 246, 'new_conflicts': 0, 'accepted_documents': 0}
+burr_dev20 2 Counter() {'calls': 0, 'effective_evidence_delta': 0, 'resolved_slots': 0, 'new_conflicts': 0, 'accepted_documents': 0}
+dab_open200 1 Counter({'DocClauseToAST': 80, 'ConditionalRoleJudgment': 7, 'EntityBundleLabeling': 5, 'AttrSemanticsExtraction': 5, 'RelationTopologyChoice': 4}) {'calls': 108, 'effective_evidence_delta': 129, 'resolved_slots': 10, 'new_conflicts': 3, 'accepted_documents': 34}
+dab_open200 2 Counter({'L2ConflictArbitration': 3}) {'calls': 3, 'effective_evidence_delta': 0, 'resolved_slots': 0, 'new_conflicts': 0, 'accepted_documents': 0}
+Burr omissions wg_l0_full {'real_world__iswc': 0.01567, 'real_world__mondial': -0.0086, 'real_world__npd': -0.01908, 'real_world__rba': 0.00342}
+Real4 deltas vs normalized wg_l0_full {'real_world__iswc': -0.1565, 'real_world__mondial': -0.1455, 'real_world__npd': 0.5221, 'real_world__rba': 0.0495}
+Real4 attr changes [('real_world__iswc', 0.4058), ('real_world__mondial', 0.5098), ('real_world__npd', 0.4843), ('real_world__rba', 0.5078)]
+Burr remaining for .77 wg_l0_full 0.8097736842105263 real total gap .42 0.21209999999999996
+Burr 031 wg_l0_full ["person.type = 'author'", "person.type = 'reviewer'"] 0
+Burr omissions wg_27b_auto {'real_world__iswc': 0.0087, 'real_world__mondial': -0.01602, 'real_world__npd': -0.02578, 'real_world__rba': -0.00412}
+Real4 deltas vs normalized wg_27b_auto {'real_world__iswc': -0.1673, 'real_world__mondial': -0.1477, 'real_world__npd': 0.5063, 'real_world__rba': 0.0495}
+Real4 attr changes [('real_world__iswc', 0.4058), ('real_world__mondial', 0.5098), ('real_world__npd', 0.4843), ('real_world__rba', 0.5078)]
+Burr remaining for .77 wg_27b_auto 0.8127842105263157 real total gap .42 0.2408999999999999
+Burr 031 wg_27b_auto ["person.type = 'author'", "person.type = 'reviewer'"] 1
+OB remaining weighted mean for .32, assuming unchanged existing dev 0.4321411517687559
+57 diagnostic exact [('base', 57), ('count', 37), ('no_tier', 13), ('no_volume', 13), ('no_fraud', 22), ('no_geo', 18), ('no_delay', 13), ('no_aci', 2), ('strict_credit', 13), ('strict_array', 1), ('evo_pred', 1)]
+DAB reachability: static only, transaction only, E-only correction, 98 needed, static 22 requires transaction 87 98 92 55 33
+DAB strict matches by axis Counter({('array', 'S'): 28, ('null', 'S'): 10, ('array', 'W'): 3})
+DAB diagnostics [('n131', 'EMPTY_SET', 'UNDERDETERMINED'), ('n139', 'EMPTY_SET', 'UNDERDETERMINED'), ('n147', 'EMPTY_SET', 'UNDERDETERMINED')]
+DAB operators Counter({'REF': 83, 'LIT': 78, 'COL': 44, 'FILTER': 25, 'EQ': 22, 'CAST': 15, 'PARAM': 12, 'COUNT_ROWS': 10, 'SCAN': 5, 'RANGE_CONTAINS': 5, 'RATIO': 5, 'PROJECT': 5, 'GROUP_BY': 4, 'WINDOW': 4, 'UNNEST': 4, 'JOIN': 4, 'MEMBER_OF': 4, 'DIV': 2, 'MUL': 1, 'ADD': 1})
+n265 RATIO ['COUNT_ROWS', 'COUNT_ROWS'] None None
+n283 RATIO ['COUNT_ROWS', 'COUNT_ROWS'] None None
+n346 RATIO ['COUNT_ROWS', 'COUNT_ROWS'] None None
+n374 RATIO ['COUNT_ROWS', 'COUNT_ROWS'] None None
+n453 RATIO ['COUNT_ROWS', 'COUNT_ROWS'] None None
+n459 JOIN [None, 'SCAN', 'SCAN', 'EQ'] None SQL3VL
+n476 MEMBER_OF ['COL', 'COL'] EMPTY_SET WILDCARD
+n478 JOIN [None, 'SCAN', 'SCAN', 'MEMBER_OF'] None None
+n484 MEMBER_OF ['COL', 'COL'] EMPTY_SET WILDCARD
+n485 JOIN [None, 'SCAN', 'SCAN', 'MEMBER_OF'] None None
+n488 MEMBER_OF ['COL', 'COL'] EMPTY_SET WILDCARD
+n489 JOIN [None, 'SCAN', 'SCAN', 'MEMBER_OF'] None None
+n496 MEMBER_OF ['PARAM', 'COL'] EMPTY_SET SQL3VL
+n556 None None transaction_value REQUIRED
+n557 PARAM ['n556'] None None
+n558 MUL ['n360', 'n557'] None None
+n560 LIT [10000] None None
+n561 DIV ['n558', 'n560'] None None
+n562 ADD ['n359', 'n561'] None None
+n565 PROJECT ['n63', 'n564'] None None
+n566 REF ['n565'] None None
+n527 REF ['n63'] None None
+Phase 1 20 {'slots': 1627, 'factors': 1778, 'checks': 751, 'local_conflicts': 47, 'joint_conflicts': 0, 'different_slots': 47, 'joint_cuts': 0, 'local_seconds': 0.013579696184024215, 'joint_seconds': 0.746146229095757, 'abstentions': 94, 'local_retained': 1533, 'joint_retained': 1627, 'units': 20, 'local_infeasible': 4, 'joint_infeasible': 0, 'feasible_tier1_ties': 16}
+Paired verification True 9 2985601 2985601 65.5866341870444
+Catalog token postings [('wildcard', 0), ('empty', 0), ('fraud', 3), ('fee', 4), ('credit', 4)]
+Joined roots 151 Counter({0: 147, 1: 4}) credit,fee-containing roots ['n357'] ['n566']
+Auto vs L0 attr unchanged 20
+Micro attrs ref,pred,recall=1 (ref>0),overpred 60 102 15 13
+Burr L0 micro diagnostic if matched O attr, ceiling if perfect 0.7563333333333333 0.78348125
+Burr Auto micro diagnostic if matched O attr, ceiling if perfect 0.7491833333333333 0.77633125
+Micro relation 13+ 0.5384615384615384 0.5384615384615384 0.4359 need for .58 on 37 0.6024999999999999
+OB top 3 share 0.8526428637604943
+B2 {'group': 'batch2', 'N': 100, 'C': 39, 'O': 28, 'E': 44, 'D': 30, 'wg_27b_auto': 24, 'delta_E': -20, 'both': 21, 'WG_only': 3, 'E_only': 23, 'neither': 53, 'WG_limit': 55, 'E_limit': 49, 'WG_official': 24, 'E_official': 43, 'p': 8.798e-05}
+DAB split upper bound if perfect alone static41 87
+DAB split upper bound if perfect alone transaction57 98
+DAB split upper bound if perfect alone complex41 90
+Only current non-resolved static incorrect 12
+Aggregate technical checks complete

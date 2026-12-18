@@ -1,0 +1,118 @@
+{
+  "roles": {
+    "body": {
+      "family": "Microsoft YaHei, Arial, sans-serif",
+      "size": 24.0,
+      "weight": "normal",
+      "cjk_chars_per_100px": 3.9,
+      "latin_chars_per_100px": 8.1,
+      "caps_chars_per_100px": 7.5,
+      "digits_chars_per_100px": 7.1,
+      "citation_chars_per_100px": 7.5,
+      "script_clusters_per_100px": {},
+      "longest_planned_line": {
+        "px": 3569.8,
+        "slide": "P06",
+        "text": "9 级规范阶梯（同款 27B，拆 10 轮内 + 超 10 轮）：仅表结构 2…"
+      }
+    },
+    "title": {
+      "family": "SimSun, Cambria, serif",
+      "size": 42.0,
+      "weight": "normal",
+      "cjk_chars_per_100px": 2.1,
+      "latin_chars_per_100px": 4.2,
+      "caps_chars_per_100px": 3.5,
+      "digits_chars_per_100px": 3.9,
+      "citation_chars_per_100px": 3.9,
+      "script_clusters_per_100px": {},
+      "longest_planned_line": {
+        "px": 1209.3,
+        "slide": "P03",
+        "text": "DABstep 200 题：九大任务族实测分布（Audited-Ext）"
+      }
+    },
+    "subtitle": {
+      "family": "SimSun, Cambria, serif",
+      "size": 32.0,
+      "weight": "normal",
+      "cjk_chars_per_100px": 2.8,
+      "latin_chars_per_100px": 5.6,
+      "caps_chars_per_100px": 4.6,
+      "digits_chars_per_100px": 5.1,
+      "citation_chars_per_100px": 5.1,
+      "script_clusters_per_100px": {},
+      "longest_planned_line": {
+        "px": 3381.2,
+        "slide": "P07",
+        "text": "跨 DABstep 200 题与 KramaBench 104 题，核心病根排…"
+      }
+    },
+    "annotation": {
+      "family": "Microsoft YaHei, Arial, sans-serif",
+      "size": 18.0,
+      "weight": "normal",
+      "cjk_chars_per_100px": 5.2,
+      "latin_chars_per_100px": 10.8,
+      "caps_chars_per_100px": 10.0,
+      "digits_chars_per_100px": 9.5,
+      "citation_chars_per_100px": 10.0,
+      "script_clusters_per_100px": {},
+      "longest_planned_line": null
+    },
+    "cover_title": {
+      "family": "SimSun, Cambria, serif",
+      "size": 54.0,
+      "weight": "normal",
+      "cjk_chars_per_100px": 1.7,
+      "latin_chars_per_100px": 3.3,
+      "caps_chars_per_100px": 2.7,
+      "digits_chars_per_100px": 3.0,
+      "citation_chars_per_100px": 3.0,
+      "script_clusters_per_100px": {},
+      "longest_planned_line": null
+    },
+    "footnote": {
+      "family": "Microsoft YaHei, Arial, sans-serif",
+      "size": 14.0,
+      "weight": "normal",
+      "cjk_chars_per_100px": 6.7,
+      "latin_chars_per_100px": 13.9,
+      "caps_chars_per_100px": 12.8,
+      "digits_chars_per_100px": 12.3,
+      "citation_chars_per_100px": 12.9,
+      "script_clusters_per_100px": {},
+      "longest_planned_line": null
+    },
+    "hero_number": {
+      "family": "Microsoft YaHei, Arial, sans-serif",
+      "size": 44.0,
+      "weight": "normal",
+      "cjk_chars_per_100px": 2.1,
+      "latin_chars_per_100px": 4.4,
+      "caps_chars_per_100px": 4.1,
+      "digits_chars_per_100px": 3.9,
+      "citation_chars_per_100px": 4.1,
+      "script_clusters_per_100px": {},
+      "longest_planned_line": null
+    },
+    "lead": {
+      "family": "Microsoft YaHei, Arial, sans-serif",
+      "size": 26.0,
+      "weight": "normal",
+      "cjk_chars_per_100px": 3.6,
+      "latin_chars_per_100px": 7.5,
+      "caps_chars_per_100px": 6.9,
+      "digits_chars_per_100px": 6.6,
+      "citation_chars_per_100px": 6.9,
+      "script_clusters_per_100px": {},
+      "longest_planned_line": null
+    }
+  },
+  "script_samples": {},
+  "source": "spec_lock.md",
+  "generated_at": "2026-12-04T08:52:27Z",
+  "notes": [
+    "every role is measured at normal weight; recalibrate a role realized as bold deck-wide with --role NAME:FAMILY:SIZE:bold: bold widens Latin and digits about 7%, while the bundled advance table gives CJK one width for both weights"
+  ]
+}

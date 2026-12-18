@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="1280" height="720" viewBox="0 0 1280 720" font-family="&quot;黑体&quot;, sans-serif">
+<rect x="0" y="0" width="1280" height="720" fill="#FAFAFA" />
+<g id="shape-2" data-pptx-object="shape" data-pptx-frame="48 26 40 3" data-pptx-prst="rect" data-pptx-source-ref="slide:2" data-pptx-semantic-object="shape">
+<path d="M 48 26 L 88 26 L 88 29 L 48 29 Z" fill="#C84B31" stroke="none" data-pptx-part="geometry" />
+</g>
+<g id="shape-3" data-pptx-bounds="48 32 826.67 21.33">
+<text x="48" y="47" text-anchor="start" font-size="14" fill="#5B6472" font-weight="bold">07 / FactoContract / 理论与接口</text>
+</g>
+<g id="shape-4" data-pptx-bounds="978.67 32 253.33 21.33">
+<text x="1232" y="47" text-anchor="end" font-size="14" fill="#5B6472">P08 / 10</text>
+</g>
+<g id="shape-5" data-pptx-bounds="48 48 1184 56">
+<text x="48" y="90" text-anchor="start" font-size="38" fill="#1B365D" font-weight="bold">理论基础、输入输出与 DABstep 算例</text>
+</g>
+<g id="shape-6" data-pptx-object="shape" data-pptx-frame="48 104.67 1184 1" data-pptx-prst="rect" data-pptx-source-ref="slide:6" data-pptx-semantic-object="shape">
+<path d="M 48 104.67 L 1232 104.67 L 1232 105.67 L 48 105.67 Z" fill="#D6DBE2" stroke="none" data-pptx-part="geometry" />
+</g>
+<g id="p08-theory-1" data-pptx-bounds="48 114 227.2 74">
+<rect x="48" y="114" width="227.2" height="74" fill="#F1F3F6" stroke="#D6DBE2" stroke-width="1" />
+<rect x="48" y="114" width="227.2" height="3" fill="#1B365D" />
+<text x="58" y="135" text-anchor="start" font-size="14" fill="#1B365D" font-weight="bold">1. 确定答案理论</text>
+<text x="58" y="155" text-anchor="start" font-size="11.5" fill="#5B6472">Certain Answers / c-tables</text>
+<text x="58" y="176" text-anchor="start" font-size="11.8" fill="#1F2937">支撑 Checked_C 全域一致签发</text>
+</g>
+<g id="p08-theory-2" data-pptx-bounds="287.2 114 227.2 74">
+<rect x="287.2" y="114" width="227.2" height="74" fill="#F1F3F6" stroke="#D6DBE2" stroke-width="1" />
+<rect x="287.2" y="114" width="227.2" height="3" fill="#2E6F7E" />
+<text x="297.2" y="135" text-anchor="start" font-size="14" fill="#2E6F7E" font-weight="bold">2. 来源半环与代数</text>
+<text x="297.2" y="155" text-anchor="start" font-size="11.5" fill="#5B6472">Provenance Semirings / Choice</text>
+<text x="297.2" y="176" text-anchor="start" font-size="11.8" fill="#1F2937">支撑多根隔离与精确值来源独立</text>
+</g>
+<g id="p08-theory-3" data-pptx-bounds="526.4 114 227.2 74">
+<rect x="526.4" y="114" width="227.2" height="74" fill="#F1F3F6" stroke="#D6DBE2" stroke-width="1" />
+<rect x="526.4" y="114" width="227.2" height="3" fill="#1B365D" />
+<text x="536.4" y="135" text-anchor="start" font-size="14" fill="#1B365D" font-weight="bold">3. 多查询优化代价</text>
+<text x="536.4" y="155" text-anchor="start" font-size="11.5" fill="#5B6472">MQO Cost Model</text>
+<text x="536.4" y="176" text-anchor="start" font-size="11.8" fill="#1F2937">支撑因子化共享与 1.5× 盈亏门控</text>
+</g>
+<g id="p08-theory-4" data-pptx-bounds="765.6 114 227.2 74">
+<rect x="765.6" y="114" width="227.2" height="74" fill="#F1F3F6" stroke="#D6DBE2" stroke-width="1" />
+<rect x="765.6" y="114" width="227.2" height="3" fill="#2E6F7E" />
+<text x="775.6" y="135" text-anchor="start" font-size="14" fill="#2E6F7E" font-weight="bold">4. 基于模型诊断</text>
+<text x="775.6" y="155" text-anchor="start" font-size="11.5" fill="#5B6472">Reiter (1987) 最小击中集</text>
+<text x="775.6" y="176" text-anchor="start" font-size="11.8" fill="#1F2937">支撑差异事实坐标聚焦核查</text>
+</g>
+<g id="p08-theory-5" data-pptx-bounds="1004.8 114 227.2 74">
+<rect x="1004.8" y="114" width="227.2" height="74" fill="#F1F3F6" stroke="#D6DBE2" stroke-width="1" />
+<rect x="1004.8" y="114" width="227.2" height="3" fill="#C84B31" />
+<text x="1014.8" y="135" text-anchor="start" font-size="14" fill="#C84B31" font-weight="bold">5. 部分求值理论</text>
+<text x="1014.8" y="155" text-anchor="start" font-size="11.5" fill="#5B6472">Scope Preservation</text>
+<text x="1014.8" y="176" text-anchor="start" font-size="11.8" fill="#1F2937">支撑显式参数覆写与作用域保持</text>
+</g>
+<g id="p08-io-table" data-pptx-replace-with="table" data-pptx-fallback-sha256="b21ded88086426f67985590b6ce7016e5fe1e8ddfc12511d9ac894cba255ea23">
+<metadata type="application/json">{&quot;schema&quot;:&quot;ppt-master.semantic-table.v2&quot;,&quot;name&quot;:&quot;p08-io-table&quot;,&quot;x&quot;:48,&quot;y&quot;:198,&quot;width&quot;:1184,&quot;height&quot;:156,&quot;header_rows&quot;:1,&quot;strict_grid&quot;:true,&quot;column_widths&quot;:[68,520,596],&quot;row_heights&quot;:[28,60,68],&quot;style&quot;:{&quot;font_family&quot;:&quot;黑体&quot;,&quot;font_size&quot;:12.0,&quot;header_font_size&quot;:12.8,&quot;header_fill&quot;:&quot;#1B365D&quot;,&quot;header_text&quot;:&quot;#FFFFFF&quot;,&quot;body_fill&quot;:&quot;#FFFFFF&quot;,&quot;band_fill&quot;:&quot;#F1F3F6&quot;,&quot;band_row&quot;:false,&quot;body_text&quot;:&quot;#1F2937&quot;,&quot;border_color&quot;:&quot;#D6DBE2&quot;,&quot;border_width&quot;:1,&quot;valign&quot;:&quot;middle&quot;,&quot;padding&quot;:{&quot;left&quot;:7,&quot;right&quot;:7,&quot;top&quot;:3,&quot;bottom&quot;:3},&quot;lang&quot;:&quot;zh-CN&quot;},&quot;columns&quot;:[{&quot;align&quot;:&quot;ctr&quot;,&quot;bold&quot;:true,&quot;text&quot;:&quot;阶段&quot;},{&quot;align&quot;:&quot;l&quot;,&quot;bold&quot;:true,&quot;text&quot;:&quot;精确输入规范（Exact Input）&quot;},{&quot;align&quot;:&quot;l&quot;,&quot;bold&quot;:true,&quot;text&quot;:&quot;精确输出规范（Exact Output）&quot;}],&quot;rows&quot;:[[{&quot;align&quot;:&quot;ctr&quot;,&quot;fill&quot;:&quot;#FFFFFF&quot;,&quot;bold&quot;:true,&quot;text&quot;:&quot;离线&quot;},{&quot;align&quot;:&quot;l&quot;,&quot;fill&quot;:&quot;#FFFFFF&quot;,&quot;paragraphs&quot;:[&quot;BuildIn: (snapshot_id, sources, offline_budget)&quot;,&quot;sources ∈ [csv|json|sqlite|sheet|md|pdf|page_read|ossie|cards]&quot;]},{&quot;align&quot;:&quot;l&quot;,&quot;fill&quot;:&quot;#FFFFFF&quot;,&quot;paragraphs&quot;:[&quot;Bundle: (contract_id, snapshot_id, ir_version, sources, rules, slots, compatibility_guard)&quot;,&quot;冻结的不删表目录、可执行参数化算子库与 5 类未决槽位&quot;]}],[{&quot;align&quot;:&quot;ctr&quot;,&quot;fill&quot;:&quot;#F1F3F6&quot;,&quot;bold&quot;:true,&quot;text&quot;:&quot;在线&quot;},{&quot;align&quot;:&quot;l&quot;,&quot;fill&quot;:&quot;#F1F3F6&quot;,&quot;paragraphs&quot;:[&quot;QueryIn: (contract_id, snapshot_ref, question, explicit_bindings, requested_output: Ty, budget)&quot;,&quot;budget = {model_calls, extra_reads, worlds, wall_s}&quot;]},{&quot;align&quot;:&quot;l&quot;,&quot;fill&quot;:&quot;#F1F3F6&quot;,&quot;paragraphs&quot;:[&quot;QueryOut（三种互斥出口，全部经绑定确定性渲染器输出）：&quot;,&quot;① Checked_C（核验值+覆盖域/前提+回执）；② Open（分歧见证/探针/point_estimate）；③ Failed&quot;]}]]}</metadata>
+<rect x="48" y="198" width="1184" height="28" fill="#1B365D" stroke="none" />
+<rect x="48" y="226" width="1184" height="60" fill="#FFFFFF" stroke="none" />
+<rect x="48" y="286" width="1184" height="68" fill="#F1F3F6" stroke="none" />
+<rect x="48" y="198" width="1184" height="156" fill="none" stroke="#D6DBE2" stroke-width="1" />
+<line x1="48" y1="226" x2="1232" y2="226" stroke="#D6DBE2" stroke-width="1" />
+<line x1="48" y1="286" x2="1232" y2="286" stroke="#D6DBE2" stroke-width="1" />
+<line x1="116" y1="198" x2="116" y2="354" stroke="#D6DBE2" stroke-width="1" />
+<line x1="636" y1="198" x2="636" y2="354" stroke="#D6DBE2" stroke-width="1" />
+<text x="82" y="214.43" text-anchor="middle" font-size="12.8" fill="#FFFFFF" font-weight="bold">阶段</text>
+<text x="123" y="214.43" text-anchor="start" font-size="12.8" fill="#FFFFFF" font-weight="bold">精确输入规范（Exact Input）</text>
+<text x="643" y="214.43" text-anchor="start" font-size="12.8" fill="#FFFFFF" font-weight="bold">精确输出规范（Exact Output）</text>
+<text x="82" y="258.28" text-anchor="middle" font-size="12" fill="#1F2937" font-weight="bold">离线</text>
+<text x="123" y="250.36" text-anchor="start" font-size="12" fill="#1F2937">BuildIn: (snapshot_id, sources, offline_budget)</text>
+<text x="123" y="266.2" text-anchor="start" font-size="12" fill="#1F2937">sources ∈ [csv|json|sqlite|sheet|md|pdf|page_read|ossie|cards]</text>
+<text x="643" y="250.36" text-anchor="start" font-size="12" fill="#1F2937">Bundle: (contract_id, snapshot_id, ir_version, sources, rules, slots, compatibility_guard)</text>
+<text x="643" y="266.2" text-anchor="start" font-size="12" fill="#1F2937">冻结的不删表目录、可执行参数化算子库与 5 类未决槽位</text>
+<text x="82" y="322.28" text-anchor="middle" font-size="12" fill="#1F2937" font-weight="bold">在线</text>
+<text x="123" y="306.44" text-anchor="start" font-size="12" fill="#1F2937"><tspan x="123" dy="0">QueryIn: (contract_id, snapshot_ref, question, explicit_bindings, </tspan><tspan x="123" dy="15.84">requested_output: Ty, budget)</tspan></text>
+<text x="123" y="338.12" text-anchor="start" font-size="12" fill="#1F2937">budget = {model_calls, extra_reads, worlds, wall_s}</text>
+<text x="643" y="306.44" text-anchor="start" font-size="12" fill="#1F2937">QueryOut（三种互斥出口，全部经绑定确定性渲染器输出）：</text>
+<text x="643" y="322.28" text-anchor="start" font-size="12" fill="#1F2937"><tspan x="643" dy="0">① Checked_C（核验值+覆盖域/前提+回执）；② Open（分歧见证/探针/point_estimate）；③ </tspan><tspan x="643" dy="15.84">Failed</tspan></text>
+</g>
+<g id="p08-dabstep-banner" data-pptx-bounds="48 360 1184 30"><text x="48" y="382" text-anchor="start" font-size="13.5" fill="#1B365D" font-weight="bold">DABstep 手册 §5 算例｜公式 f = c + a·r/10,000｜离线编译：fee_per_rule(amount/aci=overridable) + slot_1n_merge ∈ {stack, first}（23.8% 命中多规则）</text></g>
+<g id="p08-open" data-pptx-bounds="48 398 576 244">
+<rect x="48" y="398" width="576" height="244" fill="#FDF2F0" stroke="#D6DBE2" stroke-width="1" />
+<rect x="48" y="398" width="576" height="4" fill="#C84B31" />
+<text x="64" y="426.52" text-anchor="start" font-size="16.5" fill="#C84B31" font-weight="bold">在线问法 1（总费用增量）→ status: &quot;Open&quot;</text>
+<text x="64" y="449.82" text-anchor="start" font-size="14" fill="#1F2937"><tspan font-weight="bold" fill="#1F2937">• 提问：</tspan><tspan>“€200 交易同时命中 2 条规则，每条费率涨 1 bp、固定费不变，总</tspan></text>
+<text x="64" y="470.02" text-anchor="start" font-size="14" fill="#1F2937">费用涨多少？”</text>
+<text x="64" y="494.72" text-anchor="start" font-size="14" fill="#1F2937"><tspan font-weight="bold" fill="#1F2937">• 因子化共享：</tspan><tspan>共享节点 fee_per_rule 仅算 1 次并复用；下游 total_delta</tspan></text>
+<text x="64" y="514.92" text-anchor="start" font-size="14" fill="#1F2937">依赖 slot_1n_merge 出现结果分歧（discriminating_slots: [&quot;</text>
+<text x="64" y="535.12" text-anchor="start" font-size="14" fill="#1F2937">slot_1n_merge&quot;]）。</text>
+<text x="64" y="559.82" text-anchor="start" font-size="14" fill="#1F2937"><tspan font-weight="bold" fill="#1F2937">• 见证对：</tspan><tspan>witnesses = [{stack → &quot;0.04 EUR&quot;}, {first → &quot;0.02 EUR&quot;}]。</tspan></text>
+<text x="64" y="584.52" text-anchor="start" font-size="14" fill="#1F2937"><tspan font-weight="bold" fill="#1F2937">• 结构化出口：</tspan><tspan>返回 next_probe（“多条规则同时命中时累加还是按优先级</tspan></text>
+<text x="64" y="604.72" text-anchor="start" font-size="14" fill="#1F2937">只取第一条？”）及单值评测单独标出的 point_estimate: &quot;0.04 EUR&quot;</text>
+<text x="64" y="624.92" text-anchor="start" font-size="14" fill="#1F2937">（default_prior）。</text>
+</g>
+<g id="p08-checked" data-pptx-bounds="656 398 576 244">
+<rect x="656" y="398" width="576" height="244" fill="#FFFFFF" stroke="#D6DBE2" stroke-width="1" />
+<rect x="656" y="398" width="576" height="4" fill="#2E6F7E" />
+<text x="672" y="426.52" text-anchor="start" font-size="16.5" fill="#2E6F7E" font-weight="bold">在线问法 2（每条应用规则费用）→ status: &quot;Checked_C&quot;</text>
+<text x="672" y="449.82" text-anchor="start" font-size="14" fill="#1F2937"><tspan font-weight="bold" fill="#1F2937">• 提问：</tspan><tspan>仅将问法 1 的“总费用”改为“每条应用规则费用涨多少？”。</tspan></text>
+<text x="672" y="474.52" text-anchor="start" font-size="14" fill="#1F2937"><tspan font-weight="bold" fill="#1F2937">• 全域证明：</tspan><tspan>slot_1n_merge 不在该查询依赖集中，所有未被驳回的合法世界</tspan></text>
+<text x="672" y="494.72" text-anchor="start" font-size="14" fill="#1F2937">均收敛到同一规范答案 0.02 EUR。</text>
+<text x="672" y="519.42" text-anchor="start" font-size="14" fill="#1F2937"><tspan font-weight="bold" fill="#1F2937">• 签发与账本：</tspan><tspan>直接输出 Checked_C(answer=&quot;0.02 EUR&quot;, proof=&quot;A ∧ ¬</tspan></text>
+<text x="672" y="539.62" text-anchor="start" font-size="14" fill="#1F2937">G_y UNSAT&quot;)，并显式列出 scope 与 assumed_premises（</text>
+<text x="672" y="559.82" text-anchor="start" font-size="14" fill="#1F2937">nl_intent_binding、perception_read）。</text>
+<text x="672" y="584.52" text-anchor="start" font-size="14" fill="#1F2937"><tspan font-weight="bold" fill="#1F2937">• 第三互斥出口（Failed）：</tspan><tspan>当无任何候选路线成功算出有效值时，明确记录</tspan></text>
+<text x="672" y="604.72" text-anchor="start" font-size="14" fill="#1F2937">Failed 状态与完整执行回执。</text>
+</g>
+<rect x="48" y="657.33" width="1184" height="1" fill="#D6DBE2" />
+<g id="footer-note" data-pptx-bounds="48 664 1184 30"><text x="48" y="683" text-anchor="start" font-size="13" fill="#5B6472">三种互斥出口（Checked_C / Open / Failed）全部经绑定确定性渲染器生成，附完整可重放回执，消除末段 CSV/格式漂移。</text></g>
+</svg>

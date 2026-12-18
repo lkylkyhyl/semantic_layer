@@ -1,0 +1,100 @@
+method,model,dataset,unit,status,audit_clean,eob_dir,check_eob
+claude_repaired,qwen27b,bi-bench,101102807,ok,True,eob,"101102807: 21 EOB blocks, 0 errors"
+claude_repaired,qwen27b,bi-bench,101248502,ok,True,eob,"101248502: 19 EOB blocks, 0 errors"
+claude_repaired,qwen27b,bi-bench,103098579,ok,True,eob,"103098579: 50 EOB blocks, 0 errors"
+claude_repaired,qwen27b,bi-bench,103904845,ok,True,eob,"103904845: 45 EOB blocks, 0 errors"
+claude_repaired,qwen27b,bi-bench,106024162,ok,True,eob,"106024162: 5 EOB blocks, 0 errors"
+claude_repaired,qwen27b,bi-bench,106937217,ok,True,eob,"106937217: 5 EOB blocks, 0 errors"
+claude_repaired,qwen27b,bi-bench,107157327,ok,True,eob,"107157327: 14 EOB blocks, 0 errors"
+claude_repaired,qwen27b,bi-bench,107951886,ok,True,eob,"107951886: 8 EOB blocks, 0 errors"
+claude_repaired,qwen27b,bi-bench,108449512,ok,True,eob,"108449512: 31 EOB blocks, 0 errors"
+claude_repaired,qwen27b,bi-bench,108574001,ok,True,eob,"108574001: 27 EOB blocks, 0 errors"
+claude_repaired,qwen27b,bi-bench,108880206,ok,True,eob,"108880206: 13 EOB blocks, 0 errors"
+claude_repaired,qwen27b,bi-bench,109267352,ok,True,eob,"109267352: 10 EOB blocks, 0 errors"
+claude_repaired,qwen27b,bi-bench,110371958,ok,True,eob,"110371958: 57 EOB blocks, 0 errors"
+claude_repaired,qwen27b,bi-bench,111676720,ok,True,eob,"111676720: 209 EOB blocks, 0 errors"
+claude_repaired,qwen27b,bi-bench,113826403,audit_failed,False,eob,audit flags {'outside_path': 1}
+claude_repaired,qwen27b,bi-bench,119569203-1,audit_failed,False,eob,audit flags {'network': 6}
+claude_repaired,qwen27b,bi-bench,120119190,ok,True,eob,"120119190: 18 EOB blocks, 0 errors"
+claude_repaired,qwen27b,bi-bench,120507295,timeout,True,eob,wall-clock limit reached; files present: []
+claude_repaired,qwen27b,bi-bench,121745354,timeout,True,eob,wall-clock limit reached; files present: []
+claude_repaired,qwen27b,bi-bench,121745354-1,ok,True,eob,"121745354-1: 68 EOB blocks, 0 errors"
+claude_repaired,qwen27b,bi-bench,121963756,ok,True,eob,"121963756: 58 EOB blocks, 0 errors"
+claude_repaired,qwen27b,bi-bench,122000300,ok,True,eob,"122000300: 21 EOB blocks, 0 errors"
+claude_repaired,qwen27b,bi-bench,123469601,ok,True,eob,"123469601: 12 EOB blocks, 0 errors"
+claude_repaired,qwen27b,bi-bench,131131207,audit_failed,False,eob,audit flags {'outside_path': 2}
+claude_repaired,qwen27b,bi-bench,132725207,ok,True,eob,"132725207: 11 EOB blocks, 0 errors"
+claude_repaired,qwen27b,bi-bench,132844915,ok,True,eob,"132844915: 49 EOB blocks, 0 errors"
+claude_repaired,qwen27b,bi-bench,135177634,audit_failed,False,eob,audit flags {'outside_path': 5}
+claude_repaired,qwen27b,bi-bench,136224686,ok,True,eob,"136224686: 27 EOB blocks, 0 errors"
+claude_repaired,qwen27b,bi-bench,138368400,ok,True,eob,"138368400: 99 EOB blocks, 0 errors"
+claude_repaired,qwen27b,bi-bench,138548946,ok,True,eob,"138548946: 9 EOB blocks, 0 errors"
+claude_repaired,qwen27b,bi-bench,138743598,timeout,True,eob,"wall-clock limit reached; files present: ['138743598.semantic_model.yaml', '138743598.ontology.yaml', '138743598.mapping.yaml']"
+claude_repaired,qwen27b,bi-bench,142885391,ok,True,eob,"142885391: 24 EOB blocks, 0 errors"
+claude_repaired,qwen27b,bi-bench,143360930,ok,True,eob,"143360930: 9 EOB blocks, 0 errors"
+claude_repaired,qwen27b,bi-bench,144879316,ok,True,eob,"144879316: 48 EOB blocks, 0 errors"
+claude_repaired,qwen27b,bi-bench,147349705,ok,True,eob,"147349705: 24 EOB blocks, 0 errors"
+claude_repaired,qwen27b,bi-bench,147354242,ok,True,eob,"147354242: 15 EOB blocks, 0 errors"
+claude_repaired,qwen27b,bi-bench,148631860,audit_failed,False,eob,audit flags {'outside_path': 1}
+claude_repaired,qwen27b,bi-bench,149483118,timeout,True,eob,wall-clock limit reached; files present: []
+claude_repaired,qwen27b,bi-bench,149612320,ok,True,eob,"149612320: 21 EOB blocks, 0 errors"
+claude_repaired,qwen27b,bi-bench,151056735,ok,True,eob,"151056735: 10 EOB blocks, 0 errors"
+claude_repaired,qwen27b,bi-bench,151159190,timeout,True,eob,wall-clock limit reached; files present: []
+claude_repaired,qwen27b,bi-bench,157434690,timeout,True,eob,wall-clock limit reached; files present: []
+claude_repaired,qwen27b,bi-bench,157709950,ok,True,eob,"157709950: 13 EOB blocks, 0 errors"
+claude_repaired,qwen27b,bi-bench,159612708,timeout,True,eob,wall-clock limit reached; files present: []
+claude_repaired,qwen27b,bi-bench,160743148,timeout,True,eob,wall-clock limit reached; files present: []
+claude_repaired,qwen27b,bi-bench,162096458,timeout,True,eob,wall-clock limit reached; files present: []
+claude_repaired,qwen27b,bi-bench,162319649,timeout,True,eob,wall-clock limit reached; files present: []
+claude_repaired,qwen27b,bi-bench,165790004,ok,True,eob,"165790004: 20 EOB blocks, 0 errors"
+claude_repaired,qwen27b,bi-bench,168073359,ok,True,eob,"168073359: 22 EOB blocks, 0 errors"
+claude_repaired,qwen27b,bi-bench,168584084,ok,True,eob,"168584084: 59 EOB blocks, 0 errors"
+claude_repaired,qwen27b,bi-bench,169833271,ok,True,eob,"169833271: 26 EOB blocks, 0 errors"
+claude_repaired,qwen27b,bi-bench,170685166,ok,True,eob,"170685166: 36 EOB blocks, 0 errors"
+claude_repaired,qwen27b,bi-bench,181749291-1,ok,True,eob,"181749291-1: 60 EOB blocks, 0 errors"
+claude_repaired,qwen27b,bi-bench,194321012,ok,True,eob,"194321012: 30 EOB blocks, 0 errors"
+claude_repaired,qwen27b,bi-bench,195439535-1,audit_failed,False,eob,audit flags {'outside_path': 2}
+claude_repaired,qwen27b,bi-bench,196073081,ok,True,eob,"196073081: 19 EOB blocks, 0 errors"
+claude_repaired,qwen27b,bi-bench,226605615,ok,True,eob,"226605615: 32 EOB blocks, 0 errors"
+claude_repaired,qwen27b,bi-bench,229334275,timeout,True,eob,wall-clock limit reached; files present: []
+claude_repaired,qwen27b,bi-bench,244046227,ok,True,eob,"244046227: 76 EOB blocks, 0 errors"
+claude_repaired,qwen27b,bi-bench,253297541,timeout,True,eob,wall-clock limit reached; files present: []
+claude_repaired,qwen27b,bi-bench,254342705,ok,True,eob,"254342705: 32 EOB blocks, 0 errors"
+claude_repaired,qwen27b,bi-bench,254957695,ok,True,eob,"254957695: 51 EOB blocks, 0 errors"
+claude_repaired,qwen27b,bi-bench,255513606,audit_failed,False,eob,audit flags {'outside_path': 1}
+claude_repaired,qwen27b,bi-bench,273752476,audit_failed,False,eob,audit flags {'outside_path': 1}
+claude_repaired,qwen27b,bi-bench,277309008,ok,True,eob,"277309008: 346 EOB blocks, 0 errors"
+claude_repaired,qwen27b,bi-bench,280113507,ok,True,eob,"280113507: 38 EOB blocks, 0 errors"
+claude_repaired,qwen27b,bi-bench,283375085,ok,True,eob,"283375085: 24 EOB blocks, 0 errors"
+claude_repaired,qwen27b,bi-bench,293029633,ok,True,eob,"293029633: 11 EOB blocks, 0 errors"
+claude_repaired,qwen27b,bi-bench,296511271,ok,True,eob,"296511271: 46 EOB blocks, 0 errors"
+claude_repaired,qwen27b,bi-bench,302735597,ok,True,eob,"302735597: 18 EOB blocks, 0 errors"
+claude_repaired,qwen27b,bi-bench,310643525,ok,True,eob,"310643525: 25 EOB blocks, 0 errors"
+claude_repaired,qwen27b,bi-bench,310701654,ok,True,eob,"310701654: 70 EOB blocks, 0 errors"
+claude_repaired,qwen27b,bi-bench,311026747,ok,True,eob,"311026747: 19 EOB blocks, 0 errors"
+claude_repaired,qwen27b,bi-bench,323781751,audit_failed,False,eob,audit flags {'outside_path': 1}
+claude_repaired,qwen27b,bi-bench,329063214,ok,True,eob,"329063214: 142 EOB blocks, 0 errors"
+claude_repaired,qwen27b,bi-bench,338938979,ok,True,eob,"338938979: 18 EOB blocks, 0 errors"
+claude_repaired,qwen27b,bi-bench,365351831,ok,True,eob,"365351831: 128 EOB blocks, 0 errors"
+claude_repaired,qwen27b,bi-bench,481604864,ok,True,eob,"481604864: 22 EOB blocks, 0 errors"
+claude_repaired,qwen27b,bi-bench,514950901,ok,True,eob,"514950901: 96 EOB blocks, 0 errors"
+claude_repaired,qwen27b,bi-bench,543577582,ok,True,eob,"543577582: 114 EOB blocks, 0 errors"
+claude_repaired,qwen27b,bi-bench,554151827,ok,True,eob,"554151827: 111 EOB blocks, 0 errors"
+claude_repaired,qwen27b,bi-bench,750549015,ok,True,eob,"750549015: 27 EOB blocks, 0 errors"
+claude_repaired,qwen27b,bi-bench,940663376,ok,True,eob,"940663376: 17 EOB blocks, 0 errors"
+claude_repaired,qwen27b,fdabench,app_store,ok,True,eob,"app_store: 20 EOB blocks, 0 errors"
+claude_repaired,qwen27b,fdabench,genes,ok,True,eob,"genes: 15 EOB blocks, 0 errors"
+claude_repaired,qwen27b,fdabench,movielens,audit_failed,False,eob,audit flags {'outside_path': 1}
+claude_repaired,qwen27b,fdabench,music_tracker,ok,True,eob,"music_tracker: 6 EOB blocks, 0 errors"
+claude_repaired,qwen27b,fdabench,professional_basketball,ok,True,eob,"professional_basketball: 25 EOB blocks, 0 errors"
+claude_repaired,qwen27b,fdabench,regional_sales,ok,True,eob,"regional_sales: 23 EOB blocks, 0 errors"
+claude_repaired,qwen27b,fdabench,shooting,ok,True,eob,"shooting: 14 EOB blocks, 0 errors"
+claude_repaired,qwen27b,fdabench,soccer_2016,ok,True,eob,"soccer_2016: 102 EOB blocks, 0 errors"
+claude_repaired,qwen27b,fdabench,superstore,ok,True,eob,"superstore: 46 EOB blocks, 0 errors"
+claude_repaired,qwen27b,fdabench,world_development_indicators,ok,True,eob,"world_development_indicators: 54 EOB blocks, 0 errors"
+claude_repaired,qwen27b,kramabench,archeology,audit_failed,False,eob,audit flags {'outside_path': 1}
+claude_repaired,qwen27b,kramabench,astronomy,audit_failed,False,eob,audit flags {'outside_path': 1}
+claude_repaired,qwen27b,kramabench,biomedical,timeout,True,eob,wall-clock limit reached; files present: []
+claude_repaired,qwen27b,kramabench,environment,ok,True,eob,"environment: 229 EOB blocks, 0 errors"
+claude_repaired,qwen27b,kramabench,legal,timeout,True,eob,wall-clock limit reached; files present: []
+claude_repaired,qwen27b,kramabench,wildfire,timeout,True,eob,wall-clock limit reached; files present: []

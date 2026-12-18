@@ -1,0 +1,167 @@
+{
+  "stage": "stage2",
+  "selection_sha256": "0bbaab804de14dd02f574343a5f9926015c05f051ef29eabffb2432ff983cb0c",
+  "lang": "zh",
+  "recommend": {
+    "delivery_purpose": "balanced",
+    "mode": "custom",
+    "visual_style": "custom",
+    "image_strategy": "custom",
+    "image_usage": [
+      "none"
+    ],
+    "generation_mode": "continuous"
+  },
+  "page_count": {
+    "value": "9-10"
+  },
+  "image_notes": {
+    "value": "本汇报为学术与系统实验进展报告，以原生矢量数据图表、结构化对比表、基准架构框图与语义图标承载全部核心信息，不使用装饰性配图。"
+  },
+  "proactive_speaker_notes": {
+    "value": true
+  },
+  "proactive_custom_animations": {
+    "value": false
+  },
+  "proactive_narration_audio": {
+    "value": false
+  },
+  "refine_spec": {
+    "value": false
+  },
+  "design_spec_depth": {
+    "value": "brief"
+  },
+  "design_directions": {
+    "selected": 0,
+    "candidates": [
+      {
+        "id": "academic-data-journal",
+        "name": "学术数据纪实",
+        "note": "融合顶级会议论文的数据新闻排版与瑞士网格秩序，以浅纸色底面、细线分栏和原生图表突出实验严谨性。",
+        "mode": "custom",
+        "mode_behavior": "严格遵循用户指定的顺序结构（三基准各一页→三基线方法一页→基线实测结果→v1.1 质量/速度/成本）：基准与方法介绍页采用 briefing 的平行等权结构便于扫读对照，实测数据与总结页结合 pyramid 的判断句标题与结论前置，每页配有明确数据口径与溯源注脚。",
+        "visual_style": "custom",
+        "visual_style_behavior": "以 data-journalism 主导多栏数据表、微图表、统计指标条与底栏出处线，以 swiss-minimal 约束严格栅格对齐、直角/极微圆角平面与零装饰留白；色块仅按语义编码（基线冷灰蓝、WitnessGraph 主深蓝/重点琥珀标出差距与加速倍数），无重阴影与花哨渐变。",
+        "icons": "tabler-outline",
+        "color": {
+          "name": "学术海蓝与琥珀标注",
+          "palette": {
+            "background": "#F8FAFC",
+            "secondary_bg": "#FFFFFF",
+            "primary": "#0F294A",
+            "accent": "#D97706",
+            "secondary_accent": "#2563EB",
+            "body_text": "#1E293B"
+          }
+        },
+        "typography": {
+          "name": "宋体/Cambria 标题 × 微软雅黑/Arial 正文",
+          "heading": {
+            "primary": "SimSun",
+            "english": "Cambria",
+            "css": "serif"
+          },
+          "body": {
+            "primary": "Microsoft YaHei",
+            "english": "Arial",
+            "css": "sans-serif"
+          },
+          "body_size": 22
+        },
+        "image_strategy": {
+          "name": "学术编辑信息图",
+          "rendering": "custom",
+          "visual": "以纯平几何色块、精细单线分隔与留白栏位呈现克制的学术信息图质感",
+          "mood": "冷静、审慎、期刊级别，类似《经济学人》或顶会论文插图",
+          "behavior": "融合 editorial 的留白栏位层级与 minimalist-swiss 的严格网格与单一线宽；所有线条平直精准、完全平面无阴影与质感纹理，色彩严格服从演示文稿主色与重点色角色，不引入额外装饰色调。"
+        }
+      },
+      {
+        "id": "systems-blueprint",
+        "name": "深色系统蓝图",
+        "note": "深邃蓝黑工程画布搭配发光青色数据高亮与细线框图，强调数据库系统架构与 10–50× 性能加速感。",
+        "mode": "custom",
+        "mode_behavior": "以 pyramid 结论先行贯穿全篇：在保留用户指定章节次序的基础上，每页主标题直接抛出核心工程判断（如基准测试盲区、基线修复增量、v1.1 30× 加速与短板），下方以结构化证据和配对指标展开支撑。",
+        "visual_style": "custom",
+        "visual_style_behavior": "结合 dark-tech 的深色画布、高对比发光重点色与数据数字张力，以及 blueprint 的单线工程框图、坐标标注线与低不透明度背景网格；容器采用极细描边与小圆角，避免实心厚卡片，以局部高饱和青/琥珀色标出关键性能倍数。",
+        "icons": "tabler-outline",
+        "color": {
+          "name": "午夜蓝图与电光青",
+          "palette": {
+            "background": "#0B132B",
+            "secondary_bg": "#15203B",
+            "primary": "#38BDF8",
+            "accent": "#F59E0B",
+            "secondary_accent": "#10B981",
+            "body_text": "#F1F5F9"
+          }
+        },
+        "typography": {
+          "name": "微软雅黑 + Segoe UI 统一工程无衬线",
+          "heading": {
+            "primary": "Microsoft YaHei",
+            "english": "Segoe UI",
+            "css": "sans-serif"
+          },
+          "body": {
+            "primary": "Microsoft YaHei",
+            "english": "Segoe UI",
+            "css": "sans-serif"
+          },
+          "body_size": 22
+        },
+        "image_strategy": {
+          "name": "工程蓝图与仪表盘",
+          "rendering": "custom",
+          "visual": "细线工程示意图结合极简数据仪表盘元素，在深色画布上用青色路径标示系统流向",
+          "mood": "精密、硬核、富有系统工程可信度，类似架构白皮书与监控大屏",
+          "behavior": "由 blueprint 负责 1.5px 均匀直角连线、低透明度网格与无填充线框节点，由 digital-dashboard 负责规整指标卡片与数据折线/柱形母题；整体平面分层，仅对焦点数据节点保留克制高亮，完全沿用深色画布与青/琥珀色角色。"
+        }
+      },
+      {
+        "id": "clean-seminar",
+        "name": "清爽研讨卡片",
+        "note": "纯白底面配柔和圆角分栏与深青/陶土语义双色，阅读门槛低、层次亲和，适合组会口头讲授与讨论。",
+        "mode": "custom",
+        "mode_behavior": "结合 instructional 的由浅入深拆解节奏与 briefing 的平行对照结构：先逐页讲清三大基准的构成、评测机制与评分对象，再平行展开三类基线原理与修复前后对比，最后递进收束到 v1.1 的三维实测与下步改进方向。",
+        "visual_style": "custom",
+        "visual_style_behavior": "以 soft-rounded 提供一致的柔和圆角容器、编号胶囊标签与舒展内边距，以 editorial 保持清晰的栏目层级、眉标引导与细分割线；同级对比卡片保持纯平对齐，仅核心结论模块轻微抬升，色调沉稳耐看。",
+        "icons": "phosphor-duotone",
+        "color": {
+          "name": "深青绿与暖陶土",
+          "palette": {
+            "background": "#FFFFFF",
+            "secondary_bg": "#F1F5F9",
+            "primary": "#0F4C5C",
+            "accent": "#C2410C",
+            "secondary_accent": "#0D9488",
+            "body_text": "#1F2937"
+          }
+        },
+        "typography": {
+          "name": "黑体/Trebuchet MS 标题 × 微软雅黑/Calibri 正文",
+          "heading": {
+            "primary": "SimHei",
+            "english": "Trebuchet MS",
+            "css": "sans-serif"
+          },
+          "body": {
+            "primary": "Microsoft YaHei",
+            "english": "Calibri",
+            "css": "sans-serif"
+          },
+          "body_size": 22
+        },
+        "image_strategy": {
+          "name": "现代扁平矢量示意",
+          "rendering": "custom",
+          "visual": "干练的扁平几何色块与少量叠层轮廓，形成清晰易懂的模块化概念插图",
+          "mood": "明快、理性、友好易读，类似现代技术分享与产品教学幻灯片",
+          "behavior": "融合 flat 的大块纯色分区叠层与 vector-illustration 的 1.5px 干净轮廓及规整栅格留白；不使用渐变与写实材质，通过纯色块重叠和主题深青/陶土对比建立层次，服务于教学与研讨场景。"
+        }
+      }
+    ]
+  }
+}

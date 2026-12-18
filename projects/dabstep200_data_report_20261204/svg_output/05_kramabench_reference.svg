@@ -1,0 +1,281 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" data-pptx-page-role="content" font-family="Microsoft YaHei, Arial, sans-serif">
+  <rect id="bg" data-pptx-role="background" x="0" y="0" width="1280" height="720" fill="#FAFAFA"/>
+
+  <!-- Page Header -->
+  <g id="p05-header" data-pptx-bounds="48 24 1184 82">
+    <rect x="48" y="26" width="40" height="3" fill="#C84B31"/>
+    <text x="48" y="46" font-size="14" font-weight="bold" fill="#C84B31" letter-spacing="1">04 / 跨领域参考数据（仅作参考 · 非本次汇报主轴）</text>
+    <text x="1232" y="46" font-size="14" fill="#5B6472" text-anchor="end">P05 / 08 · 跨领域盲审参考</text>
+    <text x="48" y="90" font-family="SimSun, Cambria, serif" font-size="40" font-weight="bold" fill="#1B365D">参考：KramaBench 10 题 T1 黄金核心实测</text>
+    <line x1="48" y1="104" x2="1232" y2="104" stroke="#D6DBE2" stroke-width="1"/>
+  </g>
+
+  <!-- Left Native Record Table: 10 T1 Gold Core Tasks -->
+  <g id="krama-t1-table" data-pptx-bounds="48 122 776 516" data-pptx-replace-with="table" data-pptx-fallback-sha256="af6e6cf23f53aa3e816cda0168d2c90c225f3c42ad517b201688b48026540fe7">
+    <metadata type="application/json">
+      {
+        "schema": "ppt-master.semantic-table.v2",
+        "name": "krama-t1-table",
+        "x": 48,
+        "y": 122,
+        "width": 776,
+        "height": 516,
+        "strict_grid": true,
+        "column_widths": [220, 112, 172, 148, 124],
+        "row_heights": [46, 47, 47, 47, 47, 47, 47, 47, 47, 47, 47],
+        "defaults": {
+          "cell": {
+            "valign": "middle",
+            "padding": { "left": 8, "right": 8, "top": 4, "bottom": 4 },
+            "borders": {
+              "left": { "style": "none" },
+              "right": { "style": "none" },
+              "top": { "style": "solid", "color": "#D6DBE2", "width": 1 },
+              "bottom": { "style": "solid", "color": "#D6DBE2", "width": 1 }
+            }
+          }
+        },
+        "style": {
+          "font_family": "Microsoft YaHei",
+          "font_size": 14,
+          "header_font_size": 14,
+          "header_fill": "#1B365D",
+          "header_text": "#FFFFFF",
+          "body_fill": "#FFFFFF",
+          "body_text": "#1F2937",
+          "band_row": false
+        },
+        "columns": [
+          { "text": "T1 黄金题号（n=10）", "align": "l", "bold": true },
+          { "text": "领域", "align": "ctr", "bold": true },
+          { "text": "题型 / 文件数", "align": "l", "bold": true },
+          { "text": "Arm 1 → Arm 2", "align": "ctr", "bold": true },
+          { "text": "变化状态", "align": "ctr", "bold": true }
+        ],
+        "rows": [
+          [
+            { "text": "astronomy-easy-1", "align": "l", "fill": "#FFFFFF", "color": "#1F2937" },
+            { "text": "天文", "align": "ctr", "fill": "#FFFFFF", "color": "#5B6472" },
+            { "text": "精确数值 / 4 文件", "align": "l", "fill": "#FFFFFF", "color": "#5B6472" },
+            { "text": "1 → 1", "align": "ctr", "fill": "#FFFFFF", "color": "#1F2937" },
+            { "text": "双对持平", "align": "ctr", "fill": "#FFFFFF", "color": "#5B6472" }
+          ],
+          [
+            { "text": "environment-easy-3", "align": "l", "fill": "#F1F3F6", "color": "#1F2937" },
+            { "text": "环境", "align": "ctr", "fill": "#F1F3F6", "color": "#5B6472" },
+            { "text": "精确整数 / 2 文件", "align": "l", "fill": "#F1F3F6", "color": "#5B6472" },
+            { "text": "0 → 0", "align": "ctr", "fill": "#F1F3F6", "color": "#5B6472" },
+            { "text": "双错持平", "align": "ctr", "fill": "#F1F3F6", "color": "#5B6472" }
+          ],
+          [
+            { "text": "environment-easy-5", "align": "l", "fill": "#FFFFFF", "color": "#1F2937" },
+            { "text": "环境", "align": "ctr", "fill": "#FFFFFF", "color": "#5B6472" },
+            { "text": "精确地名 / 4 文件", "align": "l", "fill": "#FFFFFF", "color": "#5B6472" },
+            { "text": "1 → 1", "align": "ctr", "fill": "#FFFFFF", "color": "#1F2937" },
+            { "text": "双对持平", "align": "ctr", "fill": "#FFFFFF", "color": "#5B6472" }
+          ],
+          [
+            { "text": "legal-easy-5", "align": "l", "fill": "#F1F3F6", "color": "#1F2937" },
+            { "text": "法律", "align": "ctr", "fill": "#F1F3F6", "color": "#5B6472" },
+            { "text": "精确整数 / 1 文件", "align": "l", "fill": "#F1F3F6", "color": "#5B6472" },
+            { "text": "1 → 1", "align": "ctr", "fill": "#F1F3F6", "color": "#1F2937" },
+            { "text": "双对持平", "align": "ctr", "fill": "#F1F3F6", "color": "#5B6472" }
+          ],
+          [
+            { "text": "legal-hard-8", "align": "l", "fill": "#FFFFFF", "color": "#1F2937" },
+            { "text": "法律", "align": "ctr", "fill": "#FFFFFF", "color": "#5B6472" },
+            { "text": "精确判断 / 2 文件", "align": "l", "fill": "#FFFFFF", "color": "#5B6472" },
+            { "text": "1 → 1", "align": "ctr", "fill": "#FFFFFF", "color": "#1F2937" },
+            { "text": "双对持平", "align": "ctr", "fill": "#FFFFFF", "color": "#5B6472" }
+          ],
+          [
+            { "text": "legal-easy-9", "align": "l", "fill": "#F1F3F6", "color": "#1F2937" },
+            { "text": "法律", "align": "ctr", "fill": "#F1F3F6", "color": "#5B6472" },
+            { "text": "精确年份 / 1 文件", "align": "l", "fill": "#F1F3F6", "color": "#5B6472" },
+            { "text": "1 → 1", "align": "ctr", "fill": "#F1F3F6", "color": "#1F2937" },
+            { "text": "双对持平", "align": "ctr", "fill": "#F1F3F6", "color": "#5B6472" }
+          ],
+          [
+            { "text": "legal-easy-27", "align": "l", "fill": "#FFFFFF", "color": "#1F2937" },
+            { "text": "法律", "align": "ctr", "fill": "#FFFFFF", "color": "#5B6472" },
+            { "text": "精确整数 / 1 文件", "align": "l", "fill": "#FFFFFF", "color": "#5B6472" },
+            { "text": "1 → 1", "align": "ctr", "fill": "#FFFFFF", "color": "#1F2937" },
+            { "text": "双对持平", "align": "ctr", "fill": "#FFFFFF", "color": "#5B6472" }
+          ],
+          [
+            { "text": "legal-hard-28", "align": "l", "fill": "#FDF2F0", "color": "#C84B31", "bold": true },
+            { "text": "法律", "align": "ctr", "fill": "#FDF2F0", "color": "#C84B31", "bold": true },
+            { "text": "精确判断 / 2 文件", "align": "l", "fill": "#FDF2F0", "color": "#1F2937" },
+            { "text": "0 → 1", "align": "ctr", "fill": "#FDF2F0", "color": "#C84B31", "bold": true },
+            { "text": "救活 (+1)", "align": "ctr", "fill": "#FDF2F0", "color": "#C84B31", "bold": true }
+          ],
+          [
+            { "text": "wildfire-easy-2", "align": "l", "fill": "#FDF2F0", "color": "#C84B31", "bold": true },
+            { "text": "野火", "align": "ctr", "fill": "#FDF2F0", "color": "#C84B31", "bold": true },
+            { "text": "精确缩写 / 2 文件", "align": "l", "fill": "#FDF2F0", "color": "#1F2937" },
+            { "text": "0 → 1", "align": "ctr", "fill": "#FDF2F0", "color": "#C84B31", "bold": true },
+            { "text": "救活 (+1)", "align": "ctr", "fill": "#FDF2F0", "color": "#C84B31", "bold": true }
+          ],
+          [
+            { "text": "wildfire-hard-5", "align": "l", "fill": "#F1F3F6", "color": "#1F2937" },
+            { "text": "野火", "align": "ctr", "fill": "#F1F3F6", "color": "#5B6472" },
+            { "text": "精确整数 / 2 文件", "align": "l", "fill": "#F1F3F6", "color": "#5B6472" },
+            { "text": "0 → 0", "align": "ctr", "fill": "#F1F3F6", "color": "#5B6472" },
+            { "text": "双错持平", "align": "ctr", "fill": "#F1F3F6", "color": "#5B6472" }
+          ]
+        ]
+      }
+    </metadata>
+
+    <!-- Row Fills -->
+    <rect x="48" y="122" width="776" height="46" fill="#1B365D"/>
+    <rect x="48" y="168" width="776" height="47" fill="#FFFFFF"/>
+    <rect x="48" y="215" width="776" height="47" fill="#F1F3F6"/>
+    <rect x="48" y="262" width="776" height="47" fill="#FFFFFF"/>
+    <rect x="48" y="309" width="776" height="47" fill="#F1F3F6"/>
+    <rect x="48" y="356" width="776" height="47" fill="#FFFFFF"/>
+    <rect x="48" y="403" width="776" height="47" fill="#F1F3F6"/>
+    <rect x="48" y="450" width="776" height="47" fill="#FFFFFF"/>
+    <rect x="48" y="497" width="776" height="47" fill="#FDF2F0"/>
+    <rect x="48" y="544" width="776" height="47" fill="#FDF2F0"/>
+    <rect x="48" y="591" width="776" height="47" fill="#F1F3F6"/>
+
+    <!-- Horizontal Hairlines -->
+    <g stroke="#D6DBE2" stroke-width="1">
+      <line x1="48" y1="168" x2="824" y2="168"/>
+      <line x1="48" y1="215" x2="824" y2="215"/>
+      <line x1="48" y1="262" x2="824" y2="262"/>
+      <line x1="48" y1="309" x2="824" y2="309"/>
+      <line x1="48" y1="356" x2="824" y2="356"/>
+      <line x1="48" y1="403" x2="824" y2="403"/>
+      <line x1="48" y1="450" x2="824" y2="450"/>
+      <line x1="48" y1="497" x2="824" y2="497"/>
+      <line x1="48" y1="544" x2="824" y2="544"/>
+      <line x1="48" y1="591" x2="824" y2="591"/>
+      <line x1="48" y1="638" x2="824" y2="638"/>
+    </g>
+
+    <!-- Header Text -->
+    <g font-size="14" font-weight="bold" fill="#FFFFFF">
+      <text x="56" y="150">T1 黄金题号（n=10）</text>
+      <text x="324" y="150" text-anchor="middle">领域</text>
+      <text x="388" y="150">题型 / 文件数</text>
+      <text x="626" y="150" text-anchor="middle">Arm 1 → Arm 2</text>
+      <text x="762" y="150" text-anchor="middle">变化状态</text>
+    </g>
+
+    <!-- Body Rows -->
+    <g font-size="14" fill="#1F2937">
+      <text x="56" y="197">astronomy-easy-1</text>
+      <text x="324" y="197" text-anchor="middle" fill="#5B6472">天文</text>
+      <text x="388" y="197" fill="#5B6472">精确数值 / 4 文件</text>
+      <text x="626" y="197" text-anchor="middle">1 → 1</text>
+      <text x="762" y="197" text-anchor="middle" fill="#5B6472">双对持平</text>
+
+      <text x="56" y="244">environment-easy-3</text>
+      <text x="324" y="244" text-anchor="middle" fill="#5B6472">环境</text>
+      <text x="388" y="244" fill="#5B6472">精确整数 / 2 文件</text>
+      <text x="626" y="244" text-anchor="middle" fill="#5B6472">0 → 0</text>
+      <text x="762" y="244" text-anchor="middle" fill="#5B6472">双错持平</text>
+
+      <text x="56" y="291">environment-easy-5</text>
+      <text x="324" y="291" text-anchor="middle" fill="#5B6472">环境</text>
+      <text x="388" y="291" fill="#5B6472">精确地名 / 4 文件</text>
+      <text x="626" y="291" text-anchor="middle">1 → 1</text>
+      <text x="762" y="291" text-anchor="middle" fill="#5B6472">双对持平</text>
+
+      <text x="56" y="338">legal-easy-5</text>
+      <text x="324" y="338" text-anchor="middle" fill="#5B6472">法律</text>
+      <text x="388" y="338" fill="#5B6472">精确整数 / 1 文件</text>
+      <text x="626" y="338" text-anchor="middle">1 → 1</text>
+      <text x="762" y="338" text-anchor="middle" fill="#5B6472">双对持平</text>
+
+      <text x="56" y="385">legal-hard-8</text>
+      <text x="324" y="385" text-anchor="middle" fill="#5B6472">法律</text>
+      <text x="388" y="385" fill="#5B6472">精确判断 / 2 文件</text>
+      <text x="626" y="385" text-anchor="middle">1 → 1</text>
+      <text x="762" y="385" text-anchor="middle" fill="#5B6472">双对持平</text>
+
+      <text x="56" y="432">legal-easy-9</text>
+      <text x="324" y="432" text-anchor="middle" fill="#5B6472">法律</text>
+      <text x="388" y="432" fill="#5B6472">精确年份 / 1 文件</text>
+      <text x="626" y="432" text-anchor="middle">1 → 1</text>
+      <text x="762" y="432" text-anchor="middle" fill="#5B6472">双对持平</text>
+
+      <text x="56" y="479">legal-easy-27</text>
+      <text x="324" y="479" text-anchor="middle" fill="#5B6472">法律</text>
+      <text x="388" y="479" fill="#5B6472">精确整数 / 1 文件</text>
+      <text x="626" y="479" text-anchor="middle">1 → 1</text>
+      <text x="762" y="479" text-anchor="middle" fill="#5B6472">双对持平</text>
+
+      <text x="56" y="526" fill="#C84B31" font-weight="bold">legal-hard-28</text>
+      <text x="324" y="526" text-anchor="middle" fill="#C84B31" font-weight="bold">法律</text>
+      <text x="388" y="526">精确判断 / 2 文件</text>
+      <text x="626" y="526" text-anchor="middle" fill="#C84B31" font-weight="bold">0 → 1</text>
+      <text x="762" y="526" text-anchor="middle" fill="#C84B31" font-weight="bold">救活 (+1)</text>
+
+      <text x="56" y="573" fill="#C84B31" font-weight="bold">wildfire-easy-2</text>
+      <text x="324" y="573" text-anchor="middle" fill="#C84B31" font-weight="bold">野火</text>
+      <text x="388" y="573">精确缩写 / 2 文件</text>
+      <text x="626" y="573" text-anchor="middle" fill="#C84B31" font-weight="bold">0 → 1</text>
+      <text x="762" y="573" text-anchor="middle" fill="#C84B31" font-weight="bold">救活 (+1)</text>
+
+      <text x="56" y="620">wildfire-hard-5</text>
+      <text x="324" y="620" text-anchor="middle" fill="#5B6472">野火</text>
+      <text x="388" y="620" fill="#5B6472">精确整数 / 2 文件</text>
+      <text x="626" y="620" text-anchor="middle" fill="#5B6472">0 → 0</text>
+      <text x="762" y="620" text-anchor="middle" fill="#5B6472">双错持平</text>
+    </g>
+  </g>
+
+  <!-- Right Reference Context Panel -->
+  <g id="p05-reference-panel" data-pptx-bounds="848 122 384 516">
+    <rect x="848" y="122" width="384" height="516" fill="#F1F3F6"/>
+    <rect x="848" y="122" width="384" height="4" fill="#C84B31"/>
+
+    <use data-icon="tabler-outline/layers-subtract" x="868" y="142" width="20" height="20" fill="#C84B31" stroke-width="2"/>
+    <text x="896" y="158" font-size="18" font-weight="bold" fill="#C84B31">T1 黄金核心汇总（仅作参考）</text>
+
+    <text x="868" y="216" font-size="40" font-weight="bold" fill="#1B365D">60% → <tspan fill="#C84B31">80%</tspan></text>
+    <text x="868" y="246" font-size="14" fill="#1F2937">
+      <tspan x="868" dy="0">Arm 1 裸跑 6/10 → Arm 2 <tspan font-weight="bold" fill="#C84B31">8/10 (+20.0 pp)</tspan></tspan>
+      <tspan x="868" dy="23">配对变化：<tspan font-weight="bold" fill="#1B365D">+2 救活 / 0 带偏</tspan> · McNemar p=0.50</tspan>
+      <tspan x="868" dy="23" fill="#5B6472">样本分布：legal 5 · env 2 · wildfire 2 · astro 1</tspan>
+      <tspan x="868" dy="23" fill="#5B6472">同款 27B 评估 · 6.2-sol Evo 零题库建层</tspan>
+    </text>
+
+    <line x1="868" y1="342" x2="1212" y2="342" stroke="#D6DBE2" stroke-width="1"/>
+
+    <use data-icon="tabler-outline/table" x="868" y="362" width="20" height="20" fill="#1B365D" stroke-width="2"/>
+    <text x="896" y="378" font-size="18" font-weight="bold" fill="#1B365D">104 题盲审嵌套参考背景</text>
+
+    <g font-size="14" fill="#1F2937">
+      <text x="868" y="412" font-weight="bold" fill="#1B365D">T1 黄金核心（10 题）</text>
+      <text x="1212" y="412" text-anchor="end" font-weight="bold" fill="#C84B31">60.0% → 80.0%</text>
+
+      <text x="868" y="446">T1 + T2 纯净高价值（19 题）</text>
+      <text x="1212" y="446" text-anchor="end" font-weight="bold">52.6% → 73.7%</text>
+
+      <text x="868" y="480">全部题干纯净（23 题）</text>
+      <text x="1212" y="480" text-anchor="end" font-weight="bold">56.5% → 73.9%</text>
+
+      <text x="868" y="514" fill="#5B6472">T2 全集（46 题）</text>
+      <text x="1212" y="514" text-anchor="end" fill="#5B6472">46.8% → 55.7%</text>
+
+      <text x="868" y="548" fill="#5B6472">T3 建模(3) / T4 不可审(45)</text>
+      <text x="1212" y="548" text-anchor="end" fill="#5B6472">T4 29.2% → 29.6%</text>
+    </g>
+
+    <line x1="868" y1="572" x2="1212" y2="572" stroke="#D6DBE2" stroke-width="1"/>
+    <text x="868" y="598" font-size="14" fill="#5B6472">
+      <tspan x="868" dy="0">全量 93 客观题：40.8% → 47.0% (+6.2 pp, +11/-4)</tspan>
+      <tspan x="868" dy="22">6 域建层总成本：7 次调用 · 31.2 万 tokens · 54 分钟</tspan>
+    </text>
+  </g>
+
+  <!-- Page Footer -->
+  <g id="p05-footer" data-pptx-bounds="48 656 1184 40">
+    <line x1="48" y1="658" x2="1232" y2="658" stroke="#D6DBE2" stroke-width="1"/>
+    <text x="48" y="682" font-size="14" fill="#5B6472">承上启下：P02–P05 完成双基准一手实测对齐；P06–P08 进一步拆解自动层与标准层差距、四阶段泛化瓶颈及离线建层路线。</text>
+  </g>
+</svg>

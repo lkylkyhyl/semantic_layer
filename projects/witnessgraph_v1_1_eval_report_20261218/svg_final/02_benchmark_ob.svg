@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" font-family="Microsoft YaHei, Arial, sans-serif" data-pptx-page-role="content">
+  <rect id="bg" data-pptx-role="background" x="0" y="0" width="1280" height="720" fill="#F8FAFC" />
+  <rect id="top-rule" data-pptx-role="decoration" x="0" y="0" width="1280" height="4" fill="#0F294A" />
+
+  <g id="header" data-pptx-bounds="56 20 1168 118">
+    <text x="56" y="44" font-size="16" font-weight="bold" fill="#2563EB">PART 01 · 三大正交评测基准（1 / 3）</text>
+    <text x="56" y="88" font-family="SimSun, Cambria, serif" font-size="36" font-weight="bold" fill="#0F294A">基准一：OntologyBench T1（OB-99）— 异构数据湖建图</text>
+    <text x="56" y="122" font-size="20" fill="#64748B">覆盖 99 个真实多格式数据湖，检验沙箱隔离下从原始表端到端生成三层规范本体的综合质量</text>
+    <line x1="56" y1="136" x2="1224" y2="136" stroke="#CBD5E1" stroke-width="1" />
+  </g>
+
+  <g id="col-1-composition" data-pptx-bounds="56 150 366 428">
+    <rect x="56" y="150" width="366" height="428" rx="4" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1" />
+    <rect x="56" y="150" width="366" height="4" fill="#0F294A" />
+    
+  <g transform="translate(74, 172) scale(1.08333)" fill="none" stroke="#0F294A" stroke-width="2">
+    <path d="M4 6a8 3 0 1 0 16 0a8 3 0 1 0 -16 0" />
+    <path d="M4 6v6a8 3 0 0 0 16 0v-6" />
+    <path d="M4 12v6a8 3 0 0 0 16 0v-6" />
+  </g>
+    <text x="110" y="194" font-size="24" font-weight="bold" fill="#0F294A">01 有什么组成</text>
+    <line x1="74" y1="212" x2="404" y2="212" stroke="#E2E8F0" stroke-width="1" />
+
+    <text font-size="20" fill="#0F294A" x="74" y="244" font-weight="bold">99 个真实异构数据湖（3 大套件）</text><rect x="74" y="260" width="330" height="44" rx="3" fill="#F1F5F9" />
+    <text x="86" y="288" font-size="18" fill="#1E293B"><tspan font-weight="bold" fill="#0F294A">BI-Bench（83 湖）</tspan>商业分析多表湖</text>
+
+    <rect x="74" y="314" width="330" height="44" rx="3" fill="#F1F5F9" />
+    <text x="86" y="342" font-size="18" fill="#1E293B"><tspan font-weight="bold" fill="#0F294A">FDA-Bench（10 湖）</tspan>金融与业务湖</text>
+
+    <rect x="74" y="368" width="330" height="44" rx="3" fill="#EFF6FF" />
+    <text x="86" y="396" font-size="18" fill="#1E293B"><tspan font-weight="bold" fill="#2563EB">KramaBench（6 湖）</tspan>超大型科研湖</text>
+
+    <text font-size="18" fill="#1E293B" x="74" y="440">格式混杂：CSV/TSV/XLSX/Parquet，</text><text font-size="18" fill="#1E293B" x="74" y="466">含脏表头、分片文件族与隐式键。</text><g id="p02-krama-callout" data-pptx-authoring="preset" data-pptx-object="shape" data-pptx-prst="snip1Rect" data-pptx-frame="74 484 330 74" data-pptx-av-adj="val 16000" fill="#FEF3C7" stroke="#D97706" stroke-width="1.2">
+      <path d="M 74 484 L 392.16 484 L 404 495.84 L 404 558 L 74 558 Z" />
+    </g>
+    <text font-size="16" fill="#92400E" x="88" y="512" font-weight="bold">极端规模样例：Krama / astronomy</text><text font-size="16" fill="#92400E" x="88" y="536">1,538 个分片文件 / 42,387 列 → 22 逻辑表</text></g>
+
+  <g id="p02-arrow-1" data-pptx-authoring="preset" data-pptx-object="shape" data-pptx-prst="rightArrow" data-pptx-frame="426 200 26 22" fill="#2563EB" stroke="none">
+    <path d="M 426 205.5 L 441 205.5 L 441 200 L 452 211 L 441 222 L 441 216.5 L 426 216.5 Z" />
+  </g>
+
+  <g id="col-2-protocol" data-pptx-bounds="458 150 366 428">
+    <rect x="458" y="150" width="366" height="428" rx="4" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1" />
+    <rect x="458" y="150" width="366" height="4" fill="#2563EB" />
+    
+  <g transform="translate(476, 172) scale(1.08333)" fill="none" stroke="#2563EB" stroke-width="2">
+    <path d="M11.46 20.846a12 12 0 0 1 -7.96 -14.846a12 12 0 0 0 8.5 -3a12 12 0 0 0 8.5 3a12 12 0 0 1 -.09 7.06" />
+    <path d="M15 19l2 2l4 -4" />
+  </g>
+    <text x="512" y="194" font-size="24" font-weight="bold" fill="#0F294A">02 怎么评测</text>
+    <line x1="476" y1="212" x2="806" y2="212" stroke="#E2E8F0" stroke-width="1" />
+
+    <text font-size="18" fill="#0F294A" x="476" y="242" font-weight="bold">1. 沙箱隔离与时间上限</text><text font-size="16" fill="#1E293B" x="476" y="268"><tspan>Landlock 断网沙箱，单湖上限 <tspan font-weight="bold">1,800s</tspan>，</tspan></text><text font-size="16" fill="#1E293B" x="476" y="292">仅允许读取脱敏 ./lake/ 原始数据。</text><text font-size="18" fill="#0F294A" x="476" y="330" font-weight="bold">2. 三件套交付与四重校验</text><text font-size="16" fill="#1E293B" x="476" y="356">交付 semantic / ontology / mapping</text><text font-size="16" fill="#1E293B" x="476" y="380">三份 Ossie+EOB YAML；须通过 3 份</text><text font-size="16" fill="#1E293B" x="476" y="404">Schema 校验及 check_eob 0 错误。</text><text font-size="18" fill="#DC2626" x="476" y="446" font-weight="bold">3. 事后审计与严格零分制</text><text font-size="16" fill="#1E293B" x="476" y="472">官方 eob_t1.audit 审查越界与外连；</text><text font-size="16" fill="#1E293B" x="476" y="496">超时、格式错、无输出或审计违规</text><text font-size="16" fill="#1E293B" x="476" y="520"><tspan>一律记 <tspan font-weight="bold" fill="#DC2626">0 分</tspan>，由官方 score_t1 打分。</tspan></text></g>
+
+  <g id="p02-arrow-2" data-pptx-authoring="preset" data-pptx-object="shape" data-pptx-prst="rightArrow" data-pptx-frame="828 200 26 22" fill="#2563EB" stroke="none">
+    <path d="M 828 205.5 L 843 205.5 L 843 200 L 854 211 L 843 222 L 843 216.5 L 828 216.5 Z" />
+  </g>
+
+  <g id="col-3-metrics" data-pptx-bounds="860 150 364 428">
+    <rect x="860" y="150" width="364" height="428" rx="4" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1" />
+    <rect x="860" y="150" width="364" height="4" fill="#059669" />
+    
+  <g transform="translate(878, 172) scale(1.08333)" fill="none" stroke="#059669" stroke-width="2">
+    <path d="M9.615 20h-2.615a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v8" />
+    <path d="M14 19l2 2l4 -4" />
+    <path d="M9 8h4" />
+    <path d="M9 12h2" />
+  </g>
+    <text x="914" y="194" font-size="24" font-weight="bold" fill="#0F294A">03 评测什么（11 项）</text>
+    <line x1="878" y1="212" x2="1206" y2="212" stroke="#E2E8F0" stroke-width="1" />
+
+    <rect x="878" y="228" width="328" height="122" rx="3" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1" />
+    <rect x="878" y="228" width="4" height="122" fill="#0F294A" />
+    <text x="894" y="254" font-size="18" font-weight="bold" fill="#0F294A">S · 语义模型层（5 项）</text>
+    <text font-size="15" fill="#1E293B" x="894" y="282">· parse（解析）· grain（主键粒度）</text><text font-size="15" fill="#1E293B" x="894" y="306">· join_semantic_f1（表间关联语义）</text><text font-size="15" fill="#1E293B" x="894" y="330">· attr_semantics（单位/枚举）· metrics</text><rect x="878" y="362" width="328" height="92" rx="3" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1" />
+    <rect x="878" y="362" width="4" height="92" fill="#2563EB" />
+    <text x="894" y="388" font-size="18" font-weight="bold" fill="#2563EB">M · 映射层（3 项）</text>
+    <text font-size="15" fill="#1E293B" x="894" y="416">· column_binding · concept_match</text><text font-size="15" fill="#1E293B" x="894" y="440">· conditional_mapping（条件映射）</text><rect x="878" y="466" width="328" height="92" rx="3" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1" />
+    <rect x="878" y="466" width="4" height="92" fill="#059669" />
+    <text x="894" y="492" font-size="18" font-weight="bold" fill="#059669">O · 本体层（3 项）</text>
+    <text font-size="15" fill="#1E293B" x="894" y="520">· relations（关系）· hierarchy（继承）</text><text font-size="15" fill="#1E293B" x="894" y="544">· constraints（可执行数据约束）</text></g>
+
+  <g id="ob-formula" data-pptx-replace-with="formula" data-pptx-x="56" data-pptx-y="592" data-pptx-width="612" data-pptx-height="78" data-pptx-bounds="56 592 612 78">
+    <metadata type="application/json">{"latex":"\\text{Objective} = \\frac{S + M + O}{3}, \\quad \\text{OB-99} = \\frac{\\bar{O}_{\\text{BI}} + \\bar{O}_{\\text{FDA}} + \\bar{O}_{\\text{Krama}}}{3}","display":"block","font_size":18,"color":"#0F294A","align":"center"}</metadata>
+    <rect x="56" y="592" width="612" height="78" rx="4" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1" />
+    <text x="362" y="637" font-family="Cambria, SimSun, serif" font-size="17" font-weight="bold" fill="#0F294A" text-anchor="middle">Objective = (S+M+O)/3,   OB-99 = (BI+FDA+Krama)/3</text>
+  </g>
+
+  <g id="ob-weight-note" data-pptx-bounds="684 592 540 78">
+    <rect x="684" y="592" width="540" height="78" rx="4" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1" />
+    <text font-size="15" fill="#0F294A" x="702" y="622" font-weight="bold">三套件等权：BI (83)、FDA (10)、Krama (6) 各占 1/3</text><text font-size="15" fill="#1E293B" x="702" y="648">Krama 单湖权重 ≈ BI 14 湖，大湖交付成败高度敏感。</text></g>
+
+  <g id="footer" data-pptx-role="footer" data-pptx-bounds="56 680 1168 30" font-size="14" fill="#64748B">
+    <text x="56" y="700">来源：OntologyBench (arXiv:2612.10226) · 官方 score_t1.py / score_report_11metrics.py 协议</text>
+    <text x="1224" y="700" text-anchor="end">02 / 09</text>
+  </g>
+</svg>

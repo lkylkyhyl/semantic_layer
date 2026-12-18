@@ -1,0 +1,156 @@
+{
+  "total_scenarios": 58,
+  "errors": 0,
+  "statuses": {
+    "invalid_prediction": 2,
+    "no_output": 1,
+    "ok": 54,
+    "parse_error:Malformed mapping": 1
+  },
+  "valid_scored": 54,
+  "real_world": {
+    "n": 4,
+    "mapping_based": {
+      "cls_precision": 0.4284,
+      "cls_recall": 0.3506,
+      "cls_f1": 0.3615,
+      "rel_precision": 0.1949,
+      "rel_recall": 0.1695,
+      "rel_f1": 0.1813,
+      "attr_precision": 0.3142,
+      "attr_recall": 0.4253,
+      "attr_f1": 0.3559,
+      "macro_f1": 0.2996
+    },
+    "name_based": {
+      "cls_precision": 0.4028,
+      "cls_recall": 0.3472,
+      "cls_f1": 0.3577,
+      "rel_precision": 0.0175,
+      "rel_recall": 0.0154,
+      "rel_f1": 0.0164,
+      "attr_precision": 0.1834,
+      "attr_recall": 0.3058,
+      "attr_f1": 0.2272,
+      "macro_f1": 0.2004
+    },
+    "per_db": {
+      "real_world__iswc": {
+        "cls_precision": 0.8,
+        "cls_recall": 0.6667,
+        "cls_f1": 0.7273,
+        "rel_precision": 0.4286,
+        "rel_recall": 0.375,
+        "rel_f1": 0.4,
+        "attr_precision": 0.4828,
+        "attr_recall": 0.56,
+        "attr_f1": 0.5185,
+        "macro_f1": 0.5486
+      },
+      "real_world__mondial": {
+        "cls_precision": 0.55,
+        "cls_recall": 0.6667,
+        "cls_f1": 0.6027,
+        "rel_precision": 0.3509,
+        "rel_recall": 0.303,
+        "rel_f1": 0.3252,
+        "attr_precision": 0.4481,
+        "attr_recall": 0.8118,
+        "attr_f1": 0.5774,
+        "macro_f1": 0.5018
+      },
+      "real_world__npd": {
+        "cls_precision": 0.0,
+        "cls_recall": 0.0,
+        "cls_f1": 0.0,
+        "rel_precision": 0.0,
+        "rel_recall": 0.0,
+        "rel_f1": 0.0,
+        "attr_precision": 0.0,
+        "attr_recall": 0.0,
+        "attr_f1": 0.0,
+        "macro_f1": 0.0
+      },
+      "real_world__rba": {
+        "cls_precision": 0.3636,
+        "cls_recall": 0.069,
+        "cls_f1": 0.1159,
+        "rel_precision": 0.0,
+        "rel_recall": 0.0,
+        "rel_f1": 0.0,
+        "attr_precision": 0.3258,
+        "attr_recall": 0.3295,
+        "attr_f1": 0.3277,
+        "macro_f1": 0.1479
+      }
+    }
+  },
+  "micro_all": {
+    "n": 54,
+    "mapping_based": {
+      "cls_precision": 0.8562,
+      "cls_recall": 0.7836,
+      "cls_f1": 0.8013,
+      "rel_precision": 0.6389,
+      "rel_recall": 0.6133,
+      "rel_f1": 0.6104,
+      "attr_precision": 0.7657,
+      "attr_recall": 0.7397,
+      "attr_f1": 0.7424,
+      "macro_f1": 0.718
+    },
+    "name_based": {
+      "cls_precision": 0.9059,
+      "cls_recall": 0.862,
+      "cls_f1": 0.8689,
+      "rel_precision": 0.4367,
+      "rel_recall": 0.4398,
+      "rel_f1": 0.4377,
+      "attr_precision": 0.6681,
+      "attr_recall": 0.65,
+      "attr_f1": 0.6513,
+      "macro_f1": 0.6526
+    },
+    "by_category_macro_f1": {
+      "attributes": 0.5104,
+      "basic": 0.8254,
+      "complex": 0.5974,
+      "hierarchy": 0.618,
+      "nm_tables": 0.9347,
+      "normalized": 0.6568,
+      "one_to_n": 0.8334,
+      "one_to_one": 0.5111
+    }
+  },
+  "overall_macro_f1": {
+    "mapping_based": 0.6891,
+    "name_based": 0.6215
+  },
+  "run_signature": "9874e74e65ba2d30b43451b1c273f7668fbd5386f548fe9bee1cfa68bc2f9ca4",
+  "changed_scenarios": [
+    "micro__attributes__multi_value_attributes__hobbies",
+    "micro__basic__relationship__movie_director_with_attributes",
+    "micro__complex__scenario_c__component_supplier",
+    "micro__hierarchy__each_combination__reviewer_1",
+    "micro__hierarchy__normalized__reviewer_1",
+    "micro__nm_tables__ternary_relation__textbook_course_instructor",
+    "micro__normalized__same_concept_multiple_tables__library",
+    "micro__normalized__third_normal_form__person_address",
+    "micro__one_to_n__binary_n1__product_order",
+    "real_world__mondial",
+    "real_world__rba"
+  ],
+  "recovered_valid": [
+    "micro__attributes__multi_value_attributes__hobbies",
+    "micro__basic__relationship__movie_director_with_attributes",
+    "micro__complex__scenario_c__component_supplier",
+    "micro__hierarchy__each_combination__reviewer_1",
+    "micro__hierarchy__normalized__reviewer_1",
+    "micro__nm_tables__ternary_relation__textbook_course_instructor",
+    "micro__normalized__same_concept_multiple_tables__library",
+    "micro__normalized__third_normal_form__person_address",
+    "micro__one_to_n__binary_n1__product_order",
+    "real_world__mondial",
+    "real_world__rba"
+  ]
+}

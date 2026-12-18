@@ -1,0 +1,68 @@
+from pathlib import Path as P
+import json,hashlib
+from collections import Counter,defaultdict
+def j(f):return json.loads(P(f).read_text())
+R=P("wg_experiments/results/v1_2_eval")
+dirs=['ob_full99_auto','ob_full99_l0','burr_full58','dab_open200']
+au='wg_27b_auto';l0='wg_l0_full'
+def lines(f):return [json.loads(q)for q in f.read_text().splitlines() if q.strip()]
+def sha(f):return hashlib.sha256(f.read_bytes()).hexdigest()
+def readb(d):
+ p=R/d/('wg_l0_full' if d.endswith('_l0')else au)/'builds'
+ return j(next(p.glob('*/build.json'),p/'build.json'))
+
+J=P('wg_experiments/results/v1_2_eval/verify_298c67ef_20261218')
+def patch(b,phase=-1):
+ h=j(b/'build.json')
+ return j(b/'snapshots'/h['snapshots'][phase]/'patch.json')
+def epoch_row(b):
+ x=j(b/'build.json');ep=x['epochs']
+ d=dict(snapshot=x['snapshot_id'],revision=x['build_revision'],degraded=int(x['degraded']),seconds=x['seconds'])
+ if len(ep)>1:
+  for nr,e in enumerate(ep[1:],1):
+   for k in ('abstains','structural_reviews','new_conflicts','review_changes','resolved_slots','invalid_proposals','proposals','verification_rejected','transport_errors','lowering_errors','effective_evidence_delta'):
+    d[f'e{nr}_'+k]=e.get(k,0)
+   d[f'e{nr}_calls']=e['llm_usage'].get('calls',0)
+   d[f'e{nr}_tasks']=e.get('tasks',{})
+   d[f'e{nr}_attr']=e.get('attribute_items',{})
+   d[f'e{nr}_fallback']=int(bool(e.get('fallback')))
+ return d
+
+def inspect(q):
+ b=q/dirs[3]/au/'builds/context'
+ h=j(b/'build.json');s=b/'snapshots'/h['snapshot_id']
+ c=j(s/'dab/contract.json')
+ D={o['id']:o for o in patch(b)['objects']}
+ def walk(i,seen=None):
+  if seen is None: seen=set()
+  if i not in seen and i in D:
+   seen.add(i); v=D[i]
+   yield v
+   for n in v.get('args',[]):yield from walk(n,seen)
+ def name(o):
+  return json.loads(D[o['args'][0]]['value_json']) if o.get('op')=='PARAM' else o.get('name','-')
+ def fields(x):
+  return [D[o['owner']]['path']+'.'+o['name'] for o in walk(x)if o['id'].startswith('FieldRef:')]
+ def expr(k):
+  a=D[k];op=a.get('op')
+  if op=='COL':return str(D[a['args'][1]]['name'])
+  if op=='PARAM':return '$'+str(name(a))
+  if not op:return str(a.get('name')or a.get('kind'))
+  if op=='SCAN':return '<table>'
+  return op+('['+a['unit']+']'if a.get('unit')else '')+'('+','.join(expr(arg) for arg in a['args'] if arg in D)+')'
+ refs=[];pu=defaultdict(set);cts=[];plans=[]
+ for o in D.values():
+  if o.get('op')=='REF' and o.get('unit'):
+   pars=[str(name(t))for t in walk(o['id']) if t.get('op')=='PARAM']
+   for t in pars:pu[t].add(o['unit'])
+   refs.append(dict(expr=expr(o['id'])[:400],pars=pars,unit=o['unit'],fields=fields(o['id'])))
+  if o.get('kind')=='document_contract':
+   line=json.loads(D[o['evidence'][0]]['claim'])
+   out=dict(o['roles'])['result']
+   cts.append(dict(path=line.get('relative_path'),line=line.get('line_start'),end=line.get('line_end'),expr=expr(out)[:400],fields=fields(out)))
+  if o.get('kind')=='computation_steps':
+   plan=json.loads(D[dict(o['roles'])['plan']]['value_json'])
+   plans.append(plan)
+ err=Counter(t[-1]for t in h['epochs'][1]['errors'])
+ return dict(**epoch_row(b),contract_sha=sha(s/'dab/contract.json'),catalog=len(c['catalog']),views=dict(Counter(t.get('kind')for t in D.values()if t['id'].startswith('View:'))),ops=dict(Counter(t.get('op')for t in D.values()if t['id'].startswith('Expr:'))), unit_refs=refs,unit_conflicts={k:sorted(u)for k,u in pu.items() if len(u)>1},cancelled_divisions=sum(t.get('op')=='DIV' and t['args'][0]==t['args'][1]for t in D.values()),doc_contracts=sorted(cts,key=lambda x:(x['path']or '',x['line']or 0)),plans=plans,errors=dict(err))
+print(json.dumps({t:inspect(q)for t,q in [('v11',R.parent/'v1_1_eval'),('pre_hotfix',R),('v12',J)]},ensure_ascii=True))

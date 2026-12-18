@@ -1,0 +1,87 @@
+from pathlib import Path as P
+import json,hashlib
+from collections import Counter,defaultdict
+def j(f):return json.loads(P(f).read_text())
+R=P("wg_experiments/results/v1_2_eval")
+dirs=['ob_full99_auto','ob_full99_l0','burr_full58','dab_open200']
+au='wg_27b_auto';l0='wg_l0_full'
+def lines(f):return [json.loads(q)for q in f.read_text().splitlines() if q.strip()]
+def sha(f):return hashlib.sha256(f.read_bytes()).hexdigest()
+def readb(d):
+ p=R/d/('wg_l0_full' if d.endswith('_l0')else au)/'builds'
+ return j(next(p.glob('*/build.json'),p/'build.json'))
+
+J=P('wg_experiments/results/v1_2_eval/verify_298c67ef_20261218')
+def patch(b,phase=-1):
+ h=j(b/'build.json')
+ return j(b/'snapshots'/h['snapshots'][phase]/'patch.json')
+def epoch_row(b):
+ x=j(b/'build.json');ep=x['epochs']
+ d=dict(snapshot=x['snapshot_id'],revision=x['build_revision'],degraded=int(x['degraded']),seconds=x['seconds'])
+ if len(ep)>1:
+  for nr,e in enumerate(ep[1:],1):
+   for k in ('abstains','structural_reviews','new_conflicts','review_changes','resolved_slots','invalid_proposals','proposals','verification_rejected','transport_errors','lowering_errors','effective_evidence_delta'):
+    d[f'e{nr}_'+k]=e.get(k,0)
+   d[f'e{nr}_calls']=e['llm_usage'].get('calls',0)
+   d[f'e{nr}_tasks']=e.get('tasks',{})
+   d[f'e{nr}_attr']=e.get('attribute_items',{})
+   d[f'e{nr}_fallback']=int(bool(e.get('fallback')))
+ return d
+import yaml
+def sem(folder):
+ model=yaml.load(next(folder.glob('*.semantic_model.yaml')).read_bytes(),Loader=yaml.CSafeLoader)
+ ont=yaml.load(next(folder.glob('*.ontology.yaml')).read_bytes(),Loader=yaml.CSafeLoader)
+ fields={}
+ for t in model['datasets']:
+  for f in t.get('fields',[]):
+   for c in f.get('custom_extensions',[]):
+    if c.get('vendor_name')=='EOB':
+     item=json.loads(c['data'])
+     for k in ('unit','na_values','value_labels'):
+      if item.get(k):fields[t['name'],f['name'],k]=item[k]
+ entities={o['concept']:o for o in ont['ontology'] if o['type']!='ValueType'}
+ parents=Counter(v for o in entities.values()for v in (o.get('extends')or [])if v in entities)
+ return fields,parents,len(model['datasets'])
+def native(b):
+ p=patch(b); D={t['id']:t for t in p['objects']}
+ obs={};meta=defaultdict(dict);c=Counter()
+ for t in D.values():
+  if t['id'].startswith('DecisionSlot:') and t.get('backbone')=='UNDERDETERMINED':
+   c[t['kind']+'_uncertain']+=1
+  if t.get('kind')=='entity' and t['id'].startswith('View:'):
+   for k in t['evidence']:
+    if D[k].get('test')=='FIELD_SEMANTICS':
+     raw=json.loads(D[k]['claim']);obs[raw['field']]=raw['items']
+   for _,k in t['slots']:
+    slot=D[k]
+    if slot['kind']=='annotation' and slot['exposure']in ('DIRECT','CONDITIONAL'):
+     for f,v in json.loads(slot['selected']).get('fields',{}).items():
+      meta[f].update(v)
+ for k in ['unit','na_values','value_labels']:
+  c[k+'_obs']=sum(k in z for z in obs.values())
+  c[k+'_annot']=sum(k in z for z in meta.values())
+  c[k+'_extra']=sum(k in v and k not in obs.get(f,{})for f,v in meta.items())
+  c[k+'_erased']=sum(k in v and f in meta and k not in meta[f]for f,v in obs.items())
+  c[k+'_retained']=sum(k in v for v in (obs|meta).values())
+ return dict(c)
+rows=[];both={}
+for arm,dr in [(l0,dirs[1]),(au,dirs[0])]:
+ sub=R/dr/arm; runs=next((sub/'runs').iterdir())
+ for t in lines(sub/'scores-11metrics/runs.jsonl'):
+  lake=t['dataset']+'-'+t['unit'];b=sub/'builds'/lake;sc=t['score']
+  ext,parents,nd=sem(runs/lake/'eob')
+  rec=dict(unit=t['unit'],suite=t['dataset'],arm=arm,**epoch_row(b),**native(b),parents=dict(parents),datasets=nd)
+  for k in ['unit','na_values','value_labels']:
+   rec['published_'+k]=sum(c[-1]==k for c in ext)
+  if arm==l0:both[lake]=ext
+  else:
+   old=both[lake]
+   rec['extension_delta']={'added':len(ext.keys()-old.keys()),'removed':len(old.keys()-ext.keys()),'altered':sum(old[k]!=ext[k] for k in ext.keys()&old.keys())}
+  def numeric(t):return {k:n for k,n in t.items()if isinstance(n,(int,float))}
+  for k,v in sc['attributes'].items():rec['attr_'+k]=numeric(v)
+  for k,v in sc['layers'].items():
+   if isinstance(v,dict):rec[k]=numeric(v)
+  rec['concepts']=numeric(sc['concepts'])
+  rec['parse']=numeric(sc['parse'])
+  rows.append(rec)
+print(json.dumps(rows,ensure_ascii=True))

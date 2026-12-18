@@ -1,0 +1,135 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" data-pptx-page-role="cover" font-family="Microsoft YaHei, Arial, sans-serif">
+  <rect id="bg" data-pptx-role="background" x="0" y="0" width="1280" height="720" fill="#FAFAFA" />
+
+  
+  <g id="cover-left-rail" data-pptx-bounds="0 0 384 720">
+    <rect x="0" y="0" width="384" height="720" fill="#1B365D" />
+    <rect x="0" y="0" width="384" height="6" fill="#C84B31" />
+
+    <text x="44" y="64" font-size="14" font-weight="bold" fill="#CBD5E1" letter-spacing="1.5">方向二 · 实验数据与瓶颈诊断</text>
+    <line x1="44" y1="84" x2="340" y2="84" stroke="#3B5B87" stroke-width="1" />
+
+    
+    
+  <g transform="translate(44, 114) scale(0.916667)" fill="none" stroke="#E2E8F0" stroke-width="2">
+    <path d="M5 6a1 1 0 0 1 1 -1h12a1 1 0 0 1 1 1v12a1 1 0 0 1 -1 1h-12a1 1 0 0 1 -1 -1l0 -12" />
+    <path d="M9 9h6v6h-6l0 -6" />
+    <path d="M3 10h2" />
+    <path d="M3 14h2" />
+    <path d="M10 3v2" />
+    <path d="M14 3v2" />
+    <path d="M21 10h-2" />
+    <path d="M21 14h-2" />
+    <path d="M14 21v-2" />
+    <path d="M10 21v-2" />
+  </g>
+    <text x="76" y="131" font-size="18" font-weight="bold" fill="#FFFFFF">统一推理模型</text>
+    <text fill="#CBD5E1" font-size="15" x="44" y="160">
+      <tspan>qwen3.8-27b-fp8</tspan>
+      </text><text fill="#CBD5E1" font-size="15" x="44" y="184"><tspan>关闭思考模式 · 交互上限 10 轮</tspan>
+    </text><line x1="44" y1="210" x2="340" y2="210" stroke="#2D4A75" stroke-width="1" />
+
+    
+  <g transform="translate(44, 232) scale(0.916667)" fill="none" stroke="#E2E8F0" stroke-width="2">
+    <path d="M4 6a8 3 0 1 0 16 0a8 3 0 1 0 -16 0" />
+    <path d="M4 6v6a8 3 0 0 0 16 0v-6" />
+    <path d="M4 12v6a8 3 0 0 0 16 0v-6" />
+  </g>
+    <text x="76" y="249" font-size="18" font-weight="bold" fill="#FFFFFF">DABstep 401 题严格切分</text>
+    <text fill="#CBD5E1" font-size="15" x="44" y="278">
+      <tspan>首批 (r3)：100 题（简单 18 / 困难 82）</tspan>
+      </text><text fill="#CBD5E1" font-size="15" x="44" y="302"><tspan>二批 (r4)：100 题（简单 16 / 困难 84）</tspan>
+      </text><text fill="#CBD5E1" font-size="15" x="44" y="326"><tspan>封存盲测集：195 题（永久冻结未触碰）</tspan>
+      </text><text fill="#CBD5E1" font-size="15" x="44" y="350"><tspan>官方开发集交集：6 题排除（零重叠）</tspan>
+    </text><line x1="44" y1="382" x2="340" y2="382" stroke="#2D4A75" stroke-width="1" />
+
+    
+  <g transform="translate(44, 404) scale(0.916667)" fill="none" stroke="#E2E8F0" stroke-width="2">
+    <path d="M11.46 20.846a12 12 0 0 1 -7.96 -14.846a12 12 0 0 0 8.5 -3a12 12 0 0 0 8.5 3a12 12 0 0 1 -.09 7.06" />
+    <path d="M15 19l2 2l4 -4" />
+  </g>
+    <text x="76" y="421" font-size="18" font-weight="bold" fill="#FFFFFF">实测口径与守卫</text>
+    <text fill="#CBD5E1" font-size="15" x="44" y="450">
+      <tspan>双口径并报：审计口径 / 官方口径</tspan>
+      </text><text fill="#CBD5E1" font-size="15" x="44" y="474"><tspan>第二批并发锁冲突：0 / 600（已清零）</tspan>
+      </text><text fill="#CBD5E1" font-size="15" x="44" y="498"><tspan>2521 号空串题已加状态守卫修正</tspan>
+    </text><line x1="44" y1="530" x2="340" y2="530" stroke="#2D4A75" stroke-width="1" />
+
+    
+  <g transform="translate(44, 552) scale(0.916667)" fill="none" stroke="#E2E8F0" stroke-width="2">
+    <path d="M8 6a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2l0 -8" />
+    <path d="M16 16v2a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2v-8a2 2 0 0 1 2 -2h2" />
+  </g>
+    <text x="76" y="569" font-size="18" font-weight="bold" fill="#FFFFFF">汇报结构（共 8 页）</text>
+    <text fill="#CBD5E1" font-size="15" x="44" y="598">
+      <tspan>P02–P05：双基准一手实测数据底座</tspan>
+      </text><text fill="#CBD5E1" font-size="15" x="44" y="622"><tspan>P06–P08：差距、瓶颈诊断与建层路线</tspan>
+    </text><text x="44" y="684" font-size="14" fill="#94A3B8">数据截至 2026-12-04 · 课题组阶段性汇报</text>
+  </g>
+
+  
+  <g id="cover-title-block" data-pptx-bounds="432 88 800 228">
+    <rect x="432" y="96" width="72" height="4" fill="#C84B31" />
+    <text x="432" y="130" font-size="16" font-weight="bold" fill="#5B6472" letter-spacing="1">阶段性实验数据、差距拆解与离线建层路线</text>
+    <text x="432" y="198" font-family="SimSun, Cambria, serif" font-size="44" font-weight="bold" fill="#1B365D">方向二阶段性实验数据与瓶颈分析</text>
+    <text fill="#1F2937" font-size="22" x="432" y="256">
+      <tspan>主轴：<tspan font-weight="bold" fill="#1B365D">DABstep 200 题</tspan>全量实测、差距拆解与离线建层路线</tspan>
+      </text><text fill="#1F2937" font-size="22" x="432" y="292"><tspan>辅证：<tspan font-weight="bold" fill="#C84B31">KramaBench 104 题盲审</tspan>（T1 黄金 10 题 / 纯净 23 题）</tspan>
+    </text></g>
+
+  
+  <g id="cover-kpi-strip" data-pptx-bounds="432 356 800 212">
+    
+    <rect x="432" y="356" width="252" height="212" fill="#F1F3F6" />
+    <rect x="432" y="356" width="252" height="4" fill="#1B365D" />
+    
+  <g transform="translate(454, 378)" fill="none" stroke="#1B365D" stroke-width="2">
+    <path d="M4 6a8 3 0 1 0 16 0a8 3 0 1 0 -16 0" />
+    <path d="M4 6v6a8 3 0 0 0 16 0v-6" />
+    <path d="M4 12v6a8 3 0 0 0 16 0v-6" />
+  </g>
+    <text x="488" y="397" font-size="18" font-weight="bold" fill="#1B365D">DABstep 主测</text>
+    <text x="454" y="458" font-size="44" font-weight="bold" fill="#1B365D">200 题</text>
+    <text fill="#1F2937" font-size="15" x="454" y="498">
+      <tspan>简单 34 题 + 困难 166 题</tspan>
+      </text><text fill="#1F2937" font-size="15" x="454" y="522"><tspan fill="#5B6472">首批 r3 (100) + 二批 r4 (100)</tspan>
+      </text><text fill="#1F2937" font-size="15" x="454" y="546"><tspan fill="#5B6472">去指南冲突口径 188 题</tspan>
+    </text><rect x="706" y="356" width="252" height="212" fill="#F1F3F6" />
+    <rect x="706" y="356" width="252" height="4" fill="#2E6F7E" />
+    
+  <g transform="translate(728, 378)" fill="none" stroke="#2E6F7E" stroke-width="2">
+    <path d="M3 13a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -6" />
+    <path d="M15 9a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v10a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -10" />
+    <path d="M9 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v14a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -14" />
+    <path d="M4 20h14" />
+  </g>
+    <text x="762" y="397" font-size="18" font-weight="bold" fill="#2E6F7E">同款 27B 对照</text>
+    <text x="728" y="458" font-size="44" font-weight="bold" fill="#2E6F7E">11 臂</text>
+    <text fill="#1F2937" font-size="15" x="728" y="498">
+      <tspan>本地 6 臂：1,200 次运行</tspan>
+      </text><text fill="#1F2937" font-size="15" x="728" y="522"><tspan fill="#5B6472">外部标准参照 5 臂全覆盖</tspan>
+      </text><text fill="#1F2937" font-size="15" x="728" y="546"><tspan fill="#5B6472">本地并集 48.5% · 标准 69.5%</tspan>
+    </text><rect x="980" y="356" width="252" height="212" fill="#F1F3F6" />
+    <rect x="980" y="356" width="252" height="4" fill="#C84B31" />
+    
+  <g transform="translate(1002, 378)" fill="none" stroke="#C84B31" stroke-width="2">
+    <path d="M8 6a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2l0 -8" />
+    <path d="M16 16v2a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2v-8a2 2 0 0 1 2 -2h2" />
+  </g>
+    <text x="1036" y="397" font-size="18" font-weight="bold" fill="#C84B31">KramaBench 辅证</text>
+    <text x="1002" y="458" font-size="44" font-weight="bold" fill="#C84B31">10 题</text>
+    <text fill="#1F2937" font-size="15" x="1002" y="498">
+      <tspan>T1 黄金核心（跨领域参考）</tspan>
+      </text><text fill="#1F2937" font-size="15" x="1002" y="522"><tspan fill="#5B6472">104 题全库盲审（纯净 23 题）</tspan>
+      </text><text fill="#1F2937" font-size="15" x="1002" y="546"><tspan fill="#5B6472">裸跑 60% → 建层 80%</tspan>
+    </text></g>
+
+  
+  <g id="cover-scope-footer" data-pptx-bounds="432 608 800 84">
+    <line x1="432" y1="610" x2="1232" y2="610" stroke="#D6DBE2" stroke-width="1" />
+    <text x="432" y="634" font-size="16" font-weight="bold" fill="#1B365D">汇报目录（共 8 页：5 页一手数据 + 3 页分析与方向）</text>
+    <text fill="#5B6472" font-size="14" x="432" y="658">
+      <tspan>P02 DABstep 总榜 · P03 九大任务族 · P04 显著性与遥测 · P05 KramaBench 参考</tspan>
+      </text><text fill="#5B6472" font-size="14" x="432" y="679"><tspan>P06 自动层与标准层差距 · P07 四阶段泛化瓶颈诊断 · P08 离线建层主线与验真备选</tspan>
+    </text></g>
+</svg>

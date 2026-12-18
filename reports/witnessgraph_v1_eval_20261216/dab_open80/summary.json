@@ -1,0 +1,148 @@
+{
+  "wg_l0_full": {
+    "split": "open80",
+    "overall": {
+      "n": 80,
+      "official_correct": 23,
+      "official_acc": 0.2875,
+      "audited_ext_correct": 24,
+      "audited_ext_acc": 0.3
+    },
+    "easy": {
+      "n": 20,
+      "official_correct": 15,
+      "official_acc": 0.75,
+      "audited_ext_correct": 16,
+      "audited_ext_acc": 0.8
+    },
+    "hard": {
+      "n": 60,
+      "official_correct": 8,
+      "official_acc": 0.13333333333333333,
+      "audited_ext_correct": 8,
+      "audited_ext_acc": 0.13333333333333333
+    },
+    "turns": {
+      "n": 80,
+      "mean": 8.8875,
+      "p50": 11.0,
+      "p95": 11,
+      "max": 11
+    },
+    "solver": {
+      "model": "qwen3.8-27b-fp8",
+      "endpoint": "http://127.0.0.1:18188/v1",
+      "max_turns": 10,
+      "workers": 4,
+      "enable_thinking": false,
+      "prompt_tokens": 5663301,
+      "completion_tokens": 100012
+    },
+    "errors": 0,
+    "catalog": {
+      "passed": true,
+      "roots": 102,
+      "p50": 974.0,
+      "p95": 2618,
+      "maximum": 3793,
+      "truncation": 0,
+      "complete": 102,
+      "executable": 90,
+      "sources": 7
+    },
+    "resolve": {
+      "n": 78,
+      "mean": 1964.628205128205,
+      "p50": 1870.0,
+      "p95": 3435,
+      "max": 3649,
+      "truncation": 0
+    },
+    "build_seconds": 2.771573547972366,
+    "llm_usage": {
+      "calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "repairs": 0,
+      "invalid_proposals": 0,
+      "abstains": 0,
+      "elapsed_s": 0,
+      "endpoints": []
+    },
+    "degraded": 0
+  },
+  "wg_27b_auto": {
+    "split": "open80",
+    "overall": {
+      "n": 80,
+      "official_correct": 19,
+      "official_acc": 0.2375,
+      "audited_ext_correct": 21,
+      "audited_ext_acc": 0.2625
+    },
+    "easy": {
+      "n": 20,
+      "official_correct": 12,
+      "official_acc": 0.6,
+      "audited_ext_correct": 14,
+      "audited_ext_acc": 0.7
+    },
+    "hard": {
+      "n": 60,
+      "official_correct": 7,
+      "official_acc": 0.11666666666666667,
+      "audited_ext_correct": 7,
+      "audited_ext_acc": 0.11666666666666667
+    },
+    "turns": {
+      "n": 80,
+      "mean": 8.7,
+      "p50": 11.0,
+      "p95": 11,
+      "max": 11
+    },
+    "solver": {
+      "model": "qwen3.8-27b-fp8",
+      "endpoint": "http://127.0.0.1:18188/v1",
+      "max_turns": 10,
+      "workers": 4,
+      "enable_thinking": false,
+      "prompt_tokens": 6337318,
+      "completion_tokens": 90700
+    },
+    "errors": 0,
+    "catalog": {
+      "passed": true,
+      "roots": 150,
+      "p50": 2407.0,
+      "p95": 7711,
+      "maximum": 8073,
+      "truncation": 0,
+      "complete": 150,
+      "executable": 135,
+      "sources": 7
+    },
+    "resolve": {
+      "n": 66,
+      "mean": 7721.151515151515,
+      "p50": 7618.5,
+      "p95": 11258,
+      "max": 14614,
+      "truncation": 0
+    },
+    "build_seconds": 70.3509533079341,
+    "llm_usage": {
+      "calls": 111,
+      "prompt_tokens": 88267,
+      "completion_tokens": 13417,
+      "repairs": 7,
+      "invalid_proposals": 3,
+      "abstains": 29,
+      "elapsed_s": 261.15115170297213,
+      "endpoints": [
+        "http://127.0.0.1:18188/v1"
+      ]
+    },
+    "degraded": 0
+  }
+}

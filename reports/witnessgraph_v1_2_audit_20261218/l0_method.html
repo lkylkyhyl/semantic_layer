@@ -1,0 +1,739 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WitnessGraph L0 · 对照流水线看懂三个真实决策</title>
+<style>
+*{box-sizing:border-box}
+:root{
+  --bg:#f3f5f4;--card:#ffffff;--ink:#162d36;--muted:#526771;--line:#dbe4e2;
+  --teal:#0f6c62;--teal-soft:#ebf6f3;--teal-line:#9ad0c6;
+  --navy:#163b45;--amber:#a85519;--amber-soft:#fff6ea;--amber-line:#e7ba84;
+  --red:#b42318;--red-soft:#fef2f2;--red-line:#f0b4b0;
+  --blue:#1d4ed8;--blue-soft:#eff6ff;--blue-line:#bfdbfe;
+}
+body{margin:0;background:var(--bg);color:var(--ink);font:15.5px/1.75 "Microsoft YaHei","PingFang SC",sans-serif}
+main{max-width:1080px;margin:30px auto 44px;padding:0 20px}
+.kicker{display:inline-block;font:600 12.5px/1.5 Consolas,monospace;letter-spacing:.8px;color:var(--teal);background:var(--teal-soft);border:1px solid var(--teal-line);padding:3px 10px;border-radius:999px}
+h1{font-size:clamp(24px,3.6vw,34px);line-height:1.25;margin:12px 0 8px;color:var(--navy)}
+.lead{color:var(--muted);margin:0 0 22px;font-size:15.5px}
+
+/* 5-stage pipeline overview */
+.pipe-wrap{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin:0 0 22px}
+.pipe-title{font-size:14px;font-weight:700;color:var(--navy);margin:0 0 12px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.pipe-title span{font-weight:400;color:var(--muted);font-size:13px}
+.pipe{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.pstep{background:#f7faf9;border:1px solid var(--line);border-top:3px solid var(--teal);border-radius:10px;padding:11px 12px;position:relative}
+.pstep .num{font:700 12px/1 Consolas,monospace;color:var(--teal);letter-spacing:.5px}
+.pstep .name{font-size:14.5px;font-weight:700;color:var(--navy);margin:4px 0}
+.pstep .desc{font-size:12.5px;line-height:1.55;color:var(--muted);margin:0}
+.pstep .mod{margin-top:7px;font:11.5px/1.3 Consolas,monospace;color:#3b5a63;background:#e8f1ef;display:inline-block;padding:2px 6px;border-radius:4px}
+
+/* Tabs */
+input[name="tab"]{position:absolute;opacity:0;width:1px;height:1px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 0}
+label.tab-btn{cursor:pointer;display:inline-flex;align-items:center;gap:8px;padding:10px 16px;font-weight:700;font-size:14.5px;color:#475c66;background:#e4ecea;border:1px solid transparent;border-radius:10px 10px 0 0;transition:.15s}
+label.tab-btn .dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+label[for="a"] .dot{background:var(--teal)}
+label[for="b"] .dot{background:var(--red)}
+label[for="c"] .dot{background:var(--amber)}
+#a:checked~.tabs label[for="a"],#b:checked~.tabs label[for="b"],#c:checked~.tabs label[for="c"]{
+  background:var(--navy);color:#fff;border-color:var(--navy)
+}
+input:focus-visible~.tabs label{outline:2px solid var(--blue)}
+
+section.case{display:none;background:var(--card);border:1px solid var(--line);border-radius:0 14px 14px 14px;padding:clamp(18px,3.2vw,30px);margin:0 0 22px}
+#a:checked~#A,#b:checked~#B,#c:checked~#C{display:block}
+.case-meta{font:600 12.5px/1.5 Consolas,monospace;color:var(--teal);letter-spacing:.6px}
+h2{font-size:22px;margin:6px 0 10px;color:var(--navy)}
+.tldr{padding:12px 15px;border-radius:10px;margin:0 0 18px;font-size:15px}
+#A .tldr{background:var(--teal-soft);border-left:4px solid var(--teal)}
+#B .tldr{background:var(--red-soft);border-left:4px solid var(--red)}
+#C .tldr{background:var(--amber-soft);border-left:4px solid var(--amber)}
+
+/* Relation diagram */
+.rel-box{display:grid;grid-template-columns:minmax(0,1fr) minmax(170px,.85fr) minmax(0,1fr);align-items:center;text-align:center;gap:12px;margin:16px 0 18px;padding:14px;background:#f8fbfa;border:1px solid var(--line);border-radius:12px}
+.tbl{background:#fff;border:1px solid #cddbe0;border-radius:9px;padding:11px 12px;font:13.5px/1.6 Consolas,monospace}
+.tbl strong{display:block;font:700 15.5px/1.4 "Microsoft YaHei",sans-serif;color:var(--navy);margin-bottom:2px}
+.tbl .sub{display:block;font-size:12px;color:var(--muted);font-family:"Microsoft YaHei",sans-serif}
+.stack{display:flex;flex-direction:column;gap:8px}
+.arrow{font-size:13.5px;font-weight:700;color:var(--teal)}
+.arrow .sym{display:block;font:700 30px/1.1 sans-serif;margin-top:2px}
+#B .arrow{color:var(--red)}
+#C .arrow{color:var(--amber)}
+
+/* Metric chips */
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 20px}
+.mchip{background:#f7faf9;border:1px solid var(--line);border-radius:9px;padding:10px 12px}
+.mchip .mk{font-size:12px;color:var(--muted)}
+.mchip .mv{font:700 16px/1.35 Consolas,"Microsoft YaHei",monospace;color:var(--navy);margin-top:2px}
+.mchip .ms{font-size:11.5px;color:var(--muted);margin-top:2px}
+.mchip.ok{background:var(--teal-soft);border-color:var(--teal-line)}
+.mchip.ok .mv{color:var(--teal)}
+.mchip.bad{background:var(--red-soft);border-color:var(--red-line)}
+.mchip.bad .mv{color:var(--red)}
+.mchip.warn{background:var(--amber-soft);border-color:var(--amber-line)}
+.mchip.warn .mv{color:var(--amber)}
+
+/* Step-by-step pipeline trace */
+.trace{display:flex;flex-direction:column;gap:11px;margin:6px 0 18px}
+.stage{display:grid;grid-template-columns:168px minmax(0,1fr);gap:14px;padding:13px 15px;border:1px solid var(--line);border-radius:10px;background:#fcfdfd}
+.stage.key{background:#f5fbf9;border-color:var(--teal-line);box-shadow:inset 3px 0 0 var(--teal)}
+#B .stage.key{background:#fff8f7;border-color:var(--red-line);box-shadow:inset 3px 0 0 var(--red)}
+#C .stage.key{background:#fffaf2;border-color:var(--amber-line);box-shadow:inset 3px 0 0 var(--amber)}
+.stage-hd{border-right:1px solid var(--line);padding-right:12px}
+.stage-hd .tag{display:inline-block;font:700 11.5px/1.3 Consolas,monospace;color:var(--teal);background:var(--teal-soft);padding:2px 7px;border-radius:4px}
+#B .stage.key .tag{color:var(--red);background:var(--red-soft)}
+#C .stage.key .tag{color:var(--amber);background:var(--amber-soft)}
+.stage-hd .st-name{font-size:14.5px;font-weight:700;color:var(--navy);margin:5px 0 3px}
+.stage-hd .st-mod{font:11.5px/1.35 Consolas,monospace;color:var(--muted)}
+.stage-bd p{margin:0 0 6px;font-size:14.5px}
+.stage-bd p:last-child{margin-bottom:0}
+.stage-bd ul{margin:4px 0 6px 18px;padding:0;font-size:14px}
+.stage-bd li{margin:3px 0}
+.pill{display:inline-block;font:600 12px/1.35 Consolas,monospace;background:#eef3f5;color:var(--navy);padding:1px 6px;border-radius:4px;border:1px solid #d5e0e4}
+.pill.ok{background:var(--teal-soft);color:var(--teal);border-color:var(--teal-line)}
+.pill.bad{background:var(--red-soft);color:var(--red);border-color:var(--red-line)}
+.pill.warn{background:var(--amber-soft);color:var(--amber);border-color:var(--amber-line)}
+
+/* CEGIS mini loop visual inside Case 02 */
+.cegis-loop{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:8px 0 4px}
+.cnode{background:#fff;border:1px solid var(--red-line);border-radius:8px;padding:8px 10px;font-size:12.5px;line-height:1.5}
+.cnode strong{display:block;color:var(--red);font-size:12.5px;margin-bottom:2px}
+
+/* Outcome & caveat callouts */
+aside.verdict{padding:15px 17px;border-radius:10px;margin:14px 0 0;font-size:14.5px}
+#A aside.verdict{background:var(--teal-soft);border:1px solid var(--teal-line);border-left:4px solid var(--teal)}
+#B aside.verdict{background:var(--red-soft);border:1px solid var(--red-line);border-left:4px solid var(--red)}
+#C aside.verdict{background:var(--amber-soft);border:1px solid var(--amber-line);border-left:4px solid var(--amber)}
+.caveat{background:var(--blue-soft);border:1px solid var(--blue-line);border-left:4px solid var(--blue);border-radius:10px;padding:14px 16px;margin:14px 0 0;font-size:14px}
+.caveat strong{color:#1e3a8a}
+
+/* Raw JSON details */
+details{margin:16px 0 0;border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:#fafcfb}
+summary{cursor:pointer;font-weight:700;font-size:14px;color:var(--teal)}
+pre{background:#132a30;color:#dff3f1;padding:14px;border-radius:8px;overflow:auto;max-height:340px;font:13px/1.6 Consolas,monospace;margin:10px 0 2px}
+
+/* Bottom summary comparison */
+.summary-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin:0 0 18px}
+.summary-card h3{margin:0 0 12px;font-size:18px;color:var(--navy)}
+table{width:100%;border-collapse:collapse;font-size:13.8px}
+th,td{padding:10px 11px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{background:var(--navy);color:#fff;font-weight:700;font-size:13px}
+tr:nth-child(even) td{background:#f8fbfa}
+.gloss{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
+.gitem{background:#f7faf9;border:1px solid var(--line);border-radius:8px;padding:9px 12px;font-size:13px;line-height:1.6}
+.gitem code{font:700 12.5px Consolas,monospace;color:var(--navy)}
+
+footer{color:var(--muted);font-size:13.5px;padding:6px 2px;line-height:1.8}
+a{color:var(--teal);text-decoration:none;font-weight:600}
+a:hover{text-decoration:underline}
+
+@media(max-width:860px){
+  .pipe{grid-template-columns:1fr 1fr}
+  .metrics,.cegis-loop{grid-template-columns:1fr 1fr}
+  .stage{grid-template-columns:1fr}
+  .stage-hd{border-right:0;border-bottom:1px solid var(--line);padding:0 0 8px}
+  .gloss{grid-template-columns:1fr}
+}
+@media(max-width:640px){
+  .pipe,.rel-box,.metrics,.cegis-loop{grid-template-columns:1fr}
+  .arrow .sym{font-size:22px}
+  label.tab-btn{font-size:13px;padding:8px 11px}
+}
+</style>
+</head>
+<body>
+<main>
+  <span class="kicker">WITNESSGRAPH v1.2 · L0 纯确定性底座 · 0 次大模型调用</span>
+  <h1>没有外键声明时，L0 流水线怎么一步步判断两张表能不能连？</h1>
+  <p class="lead">下面用 Burr 冻结实测里的 <strong>3 个真实案例</strong>，严格对照代码里的 <strong>5 步 L0 流水线</strong>，把“保留关系 / 抓反例排除 / 遇平手暂不选边”三种结局用大白话讲透。全程不调大模型，每一步都能在原始快照 JSON 里查到对应数字。</p>
+
+  <!-- 5-Stage Pipeline Strip -->
+  <div class="pipe-wrap">
+    <div class="pipe-title">
+      WitnessGraph L0 完整五步流水线（对应 <code>witnessgraph/build.py</code>）
+      <span>从原始 CSV/表文件 → 最终输出语义图</span>
+    </div>
+    <div class="pipe">
+      <div class="pstep">
+        <div class="num">STEP 01</div>
+        <div class="name">读表与标范围</div>
+        <p class="desc">把文件读干净、修好表头和列类型，建内存列索引；同时记清看到的是“全库”还是“样本（SAMPLE）”。</p>
+        <div class="mod">recovery/ + direct.py</div>
+      </div>
+      <div class="pstep">
+        <div class="num">STEP 02</div>
+        <div class="name">找主键与提候选</div>
+        <p class="desc">先找出各表里互不重复的候选主键，再把其他表的列拿来配对，按列名规则打结构匹配分（0–9 分）。</p>
+        <div class="mod">keys.py + joins.py</div>
+      </div>
+      <div class="pstep">
+        <div class="num">STEP 03</div>
+        <div class="name">真数据逐行对账</div>
+        <p class="desc">不靠猜，拿真实数据逐行查重和查匹配：算行覆盖率、去重值覆盖率、孤儿值个数、目标列是否唯一。</p>
+        <div class="mod">joins.measure()</div>
+      </div>
+      <div class="pstep">
+        <div class="num">STEP 04</div>
+        <div class="name">联合求解 + 反例打回</div>
+        <p class="desc">把全库槽位放进求解器一起选：验证器抓到违例就写进黑名单逼它重解（CEGIS）；再反向检查有无平手对手。</p>
+        <div class="mod">topology.py + cegis.py</div>
+      </div>
+      <div class="pstep">
+        <div class="num">STEP 05</div>
+        <div class="name">分级门控与发布</div>
+        <p class="desc">只对外发布通过验证且无平手歧义的关系；如果只见过样本，就老实标“条件发布”，绝不冒充全库真理。</p>
+        <div class="mod">contracts.py + compiler/</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tabs (CSS-only, zero JS dependency) -->
+  <input type="radio" id="a" name="tab" checked>
+  <input type="radio" id="b" name="tab">
+  <input type="radio" id="c" name="tab">
+
+  <div class="tabs">
+    <label class="tab-btn" for="a"><span class="dot"></span>案例 01 · 证据过硬 → 保留关系</label>
+    <label class="tab-btn" for="b"><span class="dot"></span>案例 02 · 抓到反例 → 排除候选</label>
+    <label class="tab-btn" for="c"><span class="dot"></span>案例 03 · 两边打平 → 暂不选边</label>
+  </div>
+
+  <!-- ==================== CASE 01 ==================== -->
+  <section class="case" id="A">
+    <div class="case-meta">BURR · UNIT 012　|　耗时 0.525 秒　|　冲突见证 0 个　|　0 次 LLM 调用</div>
+    <h2>电影表的 <code>director</code> 列，到底是不是指向导演表的 <code>id</code>？</h2>
+    <div class="tldr"><strong>一句话看懂结局：</strong>名字对得上、500 行真实数据 100% 全查得到、导演表 ID 互不重复、也没有第二个平手对手 → 流水线一路绿灯，<strong>保留并发布这条连接</strong>。</div>
+
+    <div class="rel-box">
+      <div class="tbl"><strong>movie（电影表）</strong>id · <u>director</u><span class="sub">500 行，含 313 个不同导演编号</span></div>
+      <div class="arrow">保留关系 ref_director<span class="sym">⟶</span></div>
+      <div class="tbl"><strong>director（导演表）</strong><u>id</u><span class="sub">500 行，500 个编号互不重复</span></div>
+    </div>
+
+    <div class="metrics">
+      <div class="mchip ok"><div class="mk">列名匹配分（alignment）</div><div class="mv">9 / 9 分</div><div class="ms">左列名 = 右表名，右列 = id</div></div>
+      <div class="mchip ok"><div class="mk">行匹配率（ind_row）</div><div class="mv">500 / 500 (100%)</div><div class="ms">0 个空值，0 个孤儿值</div></div>
+      <div class="mchip ok"><div class="mk">去重值匹配（ind_key）</div><div class="mv">313 / 313 (100%)</div><div class="ms">所有引用编号都能查到</div></div>
+      <div class="mchip ok"><div class="mk">右表目标唯一（target_unique）</div><div class="mv">是（500 互异）</div><div class="ms">多部电影指同一导演，不扇出</div></div>
+    </div>
+
+    <div class="trace">
+      <div class="stage">
+        <div class="stage-hd"><span class="tag">STEP 01</span><div class="st-name">读表与标范围</div><div class="st-mod">recovery / direct</div></div>
+        <div class="stage-bd">
+          <p>程序读入 <code>movie.csv</code> 和 <code>director.csv</code>（各 500 行），建立列式内存索引。因为 Burr 提供的是抽样实例行而非整库全量导出，两张表的观测范围都诚实打上 <span class="pill">scope = SAMPLE</span> 标签——意思是“只看过样本，后续结论都带着这个前提”。</p>
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="stage-hd"><span class="tag">STEP 02</span><div class="st-name">找主键与提候选</div><div class="st-mod">keys.py / joins.py</div></div>
+        <div class="stage-bd">
+          <p>先扫出 <code>director.id</code> 500 个值全部唯一，把它当作合法的“被指向目标键”。接着把 <code>movie</code> 的各列拿来匹配：发现左列名 <code>director</code> 刚好等于右表名，右列又是 <code>id</code>。</p>
+          <p>名称打分函数 <code>_match()</code> 给它打出最高一档 <span class="pill ok">alignment = 9</span>（注意：9 分只是结构命名吻合度，用来排优先级，<strong>不是概率</strong>），于是为这个槽位生成候选集合：<code>domain = [连向 director.id, OFF(不连)]</code>。</p>
+        </div>
+      </div>
+
+      <div class="stage key">
+        <div class="stage-hd"><span class="tag">STEP 03 · 关键核验</span><div class="st-name">真数据逐行对账</div><div class="st-mod">joins.measure()</div></div>
+        <div class="stage-bd">
+          <p>光名字像不算数，必须拿真实数据逐行对账。结果 4 项硬指标全部满分通过：</p>
+          <ul>
+            <li><strong>每一行都找得到</strong>：电影表 500 行非空值，500 行全部命中导演表（<code>ind_row = 1.0</code>，孤儿值 <code>orphans = 0</code>）；</li>
+            <li><strong>每一个编号都找得到</strong>：去重后的 313 个导演编号，313 个都在导演表里（<code>ind_key = 1.0</code>）；</li>
+            <li><strong>不会“一对多”炸行</strong>：导演表 <code>id</code> 的 500 个值完全不重复（<code>target_unique = true</code>），多部电影对应一位导演，是标准的多对一引用。</li>
+          </ul>
+          <p>四笔硬账全过，这条证据被定性为 <span class="pill ok">kind = STRICT_FK（严格外键）</span>、<span class="pill ok">state = SUPPORTED</span>。</p>
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="stage-hd"><span class="tag">STEP 04</span><div class="st-name">联合求解 + 唯一性检查</div><div class="st-mod">WitnessCEGIS + backbone</div></div>
+        <div class="stage-bd">
+          <p>求解器把整库的槽位一起求最优解，选中了 <code>j2b8302a4c2e808ef</code>（即 <code>movie.director = director.id</code>）。接着过两道关：</p>
+          <ul>
+            <li><strong>验证器查反例</strong>：检查无违例、0 冲突见证（<code>witness_count = 0</code>），一次放行；</li>
+            <li><strong>骨干反向拷问（backbone）</strong>：系统试问“如果不选这条边，还有没有别的同等好解？”答案是没有 → 标为 <span class="pill ok">backbone = DETERMINED（唯一确定）</span>。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="stage-hd"><span class="tag">STEP 05</span><div class="st-name">门控分级与发布</div><div class="st-mod">contracts / BurrCompiler</div></div>
+        <div class="stage-bd">
+          <p>编译器正式输出 2 个实体类（<code>movie</code>、<code>director</code>）和 1 条对象关系 <code>ref_director</code>（<code>movie.director = director.id</code>）。同时因为第 1 步记着只看过 <code>SAMPLE</code> 样本，发布等级严谨标为 <span class="pill">exposure = CONDITIONAL（条件发布）</span>——意思是在当前样本下成立，而不是夸口“全库绝对永无例外”。</p>
+        </div>
+      </div>
+    </div>
+
+    <aside class="verdict">
+      <strong>最终决定：保留并发布 <code>movie.director = director.id</code></strong><br>
+      映射评测命中 2 个实体与 1 条关系。之所以能 0.5 秒稳准拍板，是因为“命名结构 + 100% 实数覆盖 + 目标唯一 + 无平手对手”四关全通。
+    </aside>
+
+    <details><summary>展开查看本次快照的原始证据与发布 JSON（完全未经篡改）</summary><pre>{
+  "snapshot": "Snapshot:1656eb7fb2fee65b17faeafb06873336baa2b825fb5c7caae78c5b1440a4d67a",
+  "revision": "81b888cfeeb5272207dcab3516077ea33a785dfa08f8a64074bf01525bb88850",
+  "seconds": 0.5250276699662209,
+  "witness_count": 0,
+  "slots": [
+    {
+      "selected": "j2b8302a4c2e808ef",
+      "domain": ["j2b8302a4c2e808ef", "OFF"],
+      "backbone": "DETERMINED",
+      "exposure": "CONDITIONAL",
+      "facts": [
+        {
+          "source": "movie.csv",
+          "target": "director.csv",
+          "scope": "SAMPLE",
+          "state": "SUPPORTED",
+          "alignment": 9,
+          "columns": [["director", "id"]],
+          "coverage": 1.0,
+          "ind_key": 1.0,
+          "ind_row": 1.0,
+          "kind": "STRICT_FK",
+          "match": "SIMPLE",
+          "matched_distinct": 313,
+          "matched_rows": 500,
+          "non_null_rows": 500,
+          "nulls": 0,
+          "orphans": 0,
+          "right": "SourceRef:c1d2ec386540171f0c48ab467f1c98ecf209724ddd54e0dee98393662fc29417",
+          "source_distinct": 313,
+          "target_distinct": 500,
+          "target_unique": true
+        }
+      ]
+    }
+  ],
+  "prediction": {
+    "classes": [
+      {"class": "movie", "id": "/@@movie.id@@", "name": "movie_map"},
+      {"class": "director", "id": "/@@director.id@@", "name": "director_map"}
+    ],
+    "data_properties": [],
+    "object_properties": [
+      {
+        "belongsToClassMap": "movie_map",
+        "join": ["movie.director = director.id"],
+        "mapping_id": "wg_3a43d6fc187141",
+        "property": "ref_director",
+        "refersToClassMap": "director_map"
+      }
+    ],
+    "translation_tables": []
+  }
+}</pre></details>
+  </section>
+
+  <!-- ==================== CASE 02 ==================== -->
+  <section class="case" id="B">
+    <div class="case-meta">BURR · NPD（真实大型油气库） / UNIT 002 · link110　|　整库 60.34 秒　|　全库拦下 17 个冲突见证</div>
+    <h2>两张表都有同名列 <code>baaname</code>，为什么程序还是把它毙掉了？</h2>
+    <div class="tldr"><strong>一句话看懂结局：</strong>名字一模一样、目标列也唯一，表面看特别像外键；但一查真实数据有 <strong>12 个值根本找不着</strong> → 验证器当场抓出反例写进黑名单，求解器重解后<strong>确定关闭（OFF · DETERMINED）</strong>。</div>
+
+    <div class="rel-box">
+      <div class="tbl"><strong>bsns_arr_area</strong><u>baaname</u><span class="sub">49 行非空（49 个不同值）</span></div>
+      <div class="arrow">仅命中 37 / 49，缺 12 个孤儿值<span class="sym">×</span></div>
+      <div class="tbl"><strong>bsns_arr_area_operator</strong><u>baaname</u><span class="sub">37 行，样本中互不重复</span></div>
+    </div>
+
+    <div class="metrics">
+      <div class="mchip"><div class="mk">列名匹配分（alignment）</div><div class="mv">6 / 9 分</div><div class="ms">非泛词同名，看起来挺合理</div></div>
+      <div class="mchip bad"><div class="mk">行匹配率（ind_row）</div><div class="mv">37 / 49 (75.5%)</div><div class="ms">低于 100% 严格与 90% 弱门槛</div></div>
+      <div class="mchip bad"><div class="mk">孤儿值（orphans）</div><div class="mv">12 个未命中</div><div class="ms">成为验证器的实锤反例</div></div>
+      <div class="mchip bad"><div class="mk">反例处理（CEGIS）</div><div class="mv">写入禁止子句</div><div class="ms">求解器重解后锁定 OFF</div></div>
+    </div>
+
+    <div class="trace">
+      <div class="stage">
+        <div class="stage-hd"><span class="tag">STEP 01</span><div class="st-name">读表与标范围</div><div class="st-mod">recovery / direct</div></div>
+        <div class="stage-bd">
+          <p>读入挪威石油局大型真实库 NPD（70+ 张表、近千列）。<code>bsns_arr_area.csv</code> 与 <code>bsns_arr_area_operator.csv</code> 同样是样本级表，范围标为 <span class="pill">scope = SAMPLE</span>。</p>
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="stage-hd"><span class="tag">STEP 02</span><div class="st-name">找主键与提候选</div><div class="st-mod">keys.py / joins.py</div></div>
+        <div class="stage-bd">
+          <p>右边 <code>baaname</code> 在 37 行样本中互不重复，两边列名完全一致且 <code>baaname</code> 不是 <code>name/id</code> 这类泛词，因此名称规则给它打 <span class="pill">alignment = 6</span>，送入槽位 <code>link110</code>，候选集合为 <code>domain = [jf5c0abc5ba284c06, OFF]</code>。</p>
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="stage-hd"><span class="tag">STEP 03</span><div class="st-name">真数据逐行对账</div><div class="st-mod">joins.measure()</div></div>
+        <div class="stage-bd">
+          <p>一拿真实数据对账，破绽立刻暴露：左边 49 个非空 <code>baaname</code>，只有 37 个能在右边找到，<strong>整整 12 个值查无此人</strong>（<code>ind_row = ind_key = 75.5%</code>，<code>orphans = 12</code>）。</p>
+          <p>按照代码里的硬门槛：严格外键要求 <code>100%</code>，弱引用要求行匹配 <code>≥90%</code> 且键匹配 <code>≥80%</code>。<code>75.5%</code> 两道线都没过，所以直接打上 <span class="pill bad">kind = UNVERIFIED（未通过覆盖核验）</span>。同时因为右表也是抽样样本，证据状态克制地标成 <span class="pill">state = UNOBSERVABLE</span>（没在样本里证明成立，但也不瞎断言全库一定为假）。</p>
+        </div>
+      </div>
+
+      <div class="stage key">
+        <div class="stage-hd"><span class="tag">STEP 04 · 核心闭环</span><div class="st-name">CEGIS 反例打回与重解</div><div class="st-mod">topology.observe + cegis.py</div></div>
+        <div class="stage-bd">
+          <p>这里正好展示了 WitnessGraph 名字里 <strong>Witness（反例见证）+ CEGIS（反例引导求解）</strong> 到底是怎么运转的：</p>
+          <div class="cegis-loop">
+            <div class="cnode"><strong>① 求解器试选</strong>搜索器先试着把 <code>link110</code> 选成连接 <code>jf5c0abc...</code>。</div>
+            <div class="cnode"><strong>② 验证器抓包</strong><code>observe()</code> 查到它未声明外键且是 <code>UNVERIFIED</code>，当场扣下 <code>12</code> 个孤儿值，签发 <code>ConflictWitness</code>。</div>
+            <div class="cnode"><strong>③ 写进黑名单</strong>把冲突压缩成最小禁止规则 <code>ConflictClause</code>：以后严禁选 <code>(link110 = jf5c0abc...)</code>。</div>
+            <div class="cnode"><strong>④ 逼回重解</strong>求解器带着黑名单重跑，只能选 <code>OFF</code>；骨干确认无其他合法解 → <code>OFF · DETERMINED</code>。</div>
+          </div>
+          <p style="margin-top:8px">整张 NPD 大库在这一次构建中，一共通过这套反例闭环精准拦下了 <strong>17 个冲突见证</strong>。</p>
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="stage-hd"><span class="tag">STEP 05</span><div class="st-name">门控分级与发布</div><div class="st-mod">contracts / BurrCompiler</div></div>
+        <div class="stage-bd">
+          <p>该槽位最终输出为 <span class="pill bad">selected = OFF</span>、<span class="pill">exposure = CANDIDATE</span>，<strong>不会写入对外发布的对象关系</strong>，避免了把覆盖不全的同名列硬连上去污染下游查询。</p>
+        </div>
+      </div>
+    </div>
+
+    <aside class="verdict">
+      <strong>最终决定：确定关闭该候选（<code>OFF · DETERMINED</code>）</strong><br>
+      注意措辞上的严谨边界：关闭只说明“<strong>现有样本证据不足以安全发布这条连接</strong>”。因为目标表同样经过抽样，程序不会武断宣称完整生产库里绝对不存在业务关系——它只是拒绝在有 12 个反例的情况下冒险放行。
+    </aside>
+
+    <details><summary>展开查看本次快照的原始证据、ConflictWitness 与 ConflictClause JSON</summary><pre>{
+  "snapshot": "Snapshot:3ba145903819820f7958b8a74fb4beb7d28adde1817c10d433bb6ccad2a1b354",
+  "revision": "81b888cfeeb5272207dcab3516077ea33a785dfa08f8a64074bf01525bb88850",
+  "seconds": 60.336150891846046,
+  "witness_count": 17,
+  "slots": [
+    {
+      "selected": "OFF",
+      "domain": ["jf5c0abc5ba284c06", "OFF"],
+      "backbone": "DETERMINED",
+      "exposure": "CANDIDATE",
+      "facts": [
+        {
+          "source": "bsns_arr_area.csv",
+          "target": "bsns_arr_area_operator.csv",
+          "scope": "SAMPLE",
+          "state": "UNOBSERVABLE",
+          "alignment": 6,
+          "columns": [["baaname", "baaname"]],
+          "coverage": 0.7551020408163265,
+          "ind_key": 0.7551020408163265,
+          "ind_row": 0.7551020408163265,
+          "kind": "UNVERIFIED",
+          "match": "SIMPLE",
+          "matched_distinct": 37,
+          "matched_rows": 37,
+          "non_null_rows": 49,
+          "nulls": 0,
+          "orphans": 12,
+          "right": "SourceRef:1ae44d9e5b523416cf35167972c978f74591327067bf2000320177292ef3d322",
+          "source_distinct": 49,
+          "target_distinct": 37,
+          "target_unique": true
+        }
+      ]
+    }
+  ],
+  "witness": {
+    "anchors": [
+      "SourceRef:1ae44d9e5b523416cf35167972c978f74591327067bf2000320177292ef3d322",
+      "SourceRef:22887e232760a4a0e31379cd7c73ee4bdd3b0464eee9375da7db80d254d13d71"
+    ],
+    "check": "link110",
+    "expected": "verified key and row coverage",
+    "id": "ConflictWitness:4ac33f5e5ddf2e5d0e407fa6cbe9a002347bcdc4df963e2ea39e0145f75829e1",
+    "observed": "12",
+    "replay": "Expr:60563c81f2468d09ebd7f43bd4efa20fa2201b7d630f134c15001e97acee3381",
+    "scope_hash": "5410e92bdd26a507032c59e1c0d30861e2369a4b2ae9b5431ed625ef3ef64609",
+    "support": [
+      ["DecisionSlot:560da35e8fcb79a705942eb1bc1ee8802ac8c047e1d368fa85b726b4e9aff173", "jf5c0abc5ba284c06"]
+    ]
+  },
+  "clause": {
+    "forbidden": [
+      ["DecisionSlot:560da35e8fcb79a705942eb1bc1ee8802ac8c047e1d368fa85b726b4e9aff173", "jf5c0abc5ba284c06"]
+    ],
+    "id": "ConflictClause:9a93529566a71db1190559e150d7ae09810df7eb882118cd7f74a3e0b9d44819",
+    "minimal": true,
+    "scope_hash": "5410e92bdd26a507032c59e1c0d30861e2369a4b2ae9b5431ed625ef3ef64609",
+    "witness": "ConflictWitness:4ac33f5e5ddf2e5d0e407fa6cbe9a002347bcdc4df963e2ea39e0145f75829e1"
+  }
+}</pre></details>
+  </section>
+
+  <!-- ==================== CASE 03 ==================== -->
+  <section class="case" id="C">
+    <div class="case-meta">BURR · UNIT 030　|　耗时 0.744 秒　|　冲突见证 0 个　|　含 L0 真实边界案例</div>
+    <h2>两张目标表都能 100% 匹配，到底该指哪张？</h2>
+    <div class="tldr"><strong>一句话看懂结局：</strong>审稿人的姓名在 <code>author</code> 和 <code>person</code> 两张表里都 <strong>500 / 500 全匹配</strong>，两条路完全打平手、没有反例但也分不出高下 → 流水线老实判 <strong>暂不选边（OFF · UNDERDETERMINED）</strong>，把两条候选都留着，绝不掷骰子瞎猜。</div>
+
+    <div class="rel-box">
+      <div class="tbl"><strong>reviewer（审稿人表）</strong><u>name</u><span class="sub">500 行，307 个不同姓名</span></div>
+      <div class="arrow">两边都是 500 / 500 满分打平<span class="sym">？</span></div>
+      <div class="stack">
+        <div class="tbl"><strong>author（作者表）</strong><u>name</u><span class="sub">500 行唯一 · 307/307 全命中</span></div>
+        <div class="tbl"><strong>person（人员表）</strong><u>name</u><span class="sub">500 行唯一 · 307/307 全命中</span></div>
+      </div>
+    </div>
+
+    <div class="metrics">
+      <div class="mchip warn"><div class="mk">列名匹配分（alignment）</div><div class="mv">两边都是 0 分</div><div class="ms">name 是泛词，撞名不加分</div></div>
+      <div class="mchip ok"><div class="mk">两侧行匹配（ind_row）</div><div class="mv">都是 500 / 500</div><div class="ms">0 孤儿，两侧都是 STRICT_FK</div></div>
+      <div class="mchip warn"><div class="mk">互斥槽位候选数</div><div class="mv">2 个平手对手</div><div class="ms">domain = [author, person, OFF]</div></div>
+      <div class="mchip warn"><div class="mk">骨干判定（backbone）</div><div class="mv">UNDERDETERMINED</div><div class="ms">证据完全对称，拒绝乱猜</div></div>
+    </div>
+
+    <div class="trace">
+      <div class="stage">
+        <div class="stage-hd"><span class="tag">STEP 01</span><div class="st-name">读表与标范围</div><div class="st-mod">recovery / direct</div></div>
+        <div class="stage-bd">
+          <p>读入 <code>reviewer.csv</code>、<code>author.csv</code>、<code>person.csv</code>（各 500 行），统一标注 <span class="pill">scope = SAMPLE</span>。</p>
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="stage-hd"><span class="tag">STEP 02</span><div class="st-name">找主键与提候选</div><div class="st-mod">keys.py / joins.py</div></div>
+        <div class="stage-bd">
+          <p>三张表里都有 <code>name</code> 列，且 <code>author.name</code>、<code>person.name</code> 在样本里各 500 个值互不重复。因为 <code>name</code> 属于通用泛词，名称规则专门把它压成 <span class="pill warn">alignment = 0</span>（防“乱撞名”）；不过由于数据值高度重合，这两条候选仍通过值域探测进入了<strong>同一个互斥决策槽位</strong>：<code>domain = [连 author, 连 person, OFF]</code>（意思是：<code>reviewer.name</code> 这一列最多只能认一个目标，或者先不认）。</p>
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="stage-hd"><span class="tag">STEP 03</span><div class="st-name">真数据逐行对账</div><div class="st-mod">joins.measure()</div></div>
+        <div class="stage-bd">
+          <p>一算数据账，两条路居然<strong>一字不差地完全打平</strong>：</p>
+          <ul>
+            <li>连 <code>author.name</code>：500 / 500 行全匹配，307 / 307 去重姓名全找到，目标 500 值唯一 → <span class="pill ok">STRICT_FK · SUPPORTED</span>；</li>
+            <li>连 <code>person.name</code>：500 / 500 行全匹配，307 / 307 去重姓名全找到，目标 500 值唯一 → <span class="pill ok">STRICT_FK · SUPPORTED</span>。</li>
+          </ul>
+          <p>两条都找不到任何数据毛病（<code>orphans = 0</code>），但光靠这堆数字根本分辨不出审稿人业务上到底该挂在“作者”下面还是“人员”下面。</p>
+        </div>
+      </div>
+
+      <div class="stage key">
+        <div class="stage-hd"><span class="tag">STEP 04 · 关键区分</span><div class="st-name">骨干反查识破“平手歧义”</div><div class="st-mod">WitnessCEGIS + backbone</div></div>
+        <div class="stage-bd">
+          <p>这一步最能看出案例 02 和案例 03 的<strong>本质不同</strong>：</p>
+          <ul>
+            <li><strong>验证器阶段</strong>：因为两条边都没有孤儿值反例，<code>witness_count = 0</code>，验证器一条都没拦；</li>
+            <li><strong>骨干反向拷问（backbone）</strong>：求解器强行测试“如果换掉当前选的这个目标，总分会不会变低？”结果发现选 <code>author</code> 和选 <code>person</code> 得分一模一样、完全等价！</li>
+          </ul>
+          <p>于是系统绝不靠顺序或随机抽签瞎蒙，而是明确标记为 <span class="pill warn">selected = OFF · backbone = UNDERDETERMINED（未决）</span>——把两种合理候选完整留档，等上层 L1/L2 结合语义或人工来定夺。</p>
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="stage-hd"><span class="tag">STEP 05</span><div class="st-name">门控分级与发布</div><div class="st-mod">contracts / BurrCompiler</div></div>
+        <div class="stage-bd">
+          <p><code>reviewer.name</code> 的两条候选都被压成 <span class="pill warn">exposure = CANDIDATE</span>，<strong>不对外发布</strong>，保住了 <code>reviewer</code> 这一边的干净度。</p>
+        </div>
+      </div>
+    </div>
+
+    <aside class="verdict">
+      <strong>最终决定：两条候选都保留，暂不发布（<code>OFF · UNDERDETERMINED</code>）</strong><br>
+      和案例 02 的“抓到实锤反例判死刑（<code>OFF · DETERMINED</code>）”完全不同：这里是“两边证据一样强、目前信息不够裁决”，系统诚实说“我分不清，先不乱连”。
+    </aside>
+
+    <div class="caveat">
+      <strong>诚实展示 L0 的真实天花板 · 同一个库里的误判：</strong><br>
+      请看下方原始快照里的第 1 个和第 3 个槽位：<code>person.name → author.name</code> 与 <code>author.name → person.name</code> 这两张表碰巧存了完全相同的 500 个人名（双向 500/500、唯一、0 孤儿）。由于各自槽位里<strong>只有自己 1 个竞争者</strong>（不像 <code>reviewer</code> 有 2 个平手对手互相牵制），L0 没触发平手保护，把两条反向连接都标成 <code>DETERMINED</code> 并发布了——但在真值评测里，这两条其实都不是业务对象关系。<br>
+      <strong>这恰恰点明了 L0 的边界：</strong>纯靠数据值统计，L0 能稳稳拦下“有反例的错边（案例 02）”和“多目标打平的歧义（案例 03）”，但“两列值碰巧完全相等 ≠ 业务上存在外键关系”，这正是后续 L1/L2 引入文档与有界大模型语义裁决的原因。
+    </div>
+
+    <details><summary>展开查看本次快照的原始证据与发布 JSON（含上述 3 个槽位）</summary><pre>{
+  "snapshot": "Snapshot:a9ddebcd77ff6cc4966d6288ae062bdcb20890f6dabc318605fd147cae5790af",
+  "revision": "81b888cfeeb5272207dcab3516077ea33a785dfa08f8a64074bf01525bb88850",
+  "seconds": 0.743706519016996,
+  "witness_count": 0,
+  "slots": [
+    {
+      "selected": "j0993658b42797322",
+      "domain": ["j0993658b42797322", "OFF"],
+      "backbone": "DETERMINED",
+      "exposure": "CONDITIONAL",
+      "facts": [
+        {
+          "source": "person.csv",
+          "target": "author.csv",
+          "scope": "SAMPLE",
+          "state": "SUPPORTED",
+          "alignment": 0,
+          "columns": [["name", "name"]],
+          "coverage": 1.0,
+          "ind_key": 1.0,
+          "ind_row": 1.0,
+          "kind": "STRICT_FK",
+          "match": "SIMPLE",
+          "matched_distinct": 500,
+          "matched_rows": 500,
+          "non_null_rows": 500,
+          "nulls": 0,
+          "orphans": 0,
+          "right": "SourceRef:949a56b393dc5135632f80ccb71949e169ac32dbec48939c7b7a332bc6182028",
+          "source_distinct": 500,
+          "target_distinct": 500,
+          "target_unique": true
+        }
+      ]
+    },
+    {
+      "selected": "OFF",
+      "domain": ["j0de089db5a5e7584", "j175d34a89518af71", "OFF"],
+      "backbone": "UNDERDETERMINED",
+      "exposure": "CANDIDATE",
+      "facts": [
+        {
+          "source": "reviewer.csv",
+          "target": "author.csv",
+          "scope": "SAMPLE",
+          "state": "SUPPORTED",
+          "alignment": 0,
+          "columns": [["name", "name"]],
+          "coverage": 1.0,
+          "ind_key": 1.0,
+          "ind_row": 1.0,
+          "kind": "STRICT_FK",
+          "match": "SIMPLE",
+          "matched_distinct": 307,
+          "matched_rows": 500,
+          "non_null_rows": 500,
+          "nulls": 0,
+          "orphans": 0,
+          "right": "SourceRef:949a56b393dc5135632f80ccb71949e169ac32dbec48939c7b7a332bc6182028",
+          "source_distinct": 307,
+          "target_distinct": 500,
+          "target_unique": true
+        },
+        {
+          "source": "reviewer.csv",
+          "target": "person.csv",
+          "scope": "SAMPLE",
+          "state": "SUPPORTED",
+          "alignment": 0,
+          "columns": [["name", "name"]],
+          "coverage": 1.0,
+          "ind_key": 1.0,
+          "ind_row": 1.0,
+          "kind": "STRICT_FK",
+          "match": "SIMPLE",
+          "matched_distinct": 307,
+          "matched_rows": 500,
+          "non_null_rows": 500,
+          "nulls": 0,
+          "orphans": 0,
+          "right": "SourceRef:351580306fc1a9792f60cc0adbb3a4b931031a28857ae4a0d6a731a2d8cf9bc4",
+          "source_distinct": 307,
+          "target_distinct": 500,
+          "target_unique": true
+        }
+      ]
+    },
+    {
+      "selected": "jed2f338799921c48",
+      "domain": ["jed2f338799921c48", "OFF"],
+      "backbone": "DETERMINED",
+      "exposure": "CONDITIONAL",
+      "facts": [
+        {
+          "source": "author.csv",
+          "target": "person.csv",
+          "scope": "SAMPLE",
+          "state": "SUPPORTED",
+          "alignment": 0,
+          "columns": [["name", "name"]],
+          "coverage": 1.0,
+          "ind_key": 1.0,
+          "ind_row": 1.0,
+          "kind": "STRICT_FK",
+          "match": "SIMPLE",
+          "matched_distinct": 500,
+          "matched_rows": 500,
+          "non_null_rows": 500,
+          "nulls": 0,
+          "orphans": 0,
+          "right": "SourceRef:351580306fc1a9792f60cc0adbb3a4b931031a28857ae4a0d6a731a2d8cf9bc4",
+          "source_distinct": 500,
+          "target_distinct": 500,
+          "target_unique": true
+        }
+      ]
+    }
+  ],
+  "prediction": {
+    "classes": [
+      {"class": "author", "id": "/@@author.aid@@", "name": "author_map"},
+      {"class": "reviewer", "id": "/@@reviewer.rid@@", "name": "reviewer_map"},
+      {"class": "person", "id": "/@@person.pid@@", "name": "person_map"}
+    ],
+    "data_properties": [
+      {"belongsToClassMap": "author_map", "column": "author.name", "datatype": "<http://www.w3.org/2001/XMLSchema#string>", "mapping_id": "attr_author__name", "property": "name"},
+      {"belongsToClassMap": "author_map", "column": "author.email", "datatype": "<http://www.w3.org/2001/XMLSchema#string>", "mapping_id": "attr_author__email", "property": "email"},
+      {"belongsToClassMap": "reviewer_map", "column": "reviewer.name", "datatype": "<http://www.w3.org/2001/XMLSchema#string>", "mapping_id": "attr_reviewer__name", "property": "name"},
+      {"belongsToClassMap": "reviewer_map", "column": "reviewer.area", "datatype": "<http://www.w3.org/2001/XMLSchema#string>", "mapping_id": "attr_reviewer__area", "property": "area"},
+      {"belongsToClassMap": "person_map", "column": "person.name", "datatype": "<http://www.w3.org/2001/XMLSchema#string>", "mapping_id": "attr_person__name", "property": "name"}
+    ],
+    "object_properties": [
+      {"belongsToClassMap": "person_map", "join": ["person.name = author.name"], "mapping_id": "wg_07bbc781c64a07", "property": "ref_name", "refersToClassMap": "author_map"},
+      {"belongsToClassMap": "author_map", "join": ["author.name = person.name"], "mapping_id": "wg_6a90eed0a93839", "property": "ref_name", "refersToClassMap": "person_map"}
+    ],
+    "translation_tables": []
+  }
+}</pre></details>
+  </section>
+
+  <!-- Summary Comparison & Plain-Chinese Glossary -->
+  <div class="summary-card">
+    <h3>一张表看懂 3 种结局的区别</h3>
+    <table>
+      <thead>
+        <tr>
+          <th style="width:16%">案例</th>
+          <th style="width:20%">卡在 / 拍板在哪一步？</th>
+          <th style="width:24%">真数据对账结果</th>
+          <th style="width:20%">系统内部状态</th>
+          <th style="width:20%">最终是否发布？</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>01 保留关系</strong><br><span style="color:#526771;font-size:12.5px">movie → director</span></td>
+          <td>STEP 03 满分过关 +<br>STEP 04 无反例无平手</td>
+          <td>500/500 全命中、0 孤儿、右列唯一、名称分 9</td>
+          <td><code>selected = 边</code><br><code>DETERMINED</code></td>
+          <td><strong>发布</strong>（因只见样本，标 <code>CONDITIONAL</code>）</td>
+        </tr>
+        <tr>
+          <td><strong>02 排除候选</strong><br><span style="color:#526771;font-size:12.5px">NPD baaname</span></td>
+          <td>STEP 04 <strong>CEGIS 验证器抓包</strong>写进黑名单重解</td>
+          <td>仅 37/49 命中（75.5%），抓出 <strong>12 个孤儿值</strong></td>
+          <td><code>selected = OFF</code><br><code>DETERMINED</code></td>
+          <td><strong>不发布</strong>（标 <code>CANDIDATE</code>，拒绝冒险放行）</td>
+        </tr>
+        <tr>
+          <td><strong>03 暂不选边</strong><br><span style="color:#526771;font-size:12.5px">reviewer → author/person</span></td>
+          <td>STEP 04 <strong>骨干反查</strong>发现两个完全等价对手</td>
+          <td>两边均 500/500 全命中、均唯一、名称分均为 0</td>
+          <td><code>selected = OFF</code><br><code>UNDERDETERMINED</code></td>
+          <td><strong>不发布</strong>（保留两候选，留给 L1/L2 或人工）</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="gloss">
+      <div class="gitem"><code>DecisionSlot（决策槽位）</code>：针对左表同一组列，把“连向表 A / 连向表 B / 不连（OFF）”放进同一个互斥单选框里联合求解。</div>
+      <div class="gitem"><code>ConflictWitness &amp; ConflictClause</code>：验证器抓到的具体反例（比如 12 个孤儿值）和由此提炼的“最小禁止规则”，逼着求解器改判。</div>
+      <div class="gitem"><code>DETERMINED vs UNDERDETERMINED</code>：前者是“唯一确定没平手”；后者是“还有一样好的替代解，光看当前数据分不清”。</div>
+      <div class="gitem"><code>CONDITIONAL vs CANDIDATE</code>：前者是“样本内成立，允许条件发布”；后者是“仅留作候选，不对外输出关系”。</div>
+    </div>
+  </div>
+
+  <footer>
+    数据全部取自冻结版 Burr-58（修订版 <code>81b888cf...</code>）的原生快照、发布结果与映射评分；展开每个案例底部可核对完整 JSON 与快照 ID。<br>
+    源码对照：<a href="review_source/witnessgraph/build.py.txt">建图总流水线 (build.py)</a>　·　<a href="review_source/witnessgraph/candidates/joins.py.txt">候选与对账 (joins.py)</a>　·　<a href="review_source/witnessgraph/solver/cegis.py.txt">反例求解闭环 (cegis.py)</a>　·　<a href="burr_cases.csv">逐场景评分表 (burr_cases.csv)</a>
+  </footer>
+</main>
+</body>
+</html>

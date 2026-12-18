@@ -1,0 +1,7 @@
+﻿unit,objective,datasets,header_false,csv_explicit,xlsx_explicit,csv_skip_not_one,other_encoding,parsed_ok,parsed_applicable,not_modelled,different_rows,rows_below,same_rows,pred_narrower,same_rows_narrower,xlsx_names_checked,xlsx_case,xlsx_other,strict_hit,strict_n,mapped,mapped_n,datatype_agree,datatype_n,parse,grain_lenient,join_semantic_f1,attr_semantics,metrics,column_binding,concept_match,conditional_mapping,relations,hierarchy,constraints
+archeology,0.1718,5,2,0,2,0,0,3,10,0,5,2,2,0,0,52,16,33,32,83,47,81,34,48,0.300,0.667,0.000,0.043,0.147,0.337,0.364,0.000,0.000,0.000,0.151
+astronomy,0.1682889,6,2,2,0,1,0,2,22,14,2,0,4,4,4,0,0,0,42246,52967,42406,51435,89,42406,0.091,0.004,0.000,0.500,0.046,0.868,0.160,0.000,0.000,0.000,0.102
+biomedical,0.1325778,31,30,0,30,0,0,6,30,0,19,17,5,10,1,1038,890,124,27,245,153,241,132,156,0.200,0.920,0.250,0.000,0.042,0.012,0.033,0.000,0.000,0.000,0.301
+environment,0.1054222,11,9,9,0,7,0,2,16,4,9,2,1,1,1,0,0,0,251,464,276,440,183,276,0.125,0.029,0.000,0.084,0.000,0.314,0.083,0.000,0.000,0.000,0.409
+legal,0.0103333,68,68,68,0,67,8,1,48,6,5,1,36,17,15,0,0,0,3,749,33,659,18,36,0.021,0.047,0.001,,,0.000,0.000,0.000,0.000,0.000,0.024
+wildfire,0.1584444,19,14,12,2,1,1,4,16,2,2,2,8,7,7,14,0,14,93,192,112,171,32,112,0.250,0.667,0.170,0.000,0.023,0.365,0.167,0.000,0.000,0.000,0.228

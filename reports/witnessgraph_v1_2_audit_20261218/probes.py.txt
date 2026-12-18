@@ -1,0 +1,47 @@
+# Run only from an isolated copy of the audited source with the project's Python environment.
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from witnessgraph.ir import Atom, Evidence, EvidenceState, FieldRef, ObservationScope, SourceRef, make
+from witnessgraph.induction.lowering import lower_doc
+from witnessgraph.induction.symbols import LocalSymbolRegistry
+def probe():
+ src=make(SourceRef,path="toy.csv",kind="csv",sha256="0"*64,locator="{}",completeness="COMPLETE")
+ def field(i,name,u):
+  return make(FieldRef,owner=src.id,name=name,raw=name,ordinal=i,dtype="DECIMAL",nullable=False,unit=u,lineage=(src.id,))
+ fee,mass=field(0,'fee','eur'),field(1,'mass','kg')
+ ev=make(Evidence,claim='{"text":"fee, mass, input_value"}',root=src.id,anchors=(src.id,),test="DOCUMENT_CLAUSE",scope=ObservationScope.DOCUMENT,completeness="COMPLETE",scope_hash="0"*64,state=EvidenceState.DECLARED,support=None)
+ reg=LocalSymbolRegistry("DocClauseToAST",{o.id:o for o in (src,fee,mass)})
+ reg.add_evidence(ev,"DOC")
+ tbl=reg.add_symbol(src,"e0",kind="SRC")
+ a=reg.add_symbol(fee,"e0",kind="FIELD")
+ b=reg.add_symbol(mass,"e0",kind="FIELD")
+ p=reg.literal("input_value","DECIMAL","e0","TYPED_QUERY_PARAMETER")
+ out=reg.plan("OUT","sum_a","e0")
+ out2=reg.plan("OUT","sum_b","e0")
+ def lower(label,body):
+  ns=[["SCAN",tbl],*body];res={"nodes":[[x,["e0"]]for x in ns],"root":"n"+str(len(ns)-1),"key":[],"grain":[],"guard":None,"policies":[]}
+  try:
+   prog=lower_doc(reg,res,name="calc")
+   print(label,'ACCEPTED',[(o.op,o.unit) for o in prog.objects if getattr(o,"op",None)in ("REF","PARAM","ADD","DIV")])
+  except Exception as e:print(label,'rejected',type(e).__name__,str(e)[:120])
+ lower("base",[['COL','n0',a],['PARAM',p],['ADD','n1','n2'],['PROJECT','n0',[[out,'n3']]]])
+ lower("known_conflict",[['COL','n0',a],['COL','n0',b],['ADD','n1','n2'],['PROJECT','n0',[[out,'n3']]]])
+ lower("cancelled",[['COL','n0',a],['PARAM',p],['DIV','n2','n2'],['ADD','n1','n3'],['PROJECT','n0',[[out,'n4']]]])
+ lower("two_units",[['COL','n0',a],['COL','n0',b],['PARAM',p],['ADD','n1','n3'],['ADD','n2','n3'],['PROJECT','n0',[[out,'n4'],[out2,'n5']]]])
+probe()
+
+from types import SimpleNamespace
+from witnessgraph.induction.documents import _unit_text
+for s in ("amount in US dollars.", "amount in USD.", "amount in euros.", "amount in UK.", "amount in meters.", "units of measurement are dollars.", "unit: kg", "measured in 2026.", "published in May.", "registered in CA.", "unit is undefined."):
+ print(s,repr(_unit_text(SimpleNamespace(text=s,classification="DEFINITION"))))
+from witnessgraph.recovery import recover
+from witnessgraph.registry import SourceRegistry
+from witnessgraph.ir import Completeness
+print('original_check_on_COMPLETE=',str(Completeness.COMPLETE)!="Completeness.COMPLETE")
+for kind,raw in [('clean','a,b,c\n1,"ok",3\n2,"hello",4\n'),('truncated','a,b,c\n1,"ok",3\n2,"unterminated,4\n'),('short','a,b,c\n1,abc,3\n2,x\n')]:
+ with TemporaryDirectory(dir='.tmp') as d:
+  p=Path(d).resolve()
+  (p/'example.csv').write_text(raw,encoding='utf-8')
+  reg=SourceRegistry(p).scan()
+  rec=recover(reg)['example.csv']
+  print(kind,rec.completeness,rec.source.completeness,[(t.rows,str(t.source.completeness)) for t in rec.tables],getattr(rec,'counts',None),str(getattr(rec,'metadata',''))[:182])

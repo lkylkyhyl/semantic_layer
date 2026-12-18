@@ -1,0 +1,39 @@
+task_id,sub,gold,ABCDEFG,ABCDEFG_gold,ABCDEF,ABCDEF_gold,ABCDE,ABCDE_gold,guide_conflict,sum,sum_gold,sum_C,sum_O,sum_E,sum_D,max,max_gold,max_C,max_O,max_E,max_D,mean,mean_gold,mean_C,mean_O,mean_E,mean_D,lost_only_gold,sym_diff_gold
+2708,counterfactual_aci,D,G,False,D,True,D,True,True,,,,,,,,,,,,,,,,,,,,
+2713,counterfactual_aci,D,G,False,D,True,D,True,True,,,,,,,,,,,,,,,,,,,,
+2719,counterfactual_aci,E,G,False,E,True,E,True,True,,,,,,,,,,,,,,,,,,,,
+2728,counterfactual_aci,D,G,False,D,True,D,True,True,,,,,,,,,,,,,,,,,,,,
+2770,counterfactual_aci,D,G,False,D,True,D,True,True,,,,,,,,,,,,,,,,,,,,
+2771,counterfactual_aci,E,G,False,E,True,E,True,True,,,,,,,,,,,,,,,,,,,,
+1439,MCC_argmax,"5411, 5412, 5499, 5812, 5911, 5983",,,,,,,,"['8011', '8021']",False,False,False,False,False,"['7231', '7298', '7991', '8011', '8021', '8049', '8062']",False,True,True,False,True,"['5411', '5412', '5499', '5812', '5911', '5983']",True,False,False,False,False,,
+1440,MCC_argmax,"5411, 5412, 5499, 5812, 5911, 5983",,,,,,,,"['8011', '8021']",False,False,False,False,False,"['7231', '7298', '7991', '8011', '8021', '8049', '8062']",False,True,True,True,True,"['5411', '5412', '5499', '5812', '5911', '5983']",True,False,False,False,False,,
+1444,ACI_argmax,['C'],,,,,,,,['C'],True,False,False,False,False,['E'],False,True,True,True,True,['E'],False,True,True,True,True,,
+1449,ACI_argmax,C,,,,,,,,['C'],True,False,False,False,False,['A'],False,True,True,True,True,['E'],False,False,False,False,False,,
+1450,ACI_argmax,B,,,,,,,,['B'],True,False,False,False,False,['A'],False,True,False,True,True,['F'],False,False,False,False,False,,
+1454,ACI_argmax,B,,,,,,,,['B'],True,False,False,False,False,['E'],False,True,True,True,True,['E'],False,True,True,True,True,,
+1456,ACI_argmax,C,,,,,,,,['C'],True,False,False,False,False,['E'],False,True,True,True,True,['F'],False,False,False,False,False,,
+1458,ACI_argmax,B,,,,,,,,['B'],True,False,False,False,False,['E'],False,True,False,True,True,['E'],False,True,False,True,True,,
+1460,ACI_argmax,C,,,,,,,,['C'],True,False,False,False,False,['E'],False,True,True,True,True,['F'],False,False,False,False,False,,
+2524,affected,Rafa_AI,,,,,,,,,,,,,,,,,,,,,,,,,,True,True
+2526,affected,"Belles_cookbook_store, Crossfit_Hanna, Golfclub_Baron_Friso, Martinis_Fine_Steakhouse, Rafa_AI",,,,,,,,,,,,,,,,,,,,,,,,,,True,True
+2557,affected,"Belles_cookbook_store, Crossfit_Hanna, Golfclub_Baron_Friso, Martinis_Fine_Steakhouse",,,,,,,,,,,,,,,,,,,,,,,,,,True,True
+2559,affected,"Crossfit_Hanna, Golfclub_Baron_Friso, Martinis_Fine_Steakhouse, Rafa_AI",,,,,,,,,,,,,,,,,,,,,,,,,,True,True
+2565,affected,Rafa_AI,,,,,,,,,,,,,,,,,,,,,,,,,,True,True
+2575,affected,Rafa_AI,,,,,,,,,,,,,,,,,,,,,,,,,,True,True
+2699,counterfactual_aci,E,G,False,E,True,E,True,True,,,,,,,,,,,,,,,,,,,,
+2703,counterfactual_aci,D,G,False,D,True,D,True,True,,,,,,,,,,,,,,,,,,,,
+2727,counterfactual_aci,E,G,False,F,False,E,True,True,,,,,,,,,,,,,,,,,,,,
+2746,counterfactual_aci,E,G,False,E,True,E,True,True,,,,,,,,,,,,,,,,,,,,
+2755,counterfactual_aci,D,G,False,D,True,D,True,True,,,,,,,,,,,,,,,,,,,,
+2769,counterfactual_aci,E,G,False,E,True,E,True,True,,,,,,,,,,,,,,,,,,,,
+1434,MCC_argmax,5813,,,,,,,,"['8011', '8021']",False,False,False,False,False,"['3000', '3001', '3002', '3003', '7011', '7032', '7512', '7513']",False,False,True,True,False,['5813'],True,False,False,False,False,,
+1435,MCC_argmax,5813,,,,,,,,"['8011', '8021']",False,False,False,False,False,"['3000', '3001', '3002', '3003', '7011', '7032', '7512', '7513']",False,True,True,True,True,['5813'],True,False,False,False,False,,
+1455,ACI_argmax,B,,,,,,,,['B'],True,False,False,False,False,['F'],False,True,True,True,True,['A'],False,False,False,False,False,,
+1459,ACI_argmax,B,,,,,,,,['B'],True,False,False,False,False,['F'],False,True,True,True,True,['A'],False,False,False,False,False,,
+1461,ACI_argmax,C,,,,,,,,['C'],True,False,False,False,False,['A'],False,True,True,True,True,['E'],False,False,False,False,False,,
+2521,affected,,,,,,,,,,,,,,,,,,,,,,,,,,,True,True
+2527,affected,"Belles_cookbook_store, Crossfit_Hanna, Golfclub_Baron_Friso, Martinis_Fine_Steakhouse, Rafa_AI",,,,,,,,,,,,,,,,,,,,,,,,,,True,True
+2554,affected,"Belles_cookbook_store, Crossfit_Hanna, Golfclub_Baron_Friso, Martinis_Fine_Steakhouse",,,,,,,,,,,,,,,,,,,,,,,,,,True,True
+2556,affected,"Belles_cookbook_store, Martinis_Fine_Steakhouse",,,,,,,,,,,,,,,,,,,,,,,,,,True,True
+2558,affected,"Belles_cookbook_store, Crossfit_Hanna, Golfclub_Baron_Friso, Martinis_Fine_Steakhouse",,,,,,,,,,,,,,,,,,,,,,,,,,True,True
+2571,affected,Rafa_AI,,,,,,,,,,,,,,,,,,,,,,,,,,True,False

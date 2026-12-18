@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" font-family="Microsoft YaHei, Arial, sans-serif" data-pptx-page-role="ending">
+  <rect id="bg" data-pptx-role="background" x="0" y="0" width="1280" height="720" fill="#F8FAFC"/>
+  <rect id="top-rule" data-pptx-role="decoration" x="0" y="0" width="1280" height="4" fill="#0F294A"/>
+
+  <g id="header" data-pptx-bounds="56 20 1168 112">
+    <text x="56" y="44" font-size="16" font-weight="bold" fill="#2563EB">PART 04 · 阶段总结与 V1.2 演进靶点</text>
+    <text x="56" y="84" font-family="SimSun, Cambria, serif" font-size="36" font-weight="bold" fill="#0F294A">阶段总结：守住 10–50× 效率护城河，v1.2 攻三大缺口</text>
+    <text x="56" y="114" font-size="18" fill="#64748B">工程修复强基线验证了 v1.1 的真实帕累托前沿，也精准定位了将主分重新拉回 +0.05 以上的最小增量</text>
+    <line x1="56" y1="128" x2="1224" y2="128" stroke="#CBD5E1" stroke-width="1"/>
+  </g>
+
+  <g id="moats-panel" data-pptx-bounds="56 148 528 418">
+    <rect x="56" y="148" width="528" height="418" rx="4" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+    <rect x="56" y="148" width="528" height="5" fill="#0F294A"/>
+    <use data-icon="tabler-outline/shield-check" x="76" y="168" width="26" height="26" fill="#059669" stroke-width="2"/>
+    <text x="110" y="190" font-size="22" font-weight="bold" fill="#0F294A">已确立的三大硬优势（v1.1 冻结底座）</text>
+    <line x1="76" y1="208" x2="564" y2="208" stroke="#E2E8F0" stroke-width="1"/>
+
+    <rect x="76" y="224" width="488" height="100" rx="3" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
+    <rect x="76" y="224" width="4" height="100" fill="#059669"/>
+    <text x="92" y="250" font-size="17" font-weight="bold" fill="#0F294A">01 · 357/357（100%）零失败确定性交付</text>
+    <text x="92" y="276" font-size="15" fill="#1E293B"><tspan x="92" dy="0">三基准 Official 均列 #1；超大型异构科研湖 KramaBench</tspan><tspan x="92" dy="24">实现 6/6 全交付（0.1245 vs C 修复版 0.0240 / 仅过 1 湖）。</tspan></text>
+
+    <rect x="76" y="336" width="488" height="100" rx="3" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
+    <rect x="76" y="336" width="4" height="100" fill="#0F294A"/>
+    <text x="92" y="362" font-size="17" font-weight="bold" fill="#0F294A">02 · 3–30× 提速与 10–50× Token 降本</text>
+    <text x="92" y="388" font-size="15" fill="#1E293B"><tspan x="92" dy="0">OB 从 24.5h / 150M 压缩至 0.82h / 2.98M；零 LLM 的 L0</tspan><tspan x="92" dy="24">确定性底座已达 OB 0.2402 / Burr 0.7297，匹敌 27B 基线。</tspan></text>
+
+    <rect x="76" y="448" width="488" height="100" rx="3" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
+    <rect x="76" y="448" width="4" height="100" fill="#2563EB"/>
+    <text x="92" y="474" font-size="17" font-weight="bold" fill="#0F294A">03 · 物理实证结构层全面占优</text>
+    <text x="92" y="500" font-size="15" fill="#1E293B"><tspan x="92" dy="0">OB parse / grain / join / col_bind / constraints / metrics</tspan><tspan x="92" dy="24">六项完胜 C，验证“物理取证 + 有界裁决”核心范式有效。</tspan></text>
+  </g>
+
+  <g id="p09-flow-arrow" data-pptx-authoring="preset" data-pptx-object="shape" data-pptx-prst="rightArrow" data-pptx-frame="594 342 36 30" fill="#D97706" stroke="none">
+    <path d="M 594 349.5 L 615 349.5 L 615 342 L 630 357 L 615 372 L 615 364.5 L 594 364.5 Z"/>
+  </g>
+
+  <g id="roadmap-panel" data-pptx-bounds="640 148 584 418">
+    <rect x="640" y="148" width="584" height="418" rx="4" fill="#FFFFFF" stroke="#D97706" stroke-width="1.2"/>
+    <rect x="640" y="148" width="584" height="5" fill="#D97706"/>
+    <use data-icon="tabler-outline/target" x="660" y="168" width="26" height="26" fill="#D97706" stroke-width="2"/>
+    <text x="694" y="190" font-size="22" font-weight="bold" fill="#0F294A">v1.2 三大高杠杆算法突破口</text>
+    <line x1="660" y1="208" x2="1204" y2="208" stroke="#E2E8F0" stroke-width="1"/>
+
+    <rect x="660" y="224" width="544" height="100" rx="3" fill="#FEF3C7" fill-opacity="0.45" stroke="#FBBF24" stroke-width="1"/>
+    <text x="678" y="250" font-size="17" font-weight="bold" fill="#92400E">靶点 1 · 补齐 OB 语义解释与层次（目标 OB-99 → 0.35+）</text>
+    <text x="678" y="276" font-size="15" fill="#1E293B"><tspan x="678" dy="0">基于列值分布与文档归纳单位/值域/缺失码（attr .045→.25+），</tspan><tspan x="678" dy="24">补充温和 subClassOf 与条件映射（hierarchy .000→.20+）。</tspan></text>
+
+    <rect x="660" y="336" width="544" height="100" rx="3" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1"/>
+    <text x="678" y="362" font-size="17" font-weight="bold" fill="#0F294A">靶点 2 · 修复 Burr Real-4 Auto 剪枝（目标 Real-4 → 0.55+）</text>
+    <text x="678" y="388" font-size="15" fill="#1E293B"><tspan x="678" dy="0">收紧 L1/L2 大库裁决门控，保住 L0 合法外键与类召回，</tspan><tspan x="678" dy="24">增强多表复合类与 RBA 隐式类识别，冲击 Overall 0.77+。</tspan></text>
+
+    <rect x="660" y="448" width="544" height="100" rx="3" fill="#ECFDF5" stroke="#059669" stroke-width="1"/>
+    <text x="678" y="474" font-size="17" font-weight="bold" fill="#059669">靶点 3 · 深化 DABstep 复杂计算收敛（拉大对 E 优势）</text>
+    <text x="678" y="500" font-size="15" fill="#1E293B"><tspan x="678" dy="0">降低 11 轮触顶率（当前 110/200）并强化多规则叠加校验，</tspan><tspan x="678" dy="24">巩固 Official 与 Audited 双口径第一，释放业务契约红利。</tspan></text>
+  </g>
+
+  <g id="decision-banner" data-pptx-bounds="56 584 1168 78">
+    <g id="p09-decision-strip" data-pptx-authoring="preset" data-pptx-object="shape" data-pptx-prst="snip1Rect" data-pptx-frame="56 584 1168 78" data-pptx-av-adj="val 16000" fill="#0F294A" stroke="none">
+      <path d="M 56 584 L 1211.52 584 L 1224 596.48 L 1224 662 L 56 662 Z"/>
+    </g>
+    <text x="80" y="616" font-size="16" font-weight="bold" fill="#FBBF24">下一步行动收口（提请课题组讨论确认）</text>
+    <text x="80" y="644" font-size="16" fill="#FFFFFF">优先推进 <tspan font-weight="bold" fill="#34D399">v1.2 精准算法补齐</tspan>（实现“主分 + 成本”双杀），同步继续严格封存 <tspan font-weight="bold" fill="#93C5FD">DABstep 195 题 heldout</tspan> 留作最终独立盲测。</text>
+  </g>
+
+  <g id="footer" data-pptx-role="footer" data-pptx-bounds="56 680 1168 30" font-size="14" fill="#64748B">
+    <text x="56" y="700">WitnessGraph v1.1 全量实测汇报 · 欢迎各位老师与同学批评指正</text>
+    <text x="1224" y="700" text-anchor="end">09 / 09</text>
+  </g>
+</svg>

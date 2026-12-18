@@ -1,0 +1,34 @@
+# Secrets & local environment
+.env
+*.env
+!.env.example
+*.pem
+*.key
+
+# Python caches & test artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+dist/
+build/
+
+# Temporary / local runtime files
+.tmp/
+.localrun/
+*.log
+*.part
+.DS_Store
+Thumbs.db
+
+# Large raw datasets, third-party clones, reference PDFs, and raw run dumps
+external/
+data/
+runs/
+papers/
+wg_experiments/results/

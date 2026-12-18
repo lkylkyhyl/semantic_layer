@@ -1,0 +1,98 @@
+dataset,unit,extra,before,after,extra_tp,extra_fp,delta_pp,conditions
+bi-bench,106024162,0,1.0,1.0,0,0,0,[]
+bi-bench,107951886,1,0.0,1.0,1,0,0.026773761713520753,['Human Development Index.Country = Countries to Continent Mapping.Country']
+bi-bench,106937217,1,0.0,0.0,1,0,0.0,"['Stations.""Station Name"" = ""Non-interchance passengers 2017-18"".""Station Name""']"
+bi-bench,101248502,0,0.5,0.5,0,0,0,[]
+bi-bench,107157327,0,0.0,0.0,0,0,0,[]
+bi-bench,103904845,9,0.0,0.429,9,0,0.014357429718875502,"['EmailSent.Datestamp = &DateTable.Datestamp', 'EmailOpened.Datestamp = &DateTable.Datestamp', 'EmailClicked.Datestamp = &DateTable.Datestamp', 'EmailForwarded.Datestamp = &DateTable.Datestamp', 'EmailHardBounced.Datestamp = &DateTable.Datestamp', 'EmailBlocked.Datestamp = &DateTable.Datestamp', 'EmailSent.File Name = #StorageContainerContentIndex.File Name', 'EmailClicked.File Name = #StorageContainerContentIndex.File Name', '#StorageContainerContentIndex.Interaction Name = %InteractionTypeIndex.Interaction Type']"
+bi-bench,109267352,2,0.0,0.8,2,0,0.026773761713520788,"['""Assembly details _ BOM"".Product = ""Products"".""Product Code""', '""Assembly details _ BOM"".""Item Code"" = ""Component Inventory"".""Item Code""']"
+bi-bench,108880206,0,0.667,0.667,0,0,0,[]
+bi-bench,110371958,0,0.452,0.452,0,0,0,[]
+bi-bench,111676720,12,0.0,0.533,8,4,0.014270414993306557,"['CoAdmin Logic Table.csv.Drug = Drug.csv.DID', 'CoAdmin Logic_Table 2.csv.Drug = Drug.csv.DID', 'Transformed Table.csv.Drug = Drug.csv.DID', 'Byetta Table (2).csv.Patient ID = Patient Profiles.csv.PtID', 'InsulinTable (2).csv.Patient ID = Patient Profiles.csv.PtID', 'CoAdmin Logic Table.csv.Patient ID = Patient Profiles.csv.PtID', 'Transformed Table.csv.Patient ID = Patient Profiles.csv.PtID', 'byetta insulin music diagram so.csv.Patient ID = Patient Profiles.csv.PtID', 'Patient Profiles.csv.Profile Concat = History Profiles.csv.Profile Description', 'Transformed Table.csv.Current DispDATE = Calendar.csv.Date', 'Calendar.csv.Date = DateBy.csv.Date', 'DateIn.csv.Date = Calendar.csv.Date']"
+bi-bench,103098579,0,0.833,0.833,0,0,0,[]
+bi-bench,101102807,4,0.0,1.0,4,0,0.026773761713520743,"['sales transactions.customer_code = sales customers.customer_code', 'sales transactions.market_code = sales markets.markets_code', 'sales transactions.product_code = sales products.product_code', 'sales transactions.order_date = sales date.date']"
+bi-bench,120507295,8,0.0,0.0,0,8,0.0,"['MudMaterialConsumption.Date AD = FluidVolume.Date AD AND MudMaterialConsumption.WellName = FluidVolume.WellName AND MudMaterialConsumption.HoleSize inch = FluidVolume.HoleSize inch', 'Rheology.Date AD = FluidVolume.Date AD AND Rheology.WellName = FluidVolume.WellName AND Rheology.HoleSize inch = FluidVolume.HoleSize inch', 'UnpivotRheology.Depth meter = Rheology.Depth meter AND UnpivotRheology.WellName = Rheology.WellName AND UnpivotRheology.HoleSize inch = Rheology.HoleSize inch', 'ForecastTBD.WellName = TBD.WellName AND ForecastTBD.HoleSize inch = TBD.HoleSize inch', 'DrillingProblems.WellName = DrillingSummary.WellName AND DrillingProblems.HoleSize inch = DrillingSummary.Hole Size(in)', 'MudLoggingData.WellName = DrillingSummary.WellName AND MudLoggingData.HoleSize inch = DrillingSummary.Hole Size(in)', 'MudLoggingData.WellName = TBD.WellName AND MudLoggingData.HoleSize inch = TBD.HoleSize inch', 'Rheology.WellName = MudMaterialConsumption.WellName AND Rheology.HoleSize inch = MudMaterialConsumption.HoleSize inch']"
+bi-bench,121963756,1,0.6,0.562,0,1,-0.001017402945113799,['NewCustomerList.Full Name = CustomerDemographic.Full Name']
+bi-bench,122000300,0,1.0,1.0,0,0,0,[]
+bi-bench,121745354,1,0.778,0.85,1,0,0.0019277108433735045,['Leaderboard.authorId = Leaderboard-Public.authorId']
+bi-bench,108574001,0,0.889,0.889,0,0,0,[]
+bi-bench,123469601,0,1.0,1.0,0,0,0,[]
+bi-bench,113826403,0,0.575,0.575,0,0,0,[]
+bi-bench,119569203-1,4,0.5,0.875,4,0,0.010040160642570265,"['Fact_Sales.""Product Key"" = Lookup_Product.""Product Key""', 'Fact_Sales.""Territory Key"" = Lookup_Territory.""Territory Key""', 'Fact_Returns.ProductKey = Lookup_Product.""Product Key""', 'Fact_Returns.TerritoryKey = Lookup_Territory.""Territory Key""']"
+bi-bench,131131207,1,0.0,0.0,1,0,0.0,"['Orders.""Order ID"" = Order Details.""Order ID""']"
+bi-bench,136224686,2,0.727,0.923,2,0,0.005247657295850068,"['FactSales._StoreID = Store Locations Sheet._StoreID', 'Store Locations Sheet.StateCode = Regions.StateCode']"
+bi-bench,135177634,1,0.923,1.0,1,0,0.0020615796519410936,['POS.CentreTypeId = POS Type.CentreTypeId']
+bi-bench,138548946,2,0.0,0.667,2,0,0.022322623828647938,"['Questionnaire Results.StudentID = Student.StudentID', 'Questionnaire Results.Date = Calendar.Date']"
+bi-bench,120119190,0,0.933,0.933,0,0,0,[]
+bi-bench,143360930,0,0.0,0.0,0,0,0,[]
+bi-bench,138368400,4,0.441,0.524,2,2,0.0022222222222222335,"['Customer.Age = Age.Age Bucket', 'Association.LeftItemSetId = Associated Product.ProductID', 'Association.RightItemSetId = Associated Product.ProductID', 'Associated Product.ProductID = Product.ProductID']"
+bi-bench,132844915,2,0.545,0.731,2,0,0.004979919678714846,"['Sales.SalesOrderLineKey = Sales Order.SalesOrderLineKey', 'Sales.SalesTerritoryKey = Sales Territory.SalesTerritoryKey']"
+bi-bench,142885391,0,0.909,0.909,0,0,0,[]
+bi-bench,147349705,3,0.0,0.857,3,0,0.022945113788487292,"['Sales transactions.customer_code = sales customers.customer_code', 'Sales transactions.market_code = sales markets.markets_code', 'Sales transactions.product_code = sales products.product_code']"
+bi-bench,149483118,6,0.0,0.267,3,3,0.007148594377510021,"['Background information.responseID_primary key_cleaned = q802_Survey.responseID_primary key_cleaned', 'Background information.responseID_primary key_cleaned = Response.responseID_primary key_cleaned', 'Background information.responseID_primary key_cleaned = Salary analysis.responseID_primary key_cleaned', 'q802_Survey.responseID_primary key_cleaned = Response.responseID_primary key_cleaned', 'Background information.Origin Flyke = Category of location.Fylke', 'Background information.Study = Study programme.Study']"
+bi-bench,132725207,0,0.857,0.857,0,0,0,[]
+bi-bench,149612320,11,0.0,0.848,10,1,0.02270414993306563,"['Attendance.Student ID = Students.Student ID', 'Attendance.Subject ID = Subjects.Subject ID', 'Attendance.Proffessor ID = Proffessor.Proffessor ID', 'CSE Performance.Student ID = Students.Student ID', 'CSE Performance.Subject ID = Subjects.Subject ID', 'CSE Performance.Proffessor  ID = Proffessor.Proffessor ID', 'Subjects.Proffessor ID = Proffessor.Proffessor ID', 'Students.Department  ID = Department.Department ID', 'Students. Year ID = Years.Year ID', 'Qualifications.Proffessor ID = Proffessor.Proffessor ID', 'Attendance.Student ID = CSE Performance.Student ID AND Attendance.Subject ID = CSE Performance.Subject ID']"
+bi-bench,138743598,0,1.0,1.0,0,0,0,[]
+bi-bench,121745354-1,1,0.389,0.5,1,0,0.0029718875502008045,['Leaderboard.authorId = Leaderboard-Public.authorId']
+bi-bench,157434690,3,0.333,0.889,3,0,0.014886211512717523,"['Sales.""Customer Name Index"" = ""Customer Data"".""Customer Index""', 'Sales.""Product Description Index"" = ""Product Data"".Index', 'Sales.""Delivery Region Index"" = Regions.Index']"
+bi-bench,157709950,0,0.933,0.933,0,0,0,[]
+bi-bench,144879316,0,0.667,0.667,0,0,0,[]
+bi-bench,151056735,7,0.267,0.727,6,1,0.012315930388219525,"['Actuals.Fiscal Year = Plan.Fiscal Year AND Actuals.Period = Plan.Period AND Actuals.Area = Plan.Area AND Actuals.Subsidiary = Plan.Country AND Actuals.Rev Sum Division = Plan.Rev Sum Division AND Actuals.Std Rptg Mid Reported Subsegment = Plan.Std Rptg Mid Reported Subsegment AND Actuals.Forecast Planning Level = Plan.Forecast Planning Level', 'Actuals.Rev Sum Division = Product.Rev Sum Division', 'Plan.Rev Sum Division = Product.Rev Sum Division', 'Actuals.Std Rptg Mid Reported Subsegment = SubSegment.Std Rptg Mid Reported Subsegment', 'Plan.Std Rptg Mid Reported Subsegment = SubSegment.Std Rptg Mid Reported Subsegment', 'Actuals.Forecast Planning Level = PricingLevel.Forecast Planning Level', 'Plan.Forecast Planning Level = PricingLevel.Forecast Planning Level']"
+bi-bench,147354242,3,0.5,0.533,2,1,0.0008835341365462211,"['Calculated Table.FCID = pdlTest.FCID AND Calculated Table.Index = pdlTest.Index', 'Calculated Table.Date = Date.Date', 'Required Bay.Productgroup = Productgroup.Group']"
+bi-bench,162096458,5,0.471,0.818,5,0,0.009290495314591701,"['Rounds.QuizGUID = Quiz.Quiz GUID', 'Q&A.RoundID = Rounds.RoundID', 'Q&A.QuizGUID = Quiz.Quiz GUID', 'Submitted Answer.TeamID = Teams.TeamID', 'Submitted Answer.RoundID = Rounds.RoundID']"
+bi-bench,160743148,5,0.0,1.0,5,0,0.026773761713520743,"['Sales.""Customer ID"" = Customers.""Customer ID""', 'Sales.""Product ID"" = Products.""Product ID""', 'Sales.""Location ID"" = Locations.""Location ID""', 'Sales.""Sales Person ID"" = Salespeople.""Salesperson ID""', 'Sales.""Purchase Date"" = Dates.Date']"
+bi-bench,165790004,7,0.0,1.0,7,0,0.0334672021419009,"['Sales Orders.Customer Name Index = Customers.Customer Index', 'Sales Orders.Channel Index = Sales Channel.Channel Index', 'Sales Orders.Currency Index = Currency.Currency Index', 'Sales Orders.Warehouse Index = Warehouse.Warehouse Index', 'Sales Orders.Delivery Region Index = Regions.Delivery Region Index', 'Sales Orders.Product Description Index = Products.Product Description Index', 'Sales Orders.OrderDate = Date.Date']"
+bi-bench,162319649,6,0.0,1.0,6,0,0.026773761713520743,"['Sales.Customer ID = Customers.Customer ID', 'Sales.Product ID = Products.Product ID', 'Sales.Postal Code = Locations.Postal Code', 'Sales.Ship Mode = Modes.Ship Mode', 'Sales.Order Date = Dates.Date', 'Sales.Ship Date = Dates.Date']"
+bi-bench,169833271,0,0.818,0.818,0,0,0,[]
+bi-bench,170685166,7,0.222,1.0,7,0,0.020829986613119134,"['Durable Goods.IndexID = Durable Goods Category.IndexID', 'Durable Goods.Date = Date.Date', 'GDP.IndexID = GDP Category.IndexID', 'Industrial Production.IndexID = Industrial Production Category.IndexID', 'Industrial Production.Date = Date.Date', 'Producer Price Index.IndexID = Producer Price Index Category.IndexID', 'Producer Price Index.Date = Date.Date']"
+bi-bench,159612708,6,0.03,0.16,5,1,0.003480589022757693,"['All Story Data.Epic Key = Epic_Xref.Epic Key', 'All Story Data.DW Unique Issue ID = Epic_Xref.DW Unique Issue ID', 'InitiativeLink.jira_issue_dwkey = All Story Data.DW Unique Issue ID', 'InitiativeLink_Project.Epic DWKey = Epic_Xref.DW Unique Issue ID', 'InitiativeLink_Project.Project DWKey = JIRA_Projects.jira_proj_dwkey', 'All Story Data.Project Key = JIRA_Projects.jira_proj_key_cd']"
+bi-bench,168584084,0,0.154,0.154,0,0,0,[]
+bi-bench,148631860,0,0.857,0.857,0,0,0,[]
+bi-bench,196073081,0,1.0,1.0,0,0,0,[]
+bi-bench,194321012,2,0.594,0.528,0,2,-0.0017670682730923754,"['Product.ProductID = Associated Product.ProductID', 'Customer.Age = Age.Age Bucket']"
+bi-bench,226605615,3,0.0,0.429,2,1,0.014357429718875514,"['time_series_covid19_deaths_global.""Province/State"" = time_series_covid19_confirmed_global.""Province/State"" AND time_series_covid19_deaths_global.""Country/Region"" = time_series_covid19_confirmed_global.""Country/Region""', 'time_series_covid19_recovered_global.""Province/State"" = time_series_covid19_confirmed_global.""Province/State"" AND time_series_covid19_recovered_global.""Country/Region"" = time_series_covid19_confirmed_global.""Country/Region""', 'time_series_covid19_recovered_global.""Province/State"" = time_series_covid19_deaths_global.""Province/State"" AND time_series_covid19_recovered_global.""Country/Region"" = time_series_covid19_deaths_global.""Country/Region""']"
+bi-bench,168073359,5,0.0,0.833,5,0,0.022302543507362823,"['disability disability_rate.id_time = disability time.id_time', 'disability disability_rate.id_age = disability age.id_age', 'disability disability_rate.id_disability_type = disability disability_type.id_disability_type', 'disability disability_rate.id_area = disability area.id_area', 'disability disability_rate.id_gender = disability gender.id_gender']"
+bi-bench,108449512,6,0.211,0.64,6,0,0.011485943775100396,"['Human Trafficking.state_postal_abbr = Location.STATE_ABBR', 'Cargo Theft.state_postal_abbr = Location.STATE_ABBR', 'Arrests National.year = Years.Year', 'Police Employee Data.data_year = Years.Year', 'Human Trafficking.year = Years.Year', 'Cargo Theft.year = Years.Year']"
+bi-bench,255513606,3,0.4,0.769,3,0,0.009879518072289149,"['ProgramActivities.""Activity date"" = Datetable.Date', 'WebpageActivities.""Activity date"" = Datetable.Date', 'Leads.""Created date"" = Datetable.Date']"
+bi-bench,254957695,0,0.825,0.825,0,0,0,[]
+bi-bench,244046227,5,0.286,0.287,1,4,2.6773761713528945e-05,"['Companies.Source.Name = Header.Bestandsnaam', 'Journal.Source.Name = Header.Bestandsnaam', 'Periods.Source.Name = Header.Bestandsnaam', 'GeneralLedger.Source.Name = Header.Bestandsnaam', 'CustomerSuppliers.Source.Name = Header.Bestandsnaam']"
+bi-bench,229334275,3,0.0,0.208,3,0,0.005568942436412304,"['Table (23).csv.CustomerUID = Table (23a).csv.CustomerUID', 'Table (31).csv.TAG = Table (31a).csv.TAG', 'Table 3.csv.key = Table 4.csv.key']"
+bi-bench,273752476,1,0.0,1.0,1,0,0.026773761713520763,['Call Input.Source.Name = Call Category.Source.Name']
+bi-bench,293029633,1,0.0,0.667,1,0,0.017858099062918333,['ExecuteSQL ReadData.EventSubclass = Event Subclasses.EventSubclass']
+bi-bench,283375085,3,0.0,1.0,3,0,0.033467202141900916,"['Problem 1.Date = Dates.Date', 'Problem 3.Date = Dates.Date', 'Problem 4.Date = Dates.Date']"
+bi-bench,280113507,0,0.459,0.459,0,0,0,[]
+bi-bench,277309008,2,0.0,0.081,2,0,0.0027108433734939724,"['BTC.symbol = Coin List.symbol', 'Overall Stats.TOP X COINS = Statistics.TOP X COINS']"
+bi-bench,310701654,1,0.397,0.433,1,0,0.0009638554216867411,['Model per Year MSRP xlsx.ModYear = ModYear.PK']
+bi-bench,296511271,0,0.367,0.367,0,0,0,[]
+bi-bench,253297541,1,0.486,0.472,0,1,-0.00037483266398929374,['calc_latest_project_status.project_status_metadata.status_order = project_status_history.project_status_metadata.status_order']
+bi-bench,181749291-1,4,0.615,0.941,4,0,0.008728246318607762,"['ECDC.""Country/Region"" = Country.country', 'Hopkins.""Country/Region"" = Country.country', 'RKI.""Country/Region"" = Country.country', 'RKICounty.""Country/Region"" = Country.country']"
+bi-bench,338938979,0,0.0,0.0,0,0,0,[]
+bi-bench,365351831,4,0.0,0.0,0,4,0.0,"['Revenue.Revenue Category = Revenue Item Categories.Revenue Category AND Revenue.Revenue Item = Revenue Item Categories.Revenue Item', 'Annual Expenses.2017FullCategory = Expense Item Categories.2017FullCategory AND Annual Expenses.2017FullSubcategory = Expense Item Categories.2017FullSubcategory', 'Expenses.FullCategory = Expense Item Categories.2017FullCategory AND Expenses.FullSubCategory = Expense Item Categories.2017FullSubcategory', 'Sheet3.2018 Category = Expenses.2018 Expenses.Category']"
+bi-bench,310643525,0,0.909,0.909,0,0,0,[]
+bi-bench,514950901,1,0.0,0.214,1,0,0.007161981258366803,['BSE.Year = TCS vs BSE.Year']
+bi-bench,481604864,2,0.0,0.214,1,1,0.005729585006693433,"['""Occurrences - All data"".AreaName = ""Registrations - All data"".AreaName AND ""Occurrences - All data"".DeathCause = ""Registrations - All data"".DeathCause AND ""Occurrences - All data"".WeekNum = ""Registrations - All data"".weekNum AND ""Occurrences - All data"".Column6 = ""Registrations - All data"".DeathPLace', '""coronavirus-deaths_latest"".""Area code"" = ""Occurrences - All data"".AreaCode']"
+bi-bench,543577582,0,0.0,0.0,0,0,0,[]
+bi-bench,750549015,0,0.0,0.0,0,0,0,[]
+bi-bench,302735597,1,0.727,0.833,1,0,0.0028380187416331766,['Sales.Date = Date table.Date']
+bi-bench,554151827,0,0.54,0.54,0,0,0,[]
+fdabench,genes,0,0.0,0.0,0,0,0,[]
+fdabench,app_store,0,0.0,0.0,0,0,0,[]
+bi-bench,940663376,0,0.333,0.333,0,0,0,[]
+fdabench,movielens,0,1.0,1.0,0,0,0,[]
+fdabench,music_tracker,0,1.0,1.0,0,0,0,[]
+fdabench,shooting,0,1.0,1.0,0,0,0,[]
+fdabench,regional_sales,5,0.0,1.0,5,0,0.37037037037037035,"['Sales Orders._CustomerID = Customers.CustomerID', 'Sales Orders._ProductID = Products.ProductID', 'Sales Orders._StoreID = Store Locations.StoreID', 'Sales Orders._SalesTeamID = Sales Team.SalesTeamID', 'Store Locations.StateCode = Regions.StateCode']"
+fdabench,superstore,0,0.0,0.0,0,0,0,[]
+fdabench,professional_basketball,0,0.381,0.381,0,0,0,[]
+fdabench,soccer_2016,0,0.824,0.824,0,0,0,[]
+fdabench,world_development_indicators,0,1.0,1.0,0,0,0,[]
+bi-bench,311026747,0,0.922,0.922,0,0,0,[]
+bi-bench,323781751,3,0.545,0.714,2,1,0.0056559571619812146,"['International Sales.ProductID = Product.ProductID', 'International Sales.Date = Date.Date', 'International Sales.Zip = Geography.Zip']"
+bi-bench,195439535-1,3,0.667,0.833,3,0,0.004444444444444423,"['FactAccidents.DateKey = Dim Date.DateKey', 'FactAccidentCasualties.CasualtiesKey = Dim Casualties.CasualtiesID', 'FactAccidentVehicle.Road Type Key = DimRoadType.RoadTypeKey']"
+kramabench,wildfire,0,0.054,0.054,0,0,0,[]
+kramabench,environment,0,0.0,0.0,0,0,0,[]
+kramabench,archeology,0,0.222,0.222,0,0,0,[]
+bi-bench,254342705,1,0.0,0.4,1,0,0.010709504685408294,['Air Accidents.Year = Air Traffic.Year']
+bi-bench,329063214,0,0.0,0.0,0,0,0,[]
+kramabench,biomedical,0,0.0,0.0,0,0,0,[]
+kramabench,astronomy,0,0.0,0.0,0,0,0,[]

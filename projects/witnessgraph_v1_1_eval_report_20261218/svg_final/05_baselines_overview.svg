@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" font-family="Microsoft YaHei, Arial, sans-serif" data-pptx-page-role="content">
+  <defs>
+    <filter id="softShadow" x="-15%" y="-20%" width="130%" height="150%">
+      <feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#0F294A" flood-opacity="0.10" />
+    </filter>
+  </defs>
+
+  <rect id="bg" data-pptx-role="background" x="0" y="0" width="1280" height="720" fill="#F8FAFC" />
+  <rect id="top-rule" data-pptx-role="decoration" x="0" y="0" width="1280" height="4" fill="#0F294A" />
+
+  <g id="header" data-pptx-bounds="56 20 1168 114">
+    <text x="56" y="44" font-size="16" font-weight="bold" fill="#2563EB">PART 02 · 三种同模型对比基线</text>
+    <text x="56" y="88" font-family="SimSun, Cambria, serif" font-size="36" font-weight="bold" fill="#0F294A">三种对比基线：通用 Agent、数据探测与冷启动演化</text>
+    <line x1="56" y1="120" x2="1224" y2="120" stroke="#CBD5E1" stroke-width="1" />
+  </g>
+
+  <g id="fair-protocol-bar" data-pptx-bounds="56 138 1168 48">
+    <rect x="56" y="138" width="1168" height="48" rx="4" fill="#0F294A" />
+    
+  <g transform="translate(74, 150)" fill="none" stroke="#93C5FD" stroke-width="2">
+    <path d="M5 6a1 1 0 0 1 1 -1h12a1 1 0 0 1 1 1v12a1 1 0 0 1 -1 1h-12a1 1 0 0 1 -1 -1l0 -12" />
+    <path d="M9 9h6v6h-6l0 -6" />
+    <path d="M3 10h2" />
+    <path d="M3 14h2" />
+    <path d="M10 3v2" />
+    <path d="M14 3v2" />
+    <path d="M21 10h-2" />
+    <path d="M21 14h-2" />
+    <path d="M14 21v-2" />
+    <path d="M10 21v-2" />
+  </g>
+    <text x="110" y="169" font-size="18" fill="#FFFFFF"><tspan font-weight="bold">统一公平协议：</tspan>本地免费 4 端口 Qwen3.8-27B（131k 上下文，关闭思考） · 同时间预算 · 官方评测器与审计器均未改</text>
+  </g>
+
+  <g id="base-c" data-pptx-bounds="56 206 368 386">
+    <rect x="56" y="206" width="368" height="386" rx="4" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.5" filter="url(#softShadow)" />
+    <rect x="56" y="206" width="368" height="5" fill="#2563EB" />
+    
+  <g transform="translate(76, 226) scale(1.16667)" fill="none" stroke="#2563EB" stroke-width="2">
+    <path d="M7 8l-4 4l4 4" />
+    <path d="M17 8l4 4l-4 4" />
+    <path d="M14 4l-4 16" />
+  </g>
+    <g id="p05-badge-repaired" data-pptx-authoring="preset" data-pptx-object="shape" data-pptx-prst="snip1Rect" data-pptx-frame="266 224 150 28" data-pptx-av-adj="val 20000" fill="#FEF3C7" stroke="#D97706" stroke-width="1">
+      <path d="M 266 224 L 410.4 224 L 416 229.6 L 416 252 L 266 252 Z" />
+    </g>
+    <text x="340" y="244" font-size="15" font-weight="bold" fill="#92400E" text-anchor="middle">已工程修复版</text>
+
+    <text x="76" y="286" font-size="24" font-weight="bold" fill="#0F294A">C · Coding Agent</text>
+    <text x="76" y="312" font-size="16" fill="#2563EB">最强通用交互式编程范式（c_repaired_27b）</text>
+    <line x1="76" y1="328" x2="404" y2="328" stroke="#E2E8F0" stroke-width="1" />
+
+    <text font-size="16" fill="#0F294A" x="76" y="358" font-weight="bold">核心机制：</text><text font-size="16" fill="#1E293B" x="76" y="384">Landlock 沙箱内运行 Claude Code，</text><text font-size="16" fill="#1E293B" x="76" y="410">自主写 Python 探测数据并生成本体。</text><text font-size="16" fill="#D97706" x="76" y="448" font-weight="bold">本次工程修复（同模型/上下文/预算）：</text><text font-size="16" fill="#1E293B" x="76" y="474">· 有界本地工具 + JSON→YAML 编译</text><text font-size="16" fill="#1E293B" x="76" y="500">· Burr 等价 D2RQ 校验 + 16K 预留</text><text font-size="16" fill="#1E293B" x="76" y="526">· 溢出/格式错/tmp 越界全清零</text></g>
+
+  <g id="base-o" data-pptx-bounds="456 206 368 386">
+    <rect x="456" y="206" width="368" height="386" rx="4" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1" />
+    <rect x="456" y="206" width="368" height="5" fill="#64748B" />
+    
+  <g transform="translate(476, 226) scale(1.16667)" fill="none" stroke="#475569" stroke-width="2">
+    <path d="M4 6a8 3 0 1 0 16 0a8 3 0 1 0 -16 0" />
+    <path d="M4 6v6a8 3 0 0 0 16 0v-6" />
+    <path d="M4 12v6a8 3 0 0 0 16 0v-6" />
+  </g>
+
+    <text x="476" y="286" font-size="24" font-weight="bold" fill="#0F294A">O · OGDA</text>
+    <text x="476" y="312" font-size="16" fill="#64748B">多智能体数据验证离线建图（ogda_27b）</text>
+    <line x1="476" y1="328" x2="804" y2="328" stroke="#E2E8F0" stroke-width="1" />
+
+    <text font-size="16" fill="#0F294A" x="476" y="358" font-weight="bold">核心机制：</text><text font-size="16" fill="#1E293B" x="476" y="384">基于 HKUST 官方 ogda-ossie-adapted，</text><text font-size="16" fill="#1E293B" x="476" y="410">多 Agent 查表验证标识符、关联边与</text><text font-size="16" fill="#1E293B" x="476" y="436">概念合并（单湖 1–2M token 预算）。</text><text font-size="16" fill="#475569" x="476" y="474" font-weight="bold">实测特征与边界：</text><text font-size="16" fill="#1E293B" x="476" y="500">· Burr Micro 表现稳健（57/58 有效）</text><text font-size="16" fill="#1E293B" x="476" y="526">· OB 易触预算上限、假边偏多且缺项</text></g>
+
+  <g id="base-e" data-pptx-bounds="856 206 368 386">
+    <rect x="856" y="206" width="368" height="386" rx="4" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1" />
+    <rect x="856" y="206" width="368" height="5" fill="#059669" />
+    
+  <g transform="translate(876, 226) scale(1.16667)" fill="none" stroke="#059669" stroke-width="2">
+    <path d="M12 4l-8 4l8 4l8 -4l-8 -4" />
+    <path d="M4 12l8 4l8 -4" />
+    <path d="M4 16l8 4l8 -4" />
+  </g>
+
+    <text x="876" y="286" font-size="24" font-weight="bold" fill="#0F294A">E · EvoOntology</text>
+    <text x="876" y="312" font-size="16" fill="#059669">合成工作负载冷启动（evo_coldstart_27b）</text>
+    <line x1="876" y1="328" x2="1204" y2="328" stroke="#E2E8F0" stroke-width="1" />
+
+    <text font-size="16" fill="#0F294A" x="876" y="358" font-weight="bold">核心机制：</text><text font-size="16" fill="#1E293B" x="876" y="384">遵循 RUC 官方冷启动协议，零题泄露，</text><text font-size="16" fill="#1E293B" x="876" y="410">从元数据与文档自拟 1–12 个合成题，</text><text font-size="16" fill="#1E293B" x="876" y="436">边查证边构图并冻结 v0 语义层。</text><text font-size="16" fill="#475569" x="876" y="474" font-weight="bold">实测特征与边界：</text><text font-size="16" fill="#1E293B" x="876" y="500">· OB 交付率最高（97/99）；DAB 充分</text><text font-size="16" fill="#1E293B" x="876" y="526">· 形式化约束弱，Burr 大库缺失严重</text></g>
+
+  <g id="control-d-strip" data-pptx-bounds="56 610 1168 58">
+    <rect x="56" y="610" width="1168" height="58" rx="4" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1" />
+    <text x="76" y="644" font-size="16" fill="#1E293B"><tspan font-weight="bold" fill="#0F294A">补充无图对照臂 · D（direct_py）：</tspan>仅在 DABstep 启用，不挂离线语义层，由同一 ReAct 求解器直接读文件写代码，剥离建图净收益。</text>
+  </g>
+
+  <g id="footer" data-pptx-role="footer" data-pptx-bounds="56 680 1168 30" font-size="14" fill="#64748B">
+    <text x="56" y="700">基线选型依据：OntologyBench (2026) · OGDA (arXiv:2611.12114) · EvoOntology (arXiv:2609.15779)</text>
+    <text x="1224" y="700" text-anchor="end">05 / 09</text>
+  </g>
+</svg>

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="1280" height="720" viewBox="0 0 1280 720" font-family="&quot;黑体&quot;, sans-serif">
+<rect x="0" y="0" width="1280" height="720" fill="#FAFAFA" />
+<g id="shape-2" data-pptx-object="shape" data-pptx-frame="48 26 40 3" data-pptx-prst="rect" data-pptx-source-ref="slide:2" data-pptx-semantic-object="shape">
+<path d="M 48 26 L 88 26 L 88 29 L 48 29 Z" fill="#C84B31" stroke="none" data-pptx-part="geometry" />
+</g>
+<g id="shape-3" data-pptx-bounds="48 32 826.67 21.33">
+<text x="48" y="47" text-anchor="start" font-size="14" fill="#5B6472" font-weight="bold">01 / 本周概览</text>
+</g>
+<g id="shape-4" data-pptx-bounds="978.67 32 253.33 21.33">
+<text x="1232" y="47" text-anchor="end" font-size="14" fill="#5B6472">P02 / 10</text>
+</g>
+<g id="shape-5" data-pptx-bounds="48 48 1184 56">
+<text x="48" y="90" text-anchor="start" font-size="38" fill="#1B365D" font-weight="bold">本周实验结论与下一阶段重点方向</text>
+</g>
+<g id="shape-6" data-pptx-object="shape" data-pptx-frame="48 104.67 1184 1" data-pptx-prst="rect" data-pptx-source-ref="slide:6" data-pptx-semantic-object="shape">
+<path d="M 48 104.67 L 1232 104.67 L 1232 105.67 L 48 105.67 Z" fill="#D6DBE2" stroke="none" data-pptx-part="geometry" />
+</g>
+<g id="p02-card1" data-pptx-bounds="48 120 1184 158">
+<rect x="48" y="120" width="1184" height="158" fill="#F1F3F6" stroke="none" />
+<rect x="48" y="120" width="4" height="158" fill="#1B365D" />
+<text x="66" y="147.4" text-anchor="start" font-size="17.5" fill="#1B365D" font-weight="bold">工作一（12/08–12/10）｜Decision Model（DM）在检索、剪枝、建图三过程的同步/异步评测与归因</text>
+<text x="66" y="172.7" text-anchor="start" font-size="15" fill="#1F2937"><tspan font-weight="bold" fill="#1F2937">• 规模与增益：</tspan><tspan>在 4 个公开基准共 1,200+ 题上对比基线、同步 DM 与异步 DM；外挂零样本 DM 准确率增益有限（多数场景 +1%–+4%）。</tspan></text>
+<text x="66" y="200.2" text-anchor="start" font-size="15" fill="#1F2937"><tspan font-weight="bold" fill="#1F2937">• 同步/异步分化：</tspan><tspan>强状态依赖过程（检索、建图）异步因状态过期不如同步；延迟容忍过程（超长上下文剪枝）异步最优（DocFinQA −13.8% tok）。</tspan></text>
+<text x="66" y="227.7" text-anchor="start" font-size="15" fill="#1F2937"><tspan font-weight="bold" fill="#1F2937">• 轨迹归因结论：</tspan><tspan>多数共同错题已读取关键证据（87.0%–99.4%），核心难点在于语义规则到代码的执行环节，而非检索找不到证据。</tspan></text>
+</g>
+<g id="p02-card2" data-pptx-bounds="48 292 1184 158">
+<rect x="48" y="292" width="1184" height="158" fill="#F1F3F6" stroke="none" />
+<rect x="48" y="292" width="4" height="158" fill="#C84B31" />
+<text x="66" y="319.4" text-anchor="start" font-size="17.5" fill="#C84B31" font-weight="bold">工作二（12/10–12/11 通宵）｜OntologyBench 静态 YAML 物理校验与压缩验证</text>
+<text x="66" y="344.7" text-anchor="start" font-size="15" fill="#1F2937"><tspan font-weight="bold" fill="#1F2937">• 规模与开销：</tspan><tspan>用免费 4 端口 27B 跑完 1,776+ 题次（成本 $0）并归因 802 对分歧；YAML 压缩 3.5 倍稳定减少 18.8%–28.7% 输入 token 并降低延迟。</tspan></text>
+<text x="66" y="372.2" text-anchor="start" font-size="15" fill="#1F2937"><tspan font-weight="bold" fill="#1F2937">• 准确率结果：</tspan><tspan>静态删减未带来一致提分——codex-gpt BI+FDA +0.00 pp（p=1.0）、codex-deepseek −6.25 pp、KramaBench −18.5 pp（p=0.031）。</tspan></text>
+<text x="66" y="399.7" text-anchor="start" font-size="15" fill="#1F2937"><tspan font-weight="bold" fill="#1F2937">• 核心教训：</tspan><tspan>DuckDB 解析报错直接藏表会造成关键表缺失；被动静态文本无法约束下游代码执行与最终产物提交。</tspan></text>
+</g>
+<g id="p02-card3" data-pptx-bounds="48 464 1184 180">
+<rect x="48" y="464" width="1184" height="180" fill="#F1F3F6" stroke="none" />
+<rect x="48" y="464" width="4" height="180" fill="#2E6F7E" />
+<text x="66" y="491.4" text-anchor="start" font-size="17.5" fill="#2E6F7E" font-weight="bold">新方向重点｜FactoContract：不完整语义契约上的参数化可执行算子编译与因子化多解释执行引擎</text>
+<text x="66" y="516.7" text-anchor="start" font-size="15" fill="#1F2937"><tspan font-weight="bold" fill="#1F2937">• 目标与定位：</tspan><tspan>瞄准 VLDB / SIGMOD（Executing Analytical Queries over Incomplete Semantic Contracts），将静态文档升级为可执行动态语义层。</tspan></text>
+<text x="66" y="544.2" text-anchor="start" font-size="15" fill="#1F2937"><tspan font-weight="bold" fill="#1F2937">• 离线编译：</tspan><tspan>直接编译原始表/手册/PDF 或升级上游不完美 YAML，产出永不删表目录、证据状态与参数可覆写性正交解耦的算子及 5 类有限未决槽位。</tspan></text>
+<text x="66" y="571.7" text-anchor="start" font-size="15" fill="#1F2937"><tspan font-weight="bold" fill="#1F2937">• 在线执行与核验：</tspan><tspan>算子级因子化引擎共享公共计算；分歧时结合差异记录与编号原文聚焦核查，全域证明签发 Checked_C，否则明确报 Open / Failed。</tspan></text>
+</g>
+<rect x="48" y="657.33" width="1184" height="1" fill="#D6DBE2" />
+<g id="footer-note" data-pptx-bounds="48 664 1184 30"><text x="48" y="683" text-anchor="start" font-size="13" fill="#5B6472">实验边界与成本：heldout_195_frozen（195 题）零触碰、本机双 4090（aizoo:18045）零占用；27B 与 25,530 页缓存 $0，DM 共 7,293 次调用总计 $0.5553（约 ¥3.72）。</text></g>
+</svg>

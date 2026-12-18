@@ -1,0 +1,307 @@
+[
+  {
+    "scenario_id": "micro__attributes__boolean_relation__beverages",
+    "unit": "unit_004",
+    "tables": [
+      "beverage"
+    ],
+    "schema_sha256": "939a6a8d2f68d6f522eaaebfb4a19355669f89e702c69fbd471b8dd6d2111d56"
+  },
+  {
+    "scenario_id": "micro__attributes__weak_entity__hotel",
+    "unit": "unit_010",
+    "tables": [
+      "hotel",
+      "room"
+    ],
+    "schema_sha256": "2562b4f6cfefc7ab73b53dfc995e6fe5454029b68867cb986046d26b210b7404"
+  },
+  {
+    "scenario_id": "micro__basic__no_fk_available__movie_director_simple",
+    "unit": "unit_012",
+    "tables": [
+      "movie",
+      "director"
+    ],
+    "schema_sha256": "e4f3ca0f6c1dcc0155007dd12953a03960c292c8faf1f178eabe32fe65873f20"
+  },
+  {
+    "scenario_id": "micro__complex__scenario_e__paper",
+    "unit": "unit_028",
+    "tables": [
+      "person",
+      "paper"
+    ],
+    "schema_sha256": "384d54ea4b9dd64853bc19cb17e7f4d253ba0557a47a3e27233d5a1a7983d3b7"
+  },
+  {
+    "scenario_id": "micro__hierarchy__normalized__reviewer_1",
+    "unit": "unit_033",
+    "tables": [
+      "person",
+      "author",
+      "reviewer"
+    ],
+    "schema_sha256": "735a64ac71865a52164cd7a19895d369b72da2ee4490220afb340620b338e739"
+  },
+  {
+    "scenario_id": "micro__hierarchy__denormalized__reviewer_1",
+    "unit": "unit_031",
+    "tables": [
+      "person"
+    ],
+    "schema_sha256": "37d0991f0f6a814fb92f3829f2574a668b549a81067f4948aeea582308d09f44"
+  },
+  {
+    "scenario_id": "micro__nm_tables__general__employee_skill",
+    "unit": "unit_039",
+    "tables": [
+      "employee",
+      "skill",
+      "employee_skill"
+    ],
+    "schema_sha256": "98d86a77622b2d663f2b6da749b9e505b24330531ec0d0682cc52829d06d5ef7"
+  },
+  {
+    "scenario_id": "micro__nm_tables__additional_attributes__group_1",
+    "unit": "unit_035",
+    "tables": [
+      "user_",
+      "group_",
+      "user_group"
+    ],
+    "schema_sha256": "b642ddb52286bb78d65fb11748efc2f27ef5c61d46c695ed09b9c27b804c2e28"
+  },
+  {
+    "scenario_id": "micro__nm_tables__composite_keys__university_1",
+    "unit": "unit_036",
+    "tables": [
+      "student",
+      "course",
+      "enrollment"
+    ],
+    "schema_sha256": "b6d9d2a04d7de40c9fdb37f02806605be91cb340a4cfa9f01a7392cdc1593ec6"
+  },
+  {
+    "scenario_id": "micro__nm_tables__ternary_relation__textbook_course_instructor",
+    "unit": "unit_043",
+    "tables": [
+      "textbook",
+      "instructor",
+      "course",
+      "textbook_course_instructor"
+    ],
+    "schema_sha256": "0dae328aee67d7bb9b20289220d9a55f4461e2b67eba0f4aa8312ad0424c7f8a"
+  },
+  {
+    "scenario_id": "micro__normalized__multiple_concepts_same_table__library",
+    "unit": "unit_045",
+    "tables": [
+      "book"
+    ],
+    "schema_sha256": "43998f24b09f0a4b75092caed2781a60739bb36a4b0632b6ffe8f1070ccc8ab3"
+  },
+  {
+    "scenario_id": "micro__normalized__same_concept_multiple_tables__library",
+    "unit": "unit_049",
+    "tables": [
+      "book",
+      "book_2"
+    ],
+    "schema_sha256": "ea26f1f2490814ec27398a9463d011bb6b7d81fe7a015edbc81051fab168e5f0"
+  },
+  {
+    "scenario_id": "micro__normalized__same_concept_in_same_table__friendship",
+    "unit": "unit_048",
+    "tables": [
+      "friendship"
+    ],
+    "schema_sha256": "a73e29c79491ba20867dda4a33a76fb8e3d6240d9538d6f33e938e337f4d5b61"
+  },
+  {
+    "scenario_id": "micro__one_to_n__binary_n1_with_extra_table__extra_attribute",
+    "unit": "unit_053",
+    "tables": [
+      "client",
+      "product",
+      "orders"
+    ],
+    "schema_sha256": "73938f7a2849526f75f7c4c35e8f79192a4aa828bfefa8e022e1c48188ed1c2a"
+  },
+  {
+    "scenario_id": "micro__one_to_n__binary_reflexive_n1__boss_employee",
+    "unit": "unit_055",
+    "tables": [
+      "employee"
+    ],
+    "schema_sha256": "fc881a908a3336804ed132916511bdf348af05717aa820cde0157d22c3870d97"
+  },
+  {
+    "scenario_id": "micro__one_to_one__binary_one_to_one_single_relation__marriage",
+    "unit": "unit_056",
+    "tables": [
+      "person"
+    ],
+    "schema_sha256": "2d965ddebb938ac1e9c1d936730c3a0190997e040f660ef8b44ffc38a15164dc"
+  },
+  {
+    "scenario_id": "real_world__iswc",
+    "unit": "unit_000",
+    "tables": [
+      "conferences",
+      "organizations",
+      "papers",
+      "persons",
+      "rel_paper_topic",
+      "rel_person_organization",
+      "rel_person_paper",
+      "rel_person_topic",
+      "topics"
+    ],
+    "schema_sha256": "ce8a7fa7ce84ec4438bc888244cfbafd5dfcd88ae39cffa8459594a04784dcd2"
+  },
+  {
+    "scenario_id": "real_world__mondial",
+    "unit": "unit_001",
+    "tables": [
+      "country",
+      "city",
+      "population",
+      "province",
+      "economy",
+      "politics",
+      "religion",
+      "ethnicgroup",
+      "spoken",
+      "language",
+      "countrypops",
+      "countryothername",
+      "countrylocalname",
+      "provpops",
+      "provinceothername",
+      "provincelocalname",
+      "citypops",
+      "cityothername",
+      "citylocalname",
+      "continent",
+      "borders",
+      "encompasses",
+      "organization",
+      "ismember",
+      "mountain",
+      "desert",
+      "island",
+      "lake",
+      "sea",
+      "river",
+      "riverthrough",
+      "geo_mountain",
+      "geo_desert",
+      "geo_island",
+      "geo_river",
+      "geo_sea",
+      "geo_lake",
+      "geo_source",
+      "geo_estuary",
+      "mergeswith",
+      "located",
+      "locatedon",
+      "islandin",
+      "mountainonisland",
+      "lakeonisland",
+      "riveronisland"
+    ],
+    "schema_sha256": "b708928a1838cc2250df0aca83264cdda88d61dd2e689d5e688625bdc2fed86a"
+  },
+  {
+    "scenario_id": "real_world__npd",
+    "unit": "unit_002",
+    "tables": [
+      "public.apaareagross",
+      "public.apaareanet",
+      "public.baaarea",
+      "public.bsns_arr_area",
+      "public.bsns_arr_area_area_poly_hst",
+      "public.bsns_arr_area_licensee_hst",
+      "public.bsns_arr_area_operator",
+      "public.bsns_arr_area_transfer_hst",
+      "public.company",
+      "public.company_reserves",
+      "public.discovery",
+      "public.discovery_reserves",
+      "public.dscarea",
+      "public.facility_fixed",
+      "public.facility_moveable",
+      "public.fclpoint",
+      "public.field",
+      "public.field_activity_status_hst",
+      "public.field_description",
+      "public.field_investment_yearly",
+      "public.field_licensee_hst",
+      "public.field_operator_hst",
+      "public.field_owner_hst",
+      "public.field_production_monthly",
+      "public.field_production_totalt_ncs_month",
+      "public.field_production_totalt_ncs_year",
+      "public.field_production_yearly",
+      "public.field_reserves",
+      "public.fldarea",
+      "public.licence",
+      "public.licence_area_poly_hst",
+      "public.licence_licensee_hst",
+      "public.licence_oper_hst",
+      "public.licence_petreg_licence",
+      "public.licence_petreg_licence_licencee",
+      "public.licence_petreg_licence_oper",
+      "public.licence_petreg_message",
+      "public.licence_phase_hst",
+      "public.licence_task",
+      "public.licence_transfer_hst",
+      "public.pipline",
+      "public.prlarea",
+      "public.prlareasplitbyblock",
+      "public.seaarea",
+      "public.seamultiline",
+      "public.seis_acquisition",
+      "public.seis_acquisition_coordinates_inc_turnarea",
+      "public.seis_acquisition_progress",
+      "public.strat_litho_wellbore",
+      "public.strat_litho_wellbore_core",
+      "public.tuf_operator_hst",
+      "public.tuf_owner_hst",
+      "public.tuf_petreg_licence",
+      "public.tuf_petreg_licence_licencee",
+      "public.tuf_petreg_licence_oper",
+      "public.tuf_petreg_message",
+      "public.wellbore_casing_and_lot",
+      "public.wellbore_coordinates",
+      "public.wellbore_core",
+      "public.wellbore_core_photo",
+      "public.wellbore_development_all",
+      "public.wellbore_document",
+      "public.wellbore_dst",
+      "public.wellbore_exploration_all",
+      "public.wellbore_formation_top",
+      "public.wellbore_mud",
+      "public.wellbore_npdid_overview",
+      "public.wellbore_oil_sample",
+      "public.wellbore_shallow_all",
+      "public.wlbpoint"
+    ],
+    "schema_sha256": "319fadec48b72c9f16af641c785e03676eb1c1353c2152779ccaeb3aabc9fc11"
+  },
+  {
+    "scenario_id": "real_world__rba",
+    "unit": "unit_003",
+    "tables": [
+      "public.bar",
+      "public.bc_to_sc",
+      "public.bcm",
+      "public.bpm",
+      "public.ind",
+      "public.scm",
+      "public.spm"
+    ],
+    "schema_sha256": "2fe883cc7f734977ddc2ce8fe5b2a6e135d02129f031950ad6557fadff0fb3a9"
+  }
+]

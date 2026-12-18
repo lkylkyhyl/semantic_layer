@@ -1,0 +1,328 @@
+{
+  "archeology": {
+    "bytes": 7507730,
+    "csv_separators": {
+      ",": 3
+    },
+    "ext": {
+      ".csv": 3,
+      ".xlsx": 2
+    },
+    "files": 5,
+    "sheets": {
+      "climateMeasurements.xlsx": [
+        "Sheet1"
+      ],
+      "radiocarbon_database_regional.xlsx": [
+        "Sheet1"
+      ]
+    }
+  },
+  "astronomy": {
+    "bytes": 506180725,
+    "csv_separators": {
+      ",": 1437,
+      ";": 1
+    },
+    "ext": {
+      ".cdf": 1,
+      ".csv": 1438,
+      ".dat": 2,
+      ".hdr": 37,
+      ".lst": 2,
+      ".npz": 1,
+      ".sp3": 37,
+      ".text": 1,
+      ".tle": 2,
+      ".txt": 17
+    },
+    "files": 1538,
+    "sheets": {}
+  },
+  "bi-bench": {
+    "ext": {
+      ".csv": 868
+    },
+    "lakes": 83
+  },
+  "biomedical": {
+    "bytes": 89659472,
+    "csv_separators": {
+      ",": 1
+    },
+    "ext": {
+      ".csv": 1,
+      ".xlsx": 7
+    },
+    "files": 8,
+    "sheets": {
+      "1-s2.0-S0092867420301070-mmc1.xlsx": [
+        "UCEC_CPTAC3_meta_table_V2.1"
+      ],
+      "1-s2.0-S0092867420301070-mmc2.xlsx": [
+        "README",
+        "A-global-proteomics",
+        "B-phospho-proteomics"
+      ],
+      "1-s2.0-S0092867420301070-mmc3.xlsx": [
+        "README",
+        "A-MSI",
+        "B-SE-proteomics",
+        "C-SE-phospho",
+        "D-SE-acetyl",
+        "E-Mutation-adjacent",
+        "F-SS-phospho"
+      ],
+      "1-s2.0-S0092867420301070-mmc4.xlsx": [
+        "README",
+        "A-Variants",
+        "B-Novel Splice Junctions",
+        "C-Alternate Splice Junctions"
+      ],
+      "1-s2.0-S0092867420301070-mmc5.xlsx": [
+        "README",
+        "A-SE in SCNA hotspots",
+        "B-circRNA and RBP correlation"
+      ],
+      "1-s2.0-S0092867420301070-mmc6.xlsx": [
+        "README",
+        "A-SE protein between Serous and",
+        "B-SE phospho site between Serou",
+        "C-SE scetyl site between Serous",
+        "D-SE protein between MSI-H and ",
+        "E-SE phospho site between MSI-H",
+        "F-SE scetyl site between MSI-H ",
+        "G-FDA approved drugs"
+      ],
+      "1-s2.0-S0092867420301070-mmc7.xlsx": [
+        "README",
+        "A-predicted neoantigen",
+        "B-APM subtypes"
+      ]
+    }
+  },
+  "environment": {
+    "bytes": 30877625,
+    "csv_separators": {
+      ",": 36
+    },
+    "ext": {
+      ".csv": 36,
+      ".txt": 1
+    },
+    "files": 37,
+    "sheets": {}
+  },
+  "fdabench": {
+    "ext": {
+      ".parquet": 65
+    },
+    "lakes": 10
+  },
+  "kramabench": {
+    "ext": {
+      ".cdf": 1,
+      ".csv": 1626,
+      ".dat": 2,
+      ".gpkg": 2,
+      ".hdr": 37,
+      ".html": 1,
+      ".json": 1,
+      ".lst": 2,
+      ".npz": 1,
+      ".py": 1,
+      ".sp3": 37,
+      ".text": 1,
+      ".tle": 2,
+      ".txt": 18,
+      ".xlsx": 10
+    },
+    "lakes": 6
+  },
+  "legal": {
+    "bytes": 882402,
+    "csv_separators": {
+      ",": 131
+    },
+    "ext": {
+      ".csv": 131,
+      ".html": 1
+    },
+    "files": 132,
+    "sheets": {}
+  },
+  "patterns": {
+    "astronomy/*.csv": [
+      1438,
+      0,
+      false
+    ],
+    "astronomy/STORM-AI/warmup/v2/OMNI2/*.csv": [
+      715,
+      715,
+      true
+    ],
+    "environment/water-body-testing-*.csv": [
+      22,
+      22,
+      true
+    ],
+    "legal/csn-data-book-2024-csv/CSVs/*.csv": [
+      130,
+      26,
+      false
+    ]
+  },
+  "probe": {
+    "bi-bench/302735597/Budget.csv": {
+      "sep": ",",
+      "shape": [
+        [
+          325,
+          3,
+          325
+        ],
+        [
+          325,
+          3,
+          325
+        ],
+        [
+          325,
+          13,
+          325
+        ],
+        [
+          282,
+          11,
+          282
+        ]
+      ]
+    },
+    "bi-bench/365351831/Annual Revenue.csv": {
+      "sep": ",",
+      "shape": [
+        [
+          299,
+          9,
+          299
+        ],
+        [
+          40,
+          40,
+          40
+        ]
+      ]
+    },
+    "kramabench/environment/carson_beach_datasheet.csv": {
+      "sep": ",",
+      "shape": [
+        [
+          8,
+          2,
+          1
+        ],
+        [
+          8,
+          3,
+          2
+        ],
+        [
+          8,
+          6,
+          8
+        ],
+        [
+          8,
+          5,
+          6
+        ],
+        [
+          8,
+          6,
+          8
+        ],
+        [
+          8,
+          5,
+          6
+        ],
+        [
+          8,
+          6,
+          6
+        ],
+        [
+          8,
+          5,
+          5
+        ]
+      ]
+    },
+    "kramabench/wildfire/noaa_wildfires_monthly_stats.csv": {
+      "sep": ",",
+      "shape": [
+        [
+          1,
+          1,
+          1
+        ],
+        [
+          1,
+          1,
+          1
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          4,
+          4,
+          4
+        ],
+        [
+          4,
+          4,
+          4
+        ],
+        [
+          4,
+          4,
+          4
+        ],
+        [
+          4,
+          4,
+          4
+        ],
+        [
+          4,
+          4,
+          4
+        ]
+      ]
+    }
+  },
+  "wildfire": {
+    "bytes": 31742085,
+    "csv_separators": {
+      "\t": 6,
+      ",": 11
+    },
+    "ext": {
+      ".csv": 17,
+      ".gpkg": 2,
+      ".json": 1,
+      ".py": 1,
+      ".xlsx": 1
+    },
+    "files": 22,
+    "sheets": {
+      "NST-EST2024-POP.xlsx": [
+        "NST-EST2024-POP"
+      ]
+    }
+  }
+}

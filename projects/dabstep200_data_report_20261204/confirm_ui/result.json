@@ -1,0 +1,68 @@
+{
+  "primary_language": "zh-CN",
+  "canvas": "ppt169",
+  "audience": "课题组导师、师兄及研究团队成员，熟悉语义层与 DABstep/KramaBench 基准背景，当前需要快速对齐最新实验原始数据与实测口径",
+  "communication_intent": "以纯客观数据汇报为主（先不做归因分析或方法论推导）：核心完整呈现 DABstep 200 题全量实测结果（Batch 1 r3、无锁 Batch 2 r4、Pooled 200、外部 adc 参照、9 大任务族明细、配对显著性检验与工程遥测），末尾附 KramaBench 10 题 T1 黄金子集数据仅作跨领域参考",
+  "audience_outcome": "听众能在一轮汇报内清晰掌握当前 DABstep 200 题各评测臂的真实得分分布、任务族差异、统计检验结果与运行成本，并明确 KramaBench 10 题金标的参考位置，为后续独立讨论分析建立统一的数据事实底座",
+  "core_message": "基于统一 qwen3.8-27b-fp8 实测，完整对齐 DABstep 200 题（本地 6 臂 + 外部 adc 5 臂）阶段性基准数据，KramaBench 10 题 T1 金标附作跨领域参考",
+  "delivery_context": "主要为组会现场有主讲的 10–15 分钟阶段性数据汇报；次要为会后团队成员独立翻查数据的留档材料",
+  "artifact_afterlife": "作为当前阶段实验数据的内部对齐记录与后续分析/论文写表的事实留档",
+  "content_divergence": "严格忠实于当前一手实测数据，纯呈现事实、表格与图表，不添加未验证的归因分析、方法推导或主观结论",
+  "delivery_purpose": "balanced",
+  "page_count": "3-5",
+  "mode": "custom",
+  "mode_behavior": "以 briefing 为唯一目录基底：全程保持客观中性的数据呈现口径，采用主题式标题而非主观论断句，按「口径总览→DABstep 200题主表与跨批对照→外部参照与任务族矩阵→统计检验与工程遥测→KramaBench 10题参考」平稳展开，同类指标等权呈现、不做归因推导。",
+  "visual_style": "swiss-minimal",
+  "color": {
+    "name": "学术深蓝·朱砂标注",
+    "palette": {
+      "background": "#FAFAFA",
+      "secondary_bg": "#F1F3F6",
+      "primary": "#1B365D",
+      "accent": "#C84B31",
+      "secondary_accent": "#2E6F7E",
+      "body_text": "#1F2937"
+    }
+  },
+  "icons": "tabler-outline",
+  "typography": {
+    "name": "宋体+Cambria 标题 / 微软雅黑+Arial 正文",
+    "heading": {
+      "css": "serif",
+      "english": "Cambria",
+      "primary": "SimSun",
+      "sample_primary": "",
+      "sample_english": ""
+    },
+    "body": {
+      "css": "sans-serif",
+      "english": "Arial",
+      "primary": "Microsoft YaHei",
+      "sample_primary": "",
+      "sample_english": ""
+    },
+    "body_size": 24,
+    "sizes": {
+      "title": 42,
+      "subtitle": 32,
+      "annotation": 18
+    },
+    "note": "",
+    "body_size_unit": "px"
+  },
+  "image_usage": [
+    "none"
+  ],
+  "image_notes": "本次为纯实验数据与统计口径汇报，核心证据由原生可编辑图表、热力矩阵和结构化数据表承载，不添加装饰性配图。",
+  "proactive_speaker_notes": true,
+  "proactive_custom_animations": false,
+  "proactive_narration_audio": false,
+  "generation_mode": "continuous",
+  "refine_spec": false,
+  "design_spec_depth": "brief",
+  "stage": "final",
+  "status": "confirmed",
+  "stage1_sha256": "57af9f66d5fa9c43fae22b8566766d48528290a82738a5087a2a91a2fa72f4ec",
+  "selection_sha256": "b7668d51f748d0f0599a4456da50b47fc7017ef632911595f8bc3815d2fe18df",
+  "confirmed_at": "2026-12-04T16:03:06"
+}

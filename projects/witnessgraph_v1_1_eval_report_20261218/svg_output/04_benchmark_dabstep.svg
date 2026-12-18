@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" font-family="Microsoft YaHei, Arial, sans-serif" data-pptx-page-role="content">
+  <rect id="bg" data-pptx-role="background" x="0" y="0" width="1280" height="720" fill="#F8FAFC" />
+  <rect id="top-rule" data-pptx-role="decoration" x="0" y="0" width="1280" height="4" fill="#0F294A" />
+
+  <g id="header" data-pptx-bounds="56 20 1168 118">
+    <text x="56" y="44" font-size="16" font-weight="bold" fill="#2563EB">PART 01 · 三大正交评测基准（3 / 3）</text>
+    <text x="56" y="88" font-family="SimSun, Cambria, serif" font-size="36" font-weight="bold" fill="#0F294A">基准三：DABstep（Open-200）— 支付下游分析闭环</text>
+    <text x="56" y="122" font-size="20" fill="#64748B">检验语义层“不仅建得像，更要下游用得准”：200 道真实支付分析题 × 统一在线 ReAct 求解器</text>
+    <line x1="56" y1="136" x2="1224" y2="136" stroke="#CBD5E1" stroke-width="1" />
+  </g>
+
+  <g id="dab-composition" data-pptx-bounds="56 150 1168 164">
+    <rect x="56" y="150" width="1168" height="164" rx="4" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1" />
+    <rect x="56" y="150" width="1168" height="4" fill="#0F294A" />
+    <use data-icon="tabler-outline/file-analytics" x="74" y="168" width="24" height="24" fill="#0F294A" stroke-width="2" />
+    <text x="108" y="188" font-size="22" font-weight="bold" fill="#0F294A">01 有什么组成：200 道公开分层业务题 + 7 份共享企业数据与手册</text>
+
+    <line x1="504" y1="204" x2="504" y2="298" stroke="#E2E8F0" stroke-width="1" />
+
+    <text x="74" y="226" font-size="18" fill="#1E293B"><tspan x="74" dy="0" font-weight="bold" fill="#0F294A">公开评测集 Open-200（分层采样）</tspan><tspan x="74" dy="28">· <tspan font-weight="bold" fill="#059669">34 道 Easy</tspan>（基础查询与单表聚合）</tspan><tspan x="74" dy="28">· <tspan font-weight="bold" fill="#D97706">166 道 Hard</tspan>（多跳费率、欺诈分档与多规则叠加）</tspan><tspan x="74" dy="26" font-size="16" fill="#64748B">另封存 195 道 heldout_195 盲测题，全程零读取</tspan></text>
+
+    <text x="526" y="226" font-size="18" fill="#1E293B"><tspan x="526" dy="0" font-weight="bold" fill="#0F294A">7 个公开白名单支付数据文件</tspan><tspan x="526" dy="28">· <tspan font-weight="bold">payments.csv</tspan>（138,236 笔交易）· <tspan font-weight="bold">merchant_data.json</tspan></tspan><tspan x="526" dy="28">· <tspan font-weight="bold">fees.json</tspan>（1,000 规则：998 null / 792 [] 通配，42K 多规则叠加）</tspan><tspan x="526" dy="26" font-size="16" fill="#64748B">· acquirer_countries · merchant_category_codes · manual.md · readme</tspan></text>
+  </g>
+
+  <g id="dab-stage-1" data-pptx-bounds="56 330 376 130">
+    <g id="p04-stage-1" data-pptx-authoring="preset" data-pptx-object="shape" data-pptx-prst="homePlate" data-pptx-frame="56 336 372 118" data-pptx-av-adj="val 12000" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.5">
+      <path d="M 56 336 L 413.84 336 L 428 395 L 413.84 454 L 56 454 Z" />
+    </g>
+    <text x="74" y="370" font-size="16" font-weight="bold" fill="#2563EB">02 怎么评测 · 阶段 1</text>
+    <text x="74" y="398" font-size="22" font-weight="bold" fill="#0F294A">离线零泄露建图</text>
+    <text x="74" y="426" font-size="16" fill="#1E293B">仅挂载 7 份公开文件，严禁接触评测题</text>
+  </g>
+
+  <g id="dab-stage-2" data-pptx-bounds="438 330 408 130">
+    <g id="p04-stage-2" data-pptx-authoring="preset" data-pptx-object="shape" data-pptx-prst="chevron" data-pptx-frame="438 336 404 118" data-pptx-av-adj="val 12000" fill="#0F294A" stroke="none">
+      <path d="M 438 336 L 827.84 336 L 842 395 L 827.84 454 L 438 454 L 452.16 395 Z" />
+    </g>
+    <text x="470" y="370" font-size="16" font-weight="bold" fill="#93C5FD">阶段 2 · 统一在线求解器</text>
+    <text x="470" y="398" font-size="22" font-weight="bold" fill="#FFFFFF">27B ReAct（上限 11 轮）</text>
+    <text x="470" y="426" font-size="16" fill="#CBD5E1">browse / resolve / run_sql / run_python</text>
+  </g>
+
+  <g id="dab-stage-3" data-pptx-bounds="852 330 372 130">
+    <g id="p04-stage-3" data-pptx-authoring="preset" data-pptx-object="shape" data-pptx-prst="chevron" data-pptx-frame="852 336 372 118" data-pptx-av-adj="val 12000" fill="#ECFDF5" stroke="#059669" stroke-width="1.5">
+      <path d="M 852 336 L 1209.84 336 L 1224 395 L 1209.84 454 L 852 454 L 866.16 395 Z" />
+    </g>
+    <text x="884" y="370" font-size="16" font-weight="bold" fill="#059669">阶段 3 · 双口径精确打分</text>
+    <text x="884" y="398" font-size="22" font-weight="bold" fill="#0F294A">Official / Audited-Ext</text>
+    <text x="884" y="426" font-size="16" fill="#1E293B">同步设无图对照 D 剥离净增益</text>
+  </g>
+
+  <g id="dab-eval-targets" data-pptx-bounds="56 476 1168 194">
+    <rect x="56" y="476" width="1168" height="194" rx="4" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1" />
+    <rect x="56" y="476" width="1168" height="4" fill="#059669" />
+    <use data-icon="tabler-outline/target" x="74" y="494" width="24" height="24" fill="#059669" stroke-width="2" />
+    <text x="108" y="514" font-size="22" font-weight="bold" fill="#0F294A">03 评测什么：语义层对可执行业务契约的保真传导能力</text>
+
+    <rect x="74" y="534" width="268" height="118" rx="3" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1" />
+    <text x="90" y="562" font-size="18" font-weight="bold" fill="#0F294A">① 欺诈率金额分档</text>
+    <text x="90" y="590" font-size="16" fill="#1E293B"><tspan x="90" dy="0">按自然月交易金额（非笔数）</tspan><tspan x="90" dy="24">计算欺诈率并映射阶梯档位，</tspan><tspan x="90" dy="24">分母算错将错 45/60 商户月。</tspan></text>
+
+    <rect x="362" y="534" width="268" height="118" rx="3" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1" />
+    <text x="378" y="562" font-size="18" font-weight="bold" fill="#2563EB">② 双重通配符匹配</text>
+    <text x="378" y="590" font-size="16" fill="#1E293B"><tspan x="378" dy="0">正确区分标量 null 通配与</tspan><tspan x="378" dy="24">列表 [] 空数组通配；漏掉</tspan><tspan x="378" dy="24">[] 通配 57 题仅剩 1 题对。</tspan></text>
+
+    <rect x="650" y="534" width="268" height="118" rx="3" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1" />
+    <text x="666" y="562" font-size="18" font-weight="bold" fill="#D97706">③ 多规则叠加求和</text>
+    <text x="666" y="590" font-size="16" fill="#1E293B"><tspan x="666" dy="0">42,061 笔交易命中多条费率</tspan><tspan x="666" dy="24">（最多 9 条），须累加求和，</tspan><tspan x="666" dy="24">此前三基线 23 题全军覆没。</tspan></text>
+
+    <rect x="938" y="534" width="268" height="118" rx="3" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1" />
+    <text x="954" y="562" font-size="18" font-weight="bold" fill="#059669">④ 多跳检索稳定性</text>
+    <text x="954" y="590" font-size="16" fill="#1E293B"><tspan x="954" dy="0">控制上下文无截断与依赖闭环</tspan><tspan x="954" dy="24">计算蓝图，在 11 轮内稳定</tspan><tspan x="954" dy="24">收敛出精确答案，防同文异解。</tspan></text>
+  </g>
+
+  <g id="footer" data-pptx-role="footer" data-pptx-bounds="56 680 1168 30" fill="#64748B" font-size="14">
+    <text x="56" y="700">来源：DABstep (arXiv:2506.23719) · 严格遵守 Open-200 公开集，195 题封存留作独立盲测</text>
+    <text x="1224" y="700" text-anchor="end">04 / 09</text>
+  </g>
+</svg>

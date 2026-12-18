@@ -1,0 +1,152 @@
+﻿id,kind,size,joins,sums,columns,required,has_fee_expr,has_credit
+n12,mapping,3,0,0,[],[],0,0
+n251,term,4,0,0,"[['n12', 'column_000']]",[],0,0
+n252,term,4,0,0,"[['n12', 'acquirer']]",[],0,0
+n253,term,4,0,0,"[['n12', 'country_code']]",[],0,0
+n20,mapping,3,0,0,[],[],0,0
+n269,term,4,0,0,"[['n20', 'column_000']]",[],0,0
+n270,term,4,0,0,"[['n20', 'mcc']]",[],0,0
+n271,term,4,0,0,"[['n20', 'description']]",[],0,0
+n46,mapping,3,0,0,[],[],0,0
+n284,term,4,0,0,"[['n46', 'psp_reference']]",[],0,0
+n285,term,4,0,0,"[['n46', 'merchant']]",[],0,0
+n286,term,4,0,0,"[['n46', 'card_scheme']]",[],0,0
+n287,term,4,0,0,"[['n46', 'year']]",[],0,0
+n288,term,4,0,0,"[['n46', 'hour_of_day']]",[],0,0
+n289,term,4,0,0,"[['n46', 'minute_of_hour']]",[],0,0
+n290,term,4,0,0,"[['n46', 'day_of_year']]",[],0,0
+n291,term,4,0,0,"[['n46', 'is_credit']]",[],0,0
+n292,term,4,0,0,"[['n46', 'eur_amount']]",[],0,0
+n293,term,4,0,0,"[['n46', 'ip_country']]",[],0,0
+n294,term,4,0,0,"[['n46', 'issuing_country']]",[],0,0
+n295,term,4,0,0,"[['n46', 'device_type']]",[],0,0
+n296,term,4,0,0,"[['n46', 'ip_address']]",[],0,0
+n297,term,4,0,0,"[['n46', 'email_address']]",[],0,0
+n298,term,4,0,0,"[['n46', 'card_number']]",[],0,0
+n299,term,4,0,0,"[['n46', 'shopper_interaction']]",[],0,0
+n300,term,4,0,0,"[['n46', 'card_bin']]",[],0,0
+n301,term,4,0,0,"[['n46', 'has_fraudulent_dispute']]",[],0,0
+n302,term,4,0,0,"[['n46', 'is_refused_by_adyen']]",[],0,0
+n303,term,4,0,0,"[['n46', 'aci']]",[],0,0
+n304,term,4,0,0,"[['n46', 'acquirer_country']]",[],0,0
+n63,mapping,3,0,0,[],[],0,0
+n350,term,4,0,0,"[['n63', 'ID']]",[],0,0
+n351,term,4,0,0,"[['n63', 'card_scheme']]",[],0,0
+n352,term,4,0,0,"[['n63', 'account_type']]",[],0,0
+n353,term,4,0,0,"[['n63', 'capture_delay']]",[],0,0
+n354,term,4,0,0,"[['n63', 'monthly_fraud_level']]",[],0,0
+n355,term,4,0,0,"[['n63', 'monthly_volume']]",[],0,0
+n356,term,4,0,0,"[['n63', 'merchant_category_code']]",[],0,0
+n357,term,4,0,0,"[['n63', 'is_credit']]",[],0,1
+n358,term,4,0,0,"[['n63', 'aci']]",[],0,0
+n359,term,4,0,0,"[['n63', 'fixed_amount']]",[],0,0
+n360,term,4,0,0,"[['n63', 'rate']]",[],0,0
+n361,term,4,0,0,"[['n63', 'intracountry']]",[],0,0
+n73,mapping,3,0,0,[],[],0,0
+n378,term,4,0,0,"[['n73', 'merchant']]",[],0,0
+n379,term,4,0,0,"[['n73', 'capture_delay']]",[],0,0
+n380,term,4,0,0,"[['n73', 'acquirer']]",[],0,0
+n381,term,4,0,0,"[['n73', 'merchant_category_code']]",[],0,0
+n382,term,4,0,0,"[['n73', 'account_type']]",[],0,0
+n77,constraint,1,0,0,[],[],0,0
+n78,constraint,1,0,0,[],[],0,0
+n15,mapping,7,0,0,[],[],0,0
+n23,mapping,7,0,0,[],[],0,0
+n49,mapping,7,0,0,[],[],0,0
+n66,mapping,7,0,0,[],[],0,0
+n76,mapping,7,0,0,[],[],0,0
+n254,mapping,9,0,0,"[['n12', 'acquirer']]",[],0,0
+n262,mapping,13,0,0,"[['n12', 'column_000']]","['lower', 'upper', 'interval_boundary']",0,0
+n265,constraint,18,0,0,"[['n12', 'column_000']]","['lower', 'upper', 'interval_boundary']",0,0
+n266,mapping,6,0,0,"[['n12', 'country_code']]",[],0,0
+n268,mapping,7,0,0,"[['n12', 'country_code']]",[],0,0
+n272,mapping,9,0,0,"[['n20', 'column_000']]",[],0,0
+n280,mapping,13,0,0,"[['n20', 'column_000']]","['lower', 'upper', 'interval_boundary']",0,0
+n283,constraint,18,0,0,"[['n20', 'column_000']]","['lower', 'upper', 'interval_boundary']",0,0
+n305,mapping,9,0,0,"[['n46', 'psp_reference']]",[],0,0
+n310,relation,15,0,0,"[['n46', 'psp_reference'], ['n46', 'device_type']]",[],0,0
+n315,relation,15,0,0,"[['n46', 'psp_reference'], ['n46', 'device_type']]",[],0,0
+n320,relation,15,0,0,"[['n46', 'psp_reference'], ['n46', 'device_type']]",[],0,0
+n325,relation,15,0,0,"[['n46', 'psp_reference'], ['n46', 'device_type']]",[],0,0
+n330,relation,15,0,0,"[['n46', 'psp_reference'], ['n46', 'device_type']]",[],0,0
+n335,relation,15,0,0,"[['n46', 'psp_reference'], ['n46', 'device_type']]",[],0,0
+n343,mapping,13,0,0,"[['n46', 'eur_amount']]","['lower', 'upper', 'interval_boundary']",0,0
+n346,constraint,18,0,0,"[['n46', 'eur_amount']]","['lower', 'upper', 'interval_boundary']",0,0
+n347,mapping,6,0,0,"[['n46', 'card_number']]",[],0,0
+n349,mapping,7,0,0,"[['n46', 'card_number']]",[],0,0
+n362,mapping,9,0,0,"[['n63', 'ID']]",[],0,0
+n363,mapping,5,0,0,"[['n63', 'account_type']]",[],0,0
+n364,mapping,5,0,0,"[['n63', 'merchant_category_code']]",[],0,0
+n365,mapping,5,0,0,"[['n63', 'aci']]",[],0,0
+n371,mapping,12,0,0,"[['n63', 'fixed_amount']]","['lower', 'upper', 'interval_boundary']",0,0
+n374,constraint,17,0,0,"[['n63', 'fixed_amount']]","['lower', 'upper', 'interval_boundary']",0,0
+n375,mapping,6,0,0,"[['n63', 'rate']]",[],0,0
+n377,mapping,7,0,0,"[['n63', 'rate']]",[],0,0
+n383,mapping,9,0,0,"[['n73', 'merchant']]",[],0,0
+n388,relation,15,0,0,"[['n73', 'merchant'], ['n73', 'merchant_category_code']]",[],0,0
+n393,relation,15,0,0,"[['n73', 'merchant'], ['n73', 'merchant_category_code']]",[],0,0
+n398,relation,15,0,0,"[['n73', 'merchant'], ['n73', 'merchant_category_code']]",[],0,0
+n403,relation,15,0,0,"[['n73', 'merchant'], ['n73', 'merchant_category_code']]",[],0,0
+n408,relation,15,0,0,"[['n73', 'merchant'], ['n73', 'merchant_category_code']]",[],0,0
+n413,relation,15,0,0,"[['n73', 'merchant'], ['n73', 'merchant_category_code']]",[],0,0
+n418,relation,15,0,0,"[['n73', 'merchant'], ['n73', 'merchant_category_code']]",[],0,0
+n423,relation,15,0,0,"[['n73', 'merchant'], ['n73', 'account_type']]",[],0,0
+n428,relation,15,0,0,"[['n73', 'merchant'], ['n73', 'account_type']]",[],0,0
+n433,relation,15,0,0,"[['n73', 'merchant'], ['n73', 'account_type']]",[],0,0
+n438,relation,15,0,0,"[['n73', 'merchant'], ['n73', 'account_type']]",[],0,0
+n443,relation,15,0,0,"[['n73', 'merchant'], ['n73', 'account_type']]",[],0,0
+n444,mapping,5,0,0,"[['n73', 'acquirer']]",[],0,0
+n450,mapping,12,0,0,"[['n73', 'merchant_category_code']]","['lower', 'upper', 'interval_boundary']",0,0
+n453,constraint,17,0,0,"[['n73', 'merchant_category_code']]","['lower', 'upper', 'interval_boundary']",0,0
+n454,mapping,6,0,0,"[['n73', 'account_type']]",[],0,0
+n456,mapping,7,0,0,"[['n73', 'account_type']]",[],0,0
+n460,relation,29,1,0,"[['n46', 'merchant'], ['n73', 'merchant']]",[],0,0
+n462,constraint,9,0,0,"[['n46', 'card_scheme']]",[],0,0
+n464,constraint,9,0,0,"[['n46', 'ip_country']]",[],0,0
+n466,constraint,9,0,0,"[['n46', 'issuing_country']]",[],0,0
+n468,constraint,9,0,0,"[['n46', 'device_type']]",[],0,0
+n470,constraint,9,0,0,"[['n46', 'shopper_interaction']]",[],0,0
+n472,constraint,9,0,0,"[['n46', 'acquirer_country']]",[],0,0
+n474,constraint,9,0,0,"[['n63', 'card_scheme']]",[],0,0
+n479,constraint,26,1,0,"[['n63', 'account_type'], ['n73', 'account_type']]",[],0,0
+n482,constraint,9,0,0,"[['n63', 'capture_delay']]",[],0,0
+n486,constraint,26,1,0,"[['n63', 'merchant_category_code'], ['n73', 'merchant_category_code']]",[],0,0
+n490,constraint,27,1,0,"[['n46', 'aci'], ['n63', 'aci']]",[],0,0
+n492,constraint,9,0,0,"[['n73', 'capture_delay']]",[],0,0
+n498,constraint,16,0,0,"[['n73', 'acquirer']]",['acquirer'],0,0
+n500,constraint,9,0,0,"[['n73', 'merchant_category_code']]",[],0,0
+n502,constraint,9,0,0,"[['n73', 'account_type']]",[],0,0
+n517,constraint,16,0,0,"[['n20', 'mcc']]",[],0,0
+n520,constraint,8,0,0,"[['n63', 'ID']]",[],0,0
+n524,constraint,8,0,0,"[['n46', 'card_scheme']]",[],0,0
+n527,constraint,8,0,0,"[['n63', 'monthly_fraud_level']]",[],0,0
+n532,constraint,9,0,0,"[['n46', 'is_credit']]",[],0,0
+n535,constraint,8,0,0,"[['n46', 'aci']]",[],0,0
+n538,constraint,8,0,0,"[['n63', 'fixed_amount']]",[],0,0
+n544,constraint,15,0,0,"[['n63', 'rate']]",[],0,0
+n553,constraint,13,0,0,"[['n46', 'issuing_country'], ['n46', 'acquirer_country']]",[],0,0
+n566,constraint,21,0,0,"[['n63', 'fixed_amount'], ['n63', 'rate']]",['transaction_value'],1,0
+n573,constraint,13,0,0,"[['n46', 'issuing_country'], ['n46', 'acquirer_country']]",[],0,0
+n578,constraint,11,0,0,"[['n63', 'monthly_fraud_level']]",[],0,0
+n581,constraint,8,0,0,"[['n20', 'description']]",[],0,0
+n585,constraint,9,0,0,"[['n46', 'psp_reference']]",[],0,0
+n589,constraint,8,0,0,"[['n46', 'merchant']]",[],0,0
+n592,constraint,8,0,0,"[['n46', 'card_scheme']]",[],0,0
+n596,constraint,9,0,0,"[['n46', 'year']]",[],0,0
+n599,constraint,9,0,0,"[['n46', 'hour_of_day']]",[],0,0
+n603,constraint,9,0,0,"[['n46', 'minute_of_hour']]",[],0,0
+n607,constraint,9,0,0,"[['n46', 'day_of_year']]",[],0,0
+n612,constraint,9,0,0,"[['n46', 'is_credit']]",[],0,0
+n616,constraint,9,0,0,"[['n46', 'eur_amount']]",[],0,0
+n618,constraint,8,0,0,"[['n46', 'ip_country']]",[],0,0
+n620,constraint,8,0,0,"[['n46', 'issuing_country']]",[],0,0
+n622,constraint,8,0,0,"[['n46', 'device_type']]",[],0,0
+n624,constraint,8,0,0,"[['n46', 'ip_address']]",[],0,0
+n626,constraint,8,0,0,"[['n46', 'email_address']]",[],0,0
+n629,constraint,8,0,0,"[['n46', 'card_number']]",[],0,0
+n631,constraint,8,0,0,"[['n46', 'shopper_interaction']]",[],0,0
+n635,constraint,9,0,0,"[['n46', 'card_bin']]",[],0,0
+n639,constraint,9,0,0,"[['n46', 'has_fraudulent_dispute']]",[],0,0
+n643,constraint,9,0,0,"[['n46', 'is_refused_by_adyen']]",[],0,0
+n646,constraint,8,0,0,"[['n46', 'aci']]",[],0,0
+n648,constraint,8,0,0,"[['n46', 'acquirer_country']]",[],0,0

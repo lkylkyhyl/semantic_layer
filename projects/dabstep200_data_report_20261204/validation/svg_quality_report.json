@@ -1,0 +1,713 @@
+{
+  "schema": "ppt-master.svg-quality-report.v1",
+  "stage": "final",
+  "target": "D:\\semantic_layer\\projects\\dabstep200_data_report_20261204",
+  "source_fingerprint": {
+    "algorithm": "sha256",
+    "digest": "3ebe35b19905a0c040d34f3c91dffbdea56abde064651ebd46f8e7996599683d",
+    "file_count": 8,
+    "files": [
+      {
+        "file": "01_cover.svg",
+        "sha256": "c52bdb87d453bb0c1a69e54ef4a61a5819d9e36f5933291bca7422e6608dbc43"
+      },
+      {
+        "file": "02_dabstep_overall.svg",
+        "sha256": "4daf6ab1741a0208092cc1084216563b9e2c428055496f7327cbb0943cd384e8"
+      },
+      {
+        "file": "03_dabstep_families.svg",
+        "sha256": "05830bf1bf77874bc4304c1a375ddf62892923633549aeb0c9af85981cdc0d13"
+      },
+      {
+        "file": "04_dabstep_stats_telemetry.svg",
+        "sha256": "03775261d54614d7410030b2f7d64d270a8c3edc2fb863c038f1576fcaabcd6f"
+      },
+      {
+        "file": "05_kramabench_reference.svg",
+        "sha256": "734dfb9de2989a9baa4857a1f0b5ce0846aeb566fbf9d5bb0b6053b97a7e0560"
+      },
+      {
+        "file": "06_gap_decomposition.svg",
+        "sha256": "afca7aa89f5f53f724e341524f026ce256faf0fc84e2813c1e4391df3a0c4411"
+      },
+      {
+        "file": "07_four_stage_diagnosis.svg",
+        "sha256": "44edb95e06b3f42c55794ad510e5bba32840deb20dae2f28bfc2062fd91ce81c"
+      },
+      {
+        "file": "08_builder_roadmap.svg",
+        "sha256": "d08fab9efec6b04785df7f58af4dbcd5e73e5cc31c1a3b70f3824f02557438a2"
+      }
+    ]
+  },
+  "summary": {
+    "total": 8,
+    "passed": 8,
+    "warnings": 0,
+    "errors": 0
+  },
+  "issue_types": {},
+  "categories": {
+    "blocking": {
+      "count": 0,
+      "issues": []
+    },
+    "introduced": {
+      "count": 0,
+      "issues": []
+    },
+    "inherited": {
+      "count": 0,
+      "issues": []
+    },
+    "source-import": {
+      "count": 0,
+      "summary": {
+        "warning_count": 0,
+        "by_code": {}
+      }
+    }
+  },
+  "drift": {
+    "colors": {
+      "#2D4A75": [
+        "01_cover.svg"
+      ],
+      "#3B5B87": [
+        "01_cover.svg"
+      ],
+      "#64748B": [
+        "02_dabstep_overall.svg",
+        "07_four_stage_diagnosis.svg"
+      ],
+      "#94A3B8": [
+        "01_cover.svg",
+        "02_dabstep_overall.svg",
+        "06_gap_decomposition.svg"
+      ],
+      "#CBD5E1": [
+        "01_cover.svg",
+        "06_gap_decomposition.svg"
+      ],
+      "#E2B4AA": [
+        "08_builder_roadmap.svg"
+      ],
+      "#E2E8F0": [
+        "01_cover.svg"
+      ],
+      "#E5D5D2": [
+        "07_four_stage_diagnosis.svg"
+      ],
+      "#E8EEF5": [
+        "03_dabstep_families.svg"
+      ],
+      "#FDF2F0": [
+        "03_dabstep_families.svg",
+        "04_dabstep_stats_telemetry.svg",
+        "05_kramabench_reference.svg",
+        "06_gap_decomposition.svg",
+        "07_four_stage_diagnosis.svg",
+        "08_builder_roadmap.svg"
+      ],
+      "#FFFFFF": [
+        "01_cover.svg",
+        "03_dabstep_families.svg",
+        "04_dabstep_stats_telemetry.svg",
+        "05_kramabench_reference.svg",
+        "06_gap_decomposition.svg",
+        "07_four_stage_diagnosis.svg",
+        "08_builder_roadmap.svg"
+      ]
+    },
+    "fonts": {},
+    "sizes": {}
+  },
+  "carrier_receipt": {
+    "scope": "informational-not-a-quota",
+    "pages": 8,
+    "totals": {
+      "text_elements": 462,
+      "image_placements": 0,
+      "icons": 22,
+      "svg_geometry_elements": 258,
+      "preset_shapes": 0,
+      "page_frame_elements": 8,
+      "marker_uses": 0,
+      "inline_emphasis_runs": 51,
+      "gradient_uses": 0,
+      "filter_uses": 0,
+      "text_effects": 0
+    },
+    "pages_with": {
+      "images": 0,
+      "icons": 7,
+      "presets": 0,
+      "charts": 2,
+      "tables": 4,
+      "formulas": 0,
+      "inline_emphasis_runs": 8,
+      "gradient_uses": 0,
+      "filter_uses": 0,
+      "text_effects": 0
+    },
+    "relationship_pages": 7,
+    "geometry_elements": {
+      "circle": 0,
+      "ellipse": 0,
+      "line": 89,
+      "path": 0,
+      "polygon": 2,
+      "polyline": 0,
+      "rect": 167
+    },
+    "preset_names": {},
+    "native_objects": {
+      "chart": 2,
+      "formula_block": 0,
+      "formula_inline": 0,
+      "other": 0,
+      "table": 4
+    },
+    "image_page_max_frame_share_range": []
+  },
+  "project_issues": {
+    "template": [],
+    "animation": [],
+    "illustration": [],
+    "communication_trace": [],
+    "pptx_structure": []
+  },
+  "files": [
+    {
+      "file": "01_cover.svg",
+      "path": "d:\\semantic_layer\\projects\\dabstep200_data_report_20261204\\svg_output\\01_cover.svg",
+      "exists": true,
+      "errors": [],
+      "warnings": [],
+      "info": {
+        "viewbox": "0 0 1280 720",
+        "carrier_receipt": {
+          "text_elements": 24,
+          "images": {
+            "placements": 0,
+            "files": [],
+            "max_frame_share": 0.0
+          },
+          "icons": 7,
+          "effects": {
+            "inline_emphasis_runs": 2,
+            "gradient_uses": 0,
+            "filter_uses": 0,
+            "text_effects": 0
+          },
+          "geometry": {
+            "svg_elements": {
+              "rect": 10,
+              "circle": 0,
+              "ellipse": 0,
+              "line": 5,
+              "polyline": 0,
+              "polygon": 0,
+              "path": 0
+            },
+            "preset_shapes": 0,
+            "preset_names": {},
+            "page_frame_elements": 1,
+            "marker_uses": {
+              "start": 0,
+              "mid": 0,
+              "end": 0
+            }
+          },
+          "native_objects": {
+            "chart": 0,
+            "table": 0,
+            "formula_block": 0,
+            "formula_inline": 0,
+            "other": 0
+          }
+        },
+        "fonts": [
+          "Microsoft YaHei, Arial, sans-serif",
+          "SimSun, Cambria, serif"
+        ],
+        "text_elements": 24,
+        "tspan_elements": 26,
+        "contextual_values": {
+          "colors": [
+            "#2D4A75",
+            "#3B5B87",
+            "#94A3B8",
+            "#CBD5E1",
+            "#E2E8F0",
+            "#FFFFFF"
+          ]
+        }
+      },
+      "passed": true,
+      "source_sha256": "c52bdb87d453bb0c1a69e54ef4a61a5819d9e36f5933291bca7422e6608dbc43"
+    },
+    {
+      "file": "02_dabstep_overall.svg",
+      "path": "d:\\semantic_layer\\projects\\dabstep200_data_report_20261204\\svg_output\\02_dabstep_overall.svg",
+      "exists": true,
+      "errors": [],
+      "warnings": [],
+      "info": {
+        "viewbox": "0 0 1280 720",
+        "carrier_receipt": {
+          "text_elements": 55,
+          "images": {
+            "placements": 0,
+            "files": [],
+            "max_frame_share": 0.0
+          },
+          "icons": 2,
+          "effects": {
+            "inline_emphasis_runs": 1,
+            "gradient_uses": 0,
+            "filter_uses": 0,
+            "text_effects": 0
+          },
+          "geometry": {
+            "svg_elements": {
+              "rect": 35,
+              "circle": 0,
+              "ellipse": 0,
+              "line": 9,
+              "polyline": 0,
+              "polygon": 0,
+              "path": 0
+            },
+            "preset_shapes": 0,
+            "preset_names": {},
+            "page_frame_elements": 1,
+            "marker_uses": {
+              "start": 0,
+              "mid": 0,
+              "end": 0
+            }
+          },
+          "native_objects": {
+            "chart": 1,
+            "table": 0,
+            "formula_block": 0,
+            "formula_inline": 0,
+            "other": 0
+          }
+        },
+        "fonts": [
+          "Microsoft YaHei, Arial, sans-serif",
+          "SimSun, Cambria, serif"
+        ],
+        "text_elements": 55,
+        "tspan_elements": 5,
+        "contextual_values": {
+          "colors": [
+            "#64748B",
+            "#94A3B8"
+          ]
+        }
+      },
+      "passed": true,
+      "source_sha256": "4daf6ab1741a0208092cc1084216563b9e2c428055496f7327cbb0943cd384e8"
+    },
+    {
+      "file": "03_dabstep_families.svg",
+      "path": "d:\\semantic_layer\\projects\\dabstep200_data_report_20261204\\svg_output\\03_dabstep_families.svg",
+      "exists": true,
+      "errors": [],
+      "warnings": [],
+      "info": {
+        "viewbox": "0 0 1280 720",
+        "carrier_receipt": {
+          "text_elements": 120,
+          "images": {
+            "placements": 0,
+            "files": [],
+            "max_frame_share": 0.0
+          },
+          "icons": 0,
+          "effects": {
+            "inline_emphasis_runs": 3,
+            "gradient_uses": 0,
+            "filter_uses": 0,
+            "text_effects": 0
+          },
+          "geometry": {
+            "svg_elements": {
+              "rect": 19,
+              "circle": 0,
+              "ellipse": 0,
+              "line": 13,
+              "polyline": 0,
+              "polygon": 0,
+              "path": 0
+            },
+            "preset_shapes": 0,
+            "preset_names": {},
+            "page_frame_elements": 1,
+            "marker_uses": {
+              "start": 0,
+              "mid": 0,
+              "end": 0
+            }
+          },
+          "native_objects": {
+            "chart": 0,
+            "table": 1,
+            "formula_block": 0,
+            "formula_inline": 0,
+            "other": 0
+          }
+        },
+        "fonts": [
+          "Microsoft YaHei, Arial, sans-serif",
+          "SimSun, Cambria, serif"
+        ],
+        "text_elements": 120,
+        "tspan_elements": 3,
+        "contextual_values": {
+          "colors": [
+            "#E8EEF5",
+            "#FDF2F0",
+            "#FFFFFF"
+          ]
+        }
+      },
+      "passed": true,
+      "source_sha256": "05830bf1bf77874bc4304c1a375ddf62892923633549aeb0c9af85981cdc0d13"
+    },
+    {
+      "file": "04_dabstep_stats_telemetry.svg",
+      "path": "d:\\semantic_layer\\projects\\dabstep200_data_report_20261204\\svg_output\\04_dabstep_stats_telemetry.svg",
+      "exists": true,
+      "errors": [],
+      "warnings": [],
+      "info": {
+        "viewbox": "0 0 1280 720",
+        "carrier_receipt": {
+          "text_elements": 68,
+          "images": {
+            "placements": 0,
+            "files": [],
+            "max_frame_share": 0.0
+          },
+          "icons": 3,
+          "effects": {
+            "inline_emphasis_runs": 1,
+            "gradient_uses": 0,
+            "filter_uses": 0,
+            "text_effects": 0
+          },
+          "geometry": {
+            "svg_elements": {
+              "rect": 25,
+              "circle": 0,
+              "ellipse": 0,
+              "line": 10,
+              "polyline": 0,
+              "polygon": 0,
+              "path": 0
+            },
+            "preset_shapes": 0,
+            "preset_names": {},
+            "page_frame_elements": 1,
+            "marker_uses": {
+              "start": 0,
+              "mid": 0,
+              "end": 0
+            }
+          },
+          "native_objects": {
+            "chart": 0,
+            "table": 1,
+            "formula_block": 0,
+            "formula_inline": 0,
+            "other": 0
+          }
+        },
+        "fonts": [
+          "Microsoft YaHei, Arial, sans-serif",
+          "SimSun, Cambria, serif"
+        ],
+        "text_elements": 68,
+        "tspan_elements": 10,
+        "contextual_values": {
+          "colors": [
+            "#FDF2F0",
+            "#FFFFFF"
+          ]
+        }
+      },
+      "passed": true,
+      "source_sha256": "03775261d54614d7410030b2f7d64d270a8c3edc2fb863c038f1576fcaabcd6f"
+    },
+    {
+      "file": "05_kramabench_reference.svg",
+      "path": "d:\\semantic_layer\\projects\\dabstep200_data_report_20261204\\svg_output\\05_kramabench_reference.svg",
+      "exists": true,
+      "errors": [],
+      "warnings": [],
+      "info": {
+        "viewbox": "0 0 1280 720",
+        "carrier_receipt": {
+          "text_elements": 74,
+          "images": {
+            "placements": 0,
+            "files": [],
+            "max_frame_share": 0.0
+          },
+          "icons": 2,
+          "effects": {
+            "inline_emphasis_runs": 3,
+            "gradient_uses": 0,
+            "filter_uses": 0,
+            "text_effects": 0
+          },
+          "geometry": {
+            "svg_elements": {
+              "rect": 15,
+              "circle": 0,
+              "ellipse": 0,
+              "line": 15,
+              "polyline": 0,
+              "polygon": 0,
+              "path": 0
+            },
+            "preset_shapes": 0,
+            "preset_names": {},
+            "page_frame_elements": 1,
+            "marker_uses": {
+              "start": 0,
+              "mid": 0,
+              "end": 0
+            }
+          },
+          "native_objects": {
+            "chart": 0,
+            "table": 1,
+            "formula_block": 0,
+            "formula_inline": 0,
+            "other": 0
+          }
+        },
+        "fonts": [
+          "Microsoft YaHei, Arial, sans-serif",
+          "SimSun, Cambria, serif"
+        ],
+        "text_elements": 74,
+        "tspan_elements": 9,
+        "contextual_values": {
+          "colors": [
+            "#FDF2F0",
+            "#FFFFFF"
+          ]
+        }
+      },
+      "passed": true,
+      "source_sha256": "734dfb9de2989a9baa4857a1f0b5ce0846aeb566fbf9d5bb0b6053b97a7e0560"
+    },
+    {
+      "file": "06_gap_decomposition.svg",
+      "path": "d:\\semantic_layer\\projects\\dabstep200_data_report_20261204\\svg_output\\06_gap_decomposition.svg",
+      "exists": true,
+      "errors": [],
+      "warnings": [],
+      "info": {
+        "viewbox": "0 0 1280 720",
+        "carrier_receipt": {
+          "text_elements": 65,
+          "images": {
+            "placements": 0,
+            "files": [],
+            "max_frame_share": 0.0
+          },
+          "icons": 3,
+          "effects": {
+            "inline_emphasis_runs": 5,
+            "gradient_uses": 0,
+            "filter_uses": 0,
+            "text_effects": 0
+          },
+          "geometry": {
+            "svg_elements": {
+              "rect": 32,
+              "circle": 0,
+              "ellipse": 0,
+              "line": 16,
+              "polyline": 0,
+              "polygon": 0,
+              "path": 0
+            },
+            "preset_shapes": 0,
+            "preset_names": {},
+            "page_frame_elements": 1,
+            "marker_uses": {
+              "start": 0,
+              "mid": 0,
+              "end": 0
+            }
+          },
+          "native_objects": {
+            "chart": 1,
+            "table": 1,
+            "formula_block": 0,
+            "formula_inline": 0,
+            "other": 0
+          }
+        },
+        "fonts": [
+          "Microsoft YaHei, Arial, sans-serif",
+          "SimSun, Cambria, serif"
+        ],
+        "text_elements": 65,
+        "tspan_elements": 12,
+        "contextual_values": {
+          "colors": [
+            "#94A3B8",
+            "#CBD5E1",
+            "#FDF2F0",
+            "#FFFFFF"
+          ]
+        }
+      },
+      "passed": true,
+      "source_sha256": "afca7aa89f5f53f724e341524f026ce256faf0fc84e2813c1e4391df3a0c4411"
+    },
+    {
+      "file": "07_four_stage_diagnosis.svg",
+      "path": "d:\\semantic_layer\\projects\\dabstep200_data_report_20261204\\svg_output\\07_four_stage_diagnosis.svg",
+      "exists": true,
+      "errors": [],
+      "warnings": [],
+      "info": {
+        "viewbox": "0 0 1280 720",
+        "carrier_receipt": {
+          "text_elements": 28,
+          "images": {
+            "placements": 0,
+            "files": [],
+            "max_frame_share": 0.0
+          },
+          "icons": 1,
+          "effects": {
+            "inline_emphasis_runs": 28,
+            "gradient_uses": 0,
+            "filter_uses": 0,
+            "text_effects": 0
+          },
+          "geometry": {
+            "svg_elements": {
+              "rect": 13,
+              "circle": 0,
+              "ellipse": 0,
+              "line": 14,
+              "polyline": 0,
+              "polygon": 0,
+              "path": 0
+            },
+            "preset_shapes": 0,
+            "preset_names": {},
+            "page_frame_elements": 1,
+            "marker_uses": {
+              "start": 0,
+              "mid": 0,
+              "end": 0
+            }
+          },
+          "native_objects": {
+            "chart": 0,
+            "table": 0,
+            "formula_block": 0,
+            "formula_inline": 0,
+            "other": 0
+          }
+        },
+        "fonts": [
+          "Microsoft YaHei, Arial, sans-serif",
+          "SimSun, Cambria, serif"
+        ],
+        "text_elements": 28,
+        "tspan_elements": 58,
+        "contextual_values": {
+          "colors": [
+            "#64748B",
+            "#E5D5D2",
+            "#FDF2F0",
+            "#FFFFFF"
+          ]
+        }
+      },
+      "passed": true,
+      "source_sha256": "44edb95e06b3f42c55794ad510e5bba32840deb20dae2f28bfc2062fd91ce81c"
+    },
+    {
+      "file": "08_builder_roadmap.svg",
+      "path": "d:\\semantic_layer\\projects\\dabstep200_data_report_20261204\\svg_output\\08_builder_roadmap.svg",
+      "exists": true,
+      "errors": [],
+      "warnings": [],
+      "info": {
+        "viewbox": "0 0 1280 720",
+        "carrier_receipt": {
+          "text_elements": 28,
+          "images": {
+            "placements": 0,
+            "files": [],
+            "max_frame_share": 0.0
+          },
+          "icons": 4,
+          "effects": {
+            "inline_emphasis_runs": 8,
+            "gradient_uses": 0,
+            "filter_uses": 0,
+            "text_effects": 0
+          },
+          "geometry": {
+            "svg_elements": {
+              "rect": 18,
+              "circle": 0,
+              "ellipse": 0,
+              "line": 7,
+              "polyline": 0,
+              "polygon": 2,
+              "path": 0
+            },
+            "preset_shapes": 0,
+            "preset_names": {},
+            "page_frame_elements": 1,
+            "marker_uses": {
+              "start": 0,
+              "mid": 0,
+              "end": 0
+            }
+          },
+          "native_objects": {
+            "chart": 0,
+            "table": 0,
+            "formula_block": 0,
+            "formula_inline": 0,
+            "other": 0
+          }
+        },
+        "fonts": [
+          "Microsoft YaHei, Arial, sans-serif",
+          "SimSun, Cambria, serif"
+        ],
+        "text_elements": 28,
+        "tspan_elements": 48,
+        "contextual_values": {
+          "colors": [
+            "#E2B4AA",
+            "#FDF2F0",
+            "#FFFFFF"
+          ]
+        }
+      },
+      "passed": true,
+      "source_sha256": "d08fab9efec6b04785df7f58af4dbcd5e73e5cc31c1a3b70f3824f02557438a2"
+    }
+  ]
+}

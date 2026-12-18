@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" data-pptx-page-role="cover" font-family="Microsoft YaHei, Arial, sans-serif">
+  <rect id="bg" data-pptx-role="background" x="0" y="0" width="1280" height="720" fill="#FAFAFA"/>
+
+  <!-- Left Swiss Primary Architectural Column -->
+  <g id="cover-left-rail" data-pptx-bounds="0 0 384 720">
+    <rect x="0" y="0" width="384" height="720" fill="#1B365D"/>
+    <rect x="0" y="0" width="384" height="6" fill="#C84B31"/>
+
+    <text x="44" y="64" font-size="14" font-weight="bold" fill="#CBD5E1" letter-spacing="1.5">DIRECTION 2 · DATA BRIEFING</text>
+    <line x1="44" y1="84" x2="340" y2="84" stroke="#3B5B87" stroke-width="1"/>
+
+    <!-- Unified Evaluation Protocol Items -->
+    <use data-icon="tabler-outline/cpu" x="44" y="114" width="22" height="22" fill="#E2E8F0" stroke-width="2"/>
+    <text x="76" y="131" font-size="18" font-weight="bold" fill="#FFFFFF">统一推理模型</text>
+    <text x="44" y="160" font-size="16" fill="#CBD5E1">
+      <tspan x="44" dy="0">qwen3.8-27b-fp8</tspan>
+      <tspan x="44" dy="24">enable_thinking=False · max_turns=10</tspan>
+    </text>
+
+    <line x1="44" y1="210" x2="340" y2="210" stroke="#2D4A75" stroke-width="1"/>
+
+    <use data-icon="tabler-outline/database" x="44" y="232" width="22" height="22" fill="#E2E8F0" stroke-width="2"/>
+    <text x="76" y="249" font-size="18" font-weight="bold" fill="#FFFFFF">DABstep 401 题严格切分</text>
+    <text x="44" y="278" font-size="16" fill="#CBD5E1">
+      <tspan x="44" dy="0">Batch 1 (r3)：100 题（18E / 82H）</tspan>
+      <tspan x="44" dy="24">Batch 2 (r4)：100 题（16E / 84H, 0 锁）</tspan>
+      <tspan x="44" dy="24">封存盲测集：195 题（永久冻结未触碰）</tspan>
+      <tspan x="44" dy="24">官方 dev 交集：6 题排除（零重叠）</tspan>
+    </text>
+
+    <line x1="44" y1="382" x2="340" y2="382" stroke="#2D4A75" stroke-width="1"/>
+
+    <use data-icon="tabler-outline/shield-check" x="44" y="404" width="22" height="22" fill="#E2E8F0" stroke-width="2"/>
+    <text x="76" y="421" font-size="18" font-weight="bold" fill="#FFFFFF">实测口径与守卫</text>
+    <text x="44" y="450" font-size="16" fill="#CBD5E1">
+      <tspan x="44" dy="0">双口径并报：Audited-Ext / Official</tspan>
+      <tspan x="44" dy="24">Batch 2 r4 锁冲突：0 / 600（已清零）</tspan>
+      <tspan x="44" dy="24">task_id=2521 已加状态守卫修正</tspan>
+    </text>
+
+    <line x1="44" y1="530" x2="340" y2="530" stroke="#2D4A75" stroke-width="1"/>
+
+    <use data-icon="tabler-outline/layers-subtract" x="44" y="552" width="22" height="22" fill="#E2E8F0" stroke-width="2"/>
+    <text x="76" y="569" font-size="18" font-weight="bold" fill="#FFFFFF">汇报边界声明</text>
+    <text x="44" y="598" font-size="16" fill="#CBD5E1">
+      <tspan x="44" dy="0">纯一手实验数据呈现，暂不做归因分析</tspan>
+      <tspan x="44" dy="24">主轴 DABstep 200 题 · Krama 10 题参考</tspan>
+    </text>
+
+    <text x="44" y="684" font-size="14" fill="#94A3B8">数据截至 2026-12-04 · 课题组阶段性数据留档</text>
+  </g>
+
+  <!-- Right Main Title Block -->
+  <g id="cover-title-block" data-pptx-bounds="432 88 800 228">
+    <rect x="432" y="96" width="72" height="4" fill="#C84B31"/>
+    <text x="432" y="130" font-size="16" font-weight="bold" fill="#5B6472" letter-spacing="1">STAGE DATA REPORT · EMPIRICAL BASELINE SUMMARY</text>
+    <text x="432" y="200" font-family="SimSun, Cambria, serif" font-size="52" font-weight="bold" fill="#1B365D">方向二阶段性实验数据汇报</text>
+    <text x="432" y="256" font-size="24" fill="#1F2937">
+      <tspan x="432" dy="0">主轴：<tspan font-weight="bold" fill="#1B365D">DABstep 200 题</tspan>全量实测（本地 6 臂 + 外部 adc 5 臂）</tspan>
+      <tspan x="432" dy="36">附参考：<tspan font-weight="bold" fill="#C84B31">KramaBench 10 题 T1 盲审金标</tspan>（仅作跨领域参考）</tspan>
+    </text>
+  </g>
+
+  <!-- Right Core Scope KPI Strip -->
+  <g id="cover-kpi-strip" data-pptx-bounds="432 356 800 212">
+    <!-- Tile 1 -->
+    <rect x="432" y="356" width="252" height="212" fill="#F1F3F6"/>
+    <rect x="432" y="356" width="252" height="4" fill="#1B365D"/>
+    <use data-icon="tabler-outline/database" x="454" y="378" width="24" height="24" fill="#1B365D" stroke-width="2"/>
+    <text x="488" y="397" font-size="18" font-weight="bold" fill="#1B365D">DABstep 主测</text>
+    <text x="454" y="458" font-size="44" font-weight="bold" fill="#1B365D">200 题</text>
+    <text x="454" y="498" font-size="16" fill="#1F2937">
+      <tspan x="454" dy="0">34 Easy + 166 Hard</tspan>
+      <tspan x="454" dy="24" fill="#5B6472">B1 r3 (100) + B2 r4 (100)</tspan>
+      <tspan x="454" dy="24" fill="#5B6472">去 CF 口径 188 题</tspan>
+    </text>
+
+    <!-- Tile 2 -->
+    <rect x="706" y="356" width="252" height="212" fill="#F1F3F6"/>
+    <rect x="706" y="356" width="252" height="4" fill="#2E6F7E"/>
+    <use data-icon="tabler-outline/chart-bar" x="728" y="378" width="24" height="24" fill="#2E6F7E" stroke-width="2"/>
+    <text x="762" y="397" font-size="18" font-weight="bold" fill="#2E6F7E">同款 27B 对照</text>
+    <text x="728" y="458" font-size="44" font-weight="bold" fill="#2E6F7E">11 臂</text>
+    <text x="728" y="498" font-size="16" fill="#1F2937">
+      <tspan x="728" dy="0">本地 6 臂：1,200 次运行</tspan>
+      <tspan x="728" dy="24" fill="#5B6472">外部 adc 5 臂：200/200 覆盖</tspan>
+      <tspan x="728" dy="24" fill="#5B6472">6 臂并集 48.5% (97/200)</tspan>
+    </text>
+
+    <!-- Tile 3 -->
+    <rect x="980" y="356" width="252" height="212" fill="#F1F3F6"/>
+    <rect x="980" y="356" width="252" height="4" fill="#C84B31"/>
+    <use data-icon="tabler-outline/layers-subtract" x="1002" y="378" width="24" height="24" fill="#C84B31" stroke-width="2"/>
+    <text x="1036" y="397" font-size="18" font-weight="bold" fill="#C84B31">Krama 参考</text>
+    <text x="1002" y="458" font-size="44" font-weight="bold" fill="#C84B31">10 题</text>
+    <text x="1002" y="498" font-size="16" fill="#1F2937">
+      <tspan x="1002" dy="0">T1 黄金核心（仅作参考）</tspan>
+      <tspan x="1002" dy="24" fill="#5B6472">6.2sol-max 盲审 104 题筛出</tspan>
+      <tspan x="1002" dy="24" fill="#5B6472">Arm 1 60% → Arm 2 80%</tspan>
+    </text>
+  </g>
+
+  <!-- Right Bottom Navigation Strip -->
+  <g id="cover-scope-footer" data-pptx-bounds="432 608 800 80">
+    <line x1="432" y1="610" x2="1232" y2="610" stroke="#D6DBE2" stroke-width="1"/>
+    <text x="432" y="636" font-size="16" font-weight="bold" fill="#1B365D">汇报目录（5 页纯数据）</text>
+    <text x="432" y="660" font-size="14" fill="#5B6472">
+      <tspan x="432" dy="0">P02 DABstep 200 题总榜与跨批对照 · P03 九大任务族实测矩阵</tspan>
+      <tspan x="432" dy="20">P04 配对统计检验与运行遥测 · P05 KramaBench 10 题 T1 盲审参考</tspan>
+    </text>
+  </g>
+</svg>

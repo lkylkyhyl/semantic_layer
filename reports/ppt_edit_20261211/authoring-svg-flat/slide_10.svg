@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="1280" height="720" viewBox="0 0 1280 720" font-family="&quot;黑体&quot;, sans-serif">
+<rect x="0" y="0" width="1280" height="720" fill="#FAFAFA" />
+<g id="shape-2" data-pptx-object="shape" data-pptx-frame="48 26 40 3" data-pptx-prst="rect" data-pptx-source-ref="slide:2" data-pptx-semantic-object="shape">
+<path d="M 48 26 L 88 26 L 88 29 L 48 29 Z" fill="#C84B31" stroke="none" data-pptx-part="geometry" />
+</g>
+<g id="shape-3" data-pptx-bounds="48 32 826.67 21.33">
+<text x="48" y="47" text-anchor="start" font-size="14" fill="#5B6472" font-weight="bold">09 / FactoContract / 评测与计划</text>
+</g>
+<g id="shape-4" data-pptx-bounds="978.67 32 253.33 21.33">
+<text x="1232" y="47" text-anchor="end" font-size="14" fill="#5B6472">P10 / 10</text>
+</g>
+<g id="shape-5" data-pptx-bounds="48 48 1184 56">
+<text x="48" y="90" text-anchor="start" font-size="38" fill="#1B365D" font-weight="bold">四基准评测矩阵、验收目标与三步验证计划</text>
+</g>
+<g id="shape-6" data-pptx-object="shape" data-pptx-frame="48 104.67 1184 1" data-pptx-prst="rect" data-pptx-source-ref="slide:6" data-pptx-semantic-object="shape">
+<path d="M 48 104.67 L 1232 104.67 L 1232 105.67 L 48 105.67 Z" fill="#D6DBE2" stroke="none" data-pptx-part="geometry" />
+</g>
+<g id="p10-bench-table" data-pptx-replace-with="table" data-pptx-fallback-sha256="7c755718f87013e75a5e1f63b9fd6f8c9c3ca423e38aa5bfc4515f2b16aaa646">
+<metadata type="application/json">{&quot;schema&quot;:&quot;ppt-master.semantic-table.v2&quot;,&quot;name&quot;:&quot;p10-bench-table&quot;,&quot;x&quot;:48,&quot;y&quot;:114,&quot;width&quot;:1184,&quot;height&quot;:178,&quot;header_rows&quot;:1,&quot;strict_grid&quot;:true,&quot;column_widths&quot;:[146,200,260,578],&quot;row_heights&quot;:[28,37,37,37,39],&quot;style&quot;:{&quot;font_family&quot;:&quot;黑体&quot;,&quot;font_size&quot;:12.6,&quot;header_font_size&quot;:13.0,&quot;header_fill&quot;:&quot;#1B365D&quot;,&quot;header_text&quot;:&quot;#FFFFFF&quot;,&quot;body_fill&quot;:&quot;#FFFFFF&quot;,&quot;band_fill&quot;:&quot;#F1F3F6&quot;,&quot;band_row&quot;:false,&quot;body_text&quot;:&quot;#1F2937&quot;,&quot;border_color&quot;:&quot;#D6DBE2&quot;,&quot;border_width&quot;:1,&quot;valign&quot;:&quot;middle&quot;,&quot;padding&quot;:{&quot;left&quot;:7,&quot;right&quot;:7,&quot;top&quot;:3,&quot;bottom&quot;:3},&quot;lang&quot;:&quot;zh-CN&quot;},&quot;columns&quot;:[{&quot;align&quot;:&quot;l&quot;,&quot;bold&quot;:true,&quot;text&quot;:&quot;基准&quot;},{&quot;align&quot;:&quot;l&quot;,&quot;bold&quot;:true,&quot;text&quot;:&quot;评测角色&quot;},{&quot;align&quot;:&quot;l&quot;,&quot;bold&quot;:true,&quot;text&quot;:&quot;样本规模&quot;},{&quot;align&quot;:&quot;l&quot;,&quot;bold&quot;:true,&quot;text&quot;:&quot;零泄露隔离与报告口径&quot;}],&quot;rows&quot;:[[{&quot;align&quot;:&quot;l&quot;,&quot;fill&quot;:&quot;#FFFFFF&quot;,&quot;bold&quot;:true,&quot;text&quot;:&quot;BIRD (SQLite)&quot;},{&quot;align&quot;:&quot;l&quot;,&quot;fill&quot;:&quot;#FFFFFF&quot;,&quot;text&quot;:&quot;SQL 多表核心评测&quot;},{&quot;align&quot;:&quot;l&quot;,&quot;fill&quot;:&quot;#FFFFFF&quot;,&quot;text&quot;:&quot;train 1,280 · dev 1,534 / 11 库&quot;},{&quot;align&quot;:&quot;l&quot;,&quot;fill&quot;:&quot;#FFFFFF&quot;,&quot;text&quot;:&quot;隔离 dev 库与 OB FDA 10 源库；全量与 ≥2 底表多表子集分报&quot;}],[{&quot;align&quot;:&quot;l&quot;,&quot;fill&quot;:&quot;#F1F3F6&quot;,&quot;bold&quot;:true,&quot;text&quot;:&quot;OntologyBench&quot;},{&quot;align&quot;:&quot;l&quot;,&quot;fill&quot;:&quot;#F1F3F6&quot;,&quot;text&quot;:&quot;未见湖迁移与 Gold 对标&quot;},{&quot;align&quot;:&quot;l&quot;,&quot;fill&quot;:&quot;#F1F3F6&quot;,&quot;text&quot;:&quot;311 题 / 94 湖（复用 1,776 基线）&quot;},{&quot;align&quot;:&quot;l&quot;,&quot;fill&quot;:&quot;#F1F3F6&quot;,&quot;text&quot;:&quot;BI 94 + FDA 118 报 EX，Krama 99 单列连续分；未暴露整湖全留锁测&quot;}],[{&quot;align&quot;:&quot;l&quot;,&quot;fill&quot;:&quot;#FFFFFF&quot;,&quot;bold&quot;:true,&quot;text&quot;:&quot;DABstep&quot;},{&quot;align&quot;:&quot;l&quot;,&quot;fill&quot;:&quot;#FFFFFF&quot;,&quot;text&quot;:&quot;规则、假设反转与专家对标&quot;},{&quot;align&quot;:&quot;l&quot;,&quot;fill&quot;:&quot;#FFFFFF&quot;,&quot;text&quot;:&quot;200 开发 + 195 封存 = 395 题&quot;},{&quot;align&quot;:&quot;l&quot;,&quot;fill&quot;:&quot;#FFFFFF&quot;,&quot;text&quot;:&quot;延续 12/04 阶梯（24% → 33% → 专家 51%–54%）；195 盲测零触碰&quot;}],[{&quot;align&quot;:&quot;l&quot;,&quot;fill&quot;:&quot;#F1F3F6&quot;,&quot;bold&quot;:true,&quot;text&quot;:&quot;FinMMDocR&quot;},{&quot;align&quot;:&quot;l&quot;,&quot;fill&quot;:&quot;#F1F3F6&quot;,&quot;text&quot;:&quot;跨模态金融 PDF 泛化&quot;},{&quot;align&quot;:&quot;l&quot;,&quot;fill&quot;:&quot;#F1F3F6&quot;,&quot;text&quot;:&quot;官方全量 1,200 题 / 837 文档&quot;},{&quot;align&quot;:&quot;l&quot;,&quot;fill&quot;:&quot;#F1F3F6&quot;,&quot;text&quot;:&quot;按整篇文档隔离开发与锁测；若锁测 5 pp 功效不足，备用 TAT-DQA dev 1,645 题&quot;}]]}</metadata>
+<rect x="48" y="114" width="1184" height="28" fill="#1B365D" stroke="none" />
+<rect x="48" y="142" width="1184" height="37" fill="#FFFFFF" stroke="none" />
+<rect x="48" y="179" width="1184" height="37" fill="#F1F3F6" stroke="none" />
+<rect x="48" y="216" width="1184" height="37" fill="#FFFFFF" stroke="none" />
+<rect x="48" y="253" width="1184" height="39" fill="#F1F3F6" stroke="none" />
+<rect x="48" y="114" width="1184" height="178" fill="none" stroke="#D6DBE2" stroke-width="1" />
+<line x1="48" y1="142" x2="1232" y2="142" stroke="#D6DBE2" stroke-width="1" />
+<line x1="48" y1="179" x2="1232" y2="179" stroke="#D6DBE2" stroke-width="1" />
+<line x1="48" y1="216" x2="1232" y2="216" stroke="#D6DBE2" stroke-width="1" />
+<line x1="48" y1="253" x2="1232" y2="253" stroke="#D6DBE2" stroke-width="1" />
+<line x1="194" y1="114" x2="194" y2="292" stroke="#D6DBE2" stroke-width="1" />
+<line x1="394" y1="114" x2="394" y2="292" stroke="#D6DBE2" stroke-width="1" />
+<line x1="654" y1="114" x2="654" y2="292" stroke="#D6DBE2" stroke-width="1" />
+<text x="55" y="130.47" text-anchor="start" font-size="13" fill="#FFFFFF" font-weight="bold">基准</text>
+<text x="201" y="130.47" text-anchor="start" font-size="13" fill="#FFFFFF" font-weight="bold">评测角色</text>
+<text x="401" y="130.47" text-anchor="start" font-size="13" fill="#FFFFFF" font-weight="bold">样本规模</text>
+<text x="661" y="130.47" text-anchor="start" font-size="13" fill="#FFFFFF" font-weight="bold">零泄露隔离与报告口径</text>
+<text x="55" y="162.89" text-anchor="start" font-size="12.6" fill="#1F2937" font-weight="bold">BIRD (SQLite)</text>
+<text x="201" y="162.89" text-anchor="start" font-size="12.6" fill="#1F2937">SQL 多表核心评测</text>
+<text x="401" y="162.89" text-anchor="start" font-size="12.6" fill="#1F2937">train 1,280 · dev 1,534 / 11 库</text>
+<text x="661" y="162.89" text-anchor="start" font-size="12.6" fill="#1F2937">隔离 dev 库与 OB FDA 10 源库；全量与 ≥2 底表多表子集分报</text>
+<text x="55" y="199.89" text-anchor="start" font-size="12.6" fill="#1F2937" font-weight="bold">OntologyBench</text>
+<text x="201" y="199.89" text-anchor="start" font-size="12.6" fill="#1F2937">未见湖迁移与 Gold 对标</text>
+<text x="401" y="199.89" text-anchor="start" font-size="12.6" fill="#1F2937">311 题 / 94 湖（复用 1,776 基线）</text>
+<text x="661" y="199.89" text-anchor="start" font-size="12.6" fill="#1F2937">BI 94 + FDA 118 报 EX，Krama 99 单列连续分；未暴露整湖全留锁测</text>
+<text x="55" y="236.89" text-anchor="start" font-size="12.6" fill="#1F2937" font-weight="bold">DABstep</text>
+<text x="201" y="236.89" text-anchor="start" font-size="12.6" fill="#1F2937">规则、假设反转与专家对标</text>
+<text x="401" y="236.89" text-anchor="start" font-size="12.6" fill="#1F2937">200 开发 + 195 封存 = 395 题</text>
+<text x="661" y="236.89" text-anchor="start" font-size="12.6" fill="#1F2937">延续 12/04 阶梯（24% → 33% → 专家 51%–54%）；195 盲测零触碰</text>
+<text x="55" y="274.89" text-anchor="start" font-size="12.6" fill="#1F2937" font-weight="bold">FinMMDocR</text>
+<text x="201" y="274.89" text-anchor="start" font-size="12.6" fill="#1F2937">跨模态金融 PDF 泛化</text>
+<text x="401" y="274.89" text-anchor="start" font-size="12.6" fill="#1F2937">官方全量 1,200 题 / 837 文档</text>
+<text x="661" y="274.89" text-anchor="start" font-size="12.6" fill="#1F2937">按整篇文档隔离开发与锁测；若锁测 5 pp 功效不足，备用 TAT-DQA dev 1,645 题</text>
+</g>
+<g id="p10-ext" data-pptx-bounds="48 302 576 190">
+<rect x="48" y="302" width="576" height="190" fill="#F1F3F6" stroke="none" />
+<rect x="48" y="302" width="4" height="190" fill="#1B365D" />
+<text x="66" y="327.64" text-anchor="start" font-size="15.5" fill="#1B365D" font-weight="bold">外部系统基线验收目标（均为待实测目标）</text>
+<text x="66" y="350.94" text-anchor="start" font-size="13" fill="#1F2937"><tspan font-weight="bold" fill="#1F2937">• vs 通用基线：</tspan><tspan>超 Direct ≥ +10 pp，超 RAG+Python ≥ +8 pp。</tspan></text>
+<text x="66" y="373.94" text-anchor="start" font-size="13" fill="#1F2937"><tspan font-weight="bold" fill="#1F2937">• vs 自动语义层：</tspan><tspan>超 EvoOntology v2 / OGDA / OB orig ≥ +5 pp（+8 pp 为优）；</tspan></text>
+<text x="66" y="392.44" text-anchor="start" font-size="13" fill="#1F2937">同份不完美 YAML 编译执行 vs 原样读 ≥ +5 pp。</text>
+<text x="66" y="415.44" text-anchor="start" font-size="13" fill="#1F2937"><tspan font-weight="bold" fill="#1F2937">• vs 跨模态与专家：</tspan><tspan>FinMMDocR 同页同预算超 DoubleTake ≥ +5 pp；显著追近人</tspan></text>
+<text x="66" y="433.94" text-anchor="start" font-size="13" fill="#1F2937">类专家语义层（Gold / manual_summed，报告高差距追回率 GCR）。</text>
+</g>
+<g id="p10-int" data-pptx-bounds="656 302 576 190">
+<rect x="656" y="302" width="576" height="190" fill="#F1F3F6" stroke="none" />
+<rect x="656" y="302" width="4" height="190" fill="#2E6F7E" />
+<text x="674" y="327.64" text-anchor="start" font-size="15.5" fill="#2E6F7E" font-weight="bold">内部可控消融验收目标（同菜单 / 工具 / 渲染器 / 预算）</text>
+<text x="674" y="350.59" text-anchor="start" font-size="12.6" fill="#1F2937"><tspan font-weight="bold" fill="#1F2937">• vs Plain Executor：</tspan><tspan>全题净增 ≥ +5 pp（目标 +8–10 pp）；Checked_C 准确率 ≥</tspan></text>
+<text x="674" y="368.39" text-anchor="start" font-size="12.6" fill="#1F2937">95%、重放冲突 0；分报覆盖率、5 类错因（意图/感知/根缺失/漏规则/冲突）与逐项</text>
+<text x="674" y="386.19" text-anchor="start" font-size="12.6" fill="#1F2937">消融。</text>
+<text x="674" y="407.49" text-anchor="start" font-size="12.6" fill="#1F2937"><tspan font-weight="bold" fill="#1F2937">• vs 固定默认 / 硬契约：</tspan><tspan>原题+假设反转双对率 ≥ 70%（超固定默认 ≥ +15 pp），组</tspan></text>
+<text x="674" y="425.29" text-anchor="start" font-size="12.6" fill="#1F2937">合题 +8 pp、普通题回退 ≤ 2 pp。</text>
+<text x="674" y="446.59" text-anchor="start" font-size="12.6" fill="#1F2937"><tspan font-weight="bold" fill="#1F2937">• vs Whole-Query Replay（AskWise/AIR）：</tspan><tspan>同结果下节点求值 ↓ ≥ 50%、重负载</tspan></text>
+<text x="674" y="464.39" text-anchor="start" font-size="12.6" fill="#1F2937">T_exec 中位提速 ≥ 1.5×（T_exec/T_e2e、冷/热缓存与回本密度 k* 分报）。</text>
+</g>
+<g id="p10-steps-title" data-pptx-bounds="48 498 400 24"><text x="48" y="516" text-anchor="start" font-size="15.2" fill="#1B365D" font-weight="bold">下一步三步可行性验证路线</text></g>
+<g id="p10-s1" data-pptx-bounds="48 524 381.33 122">
+<rect x="48" y="524" width="381.33" height="122" fill="#FFFFFF" stroke="#D6DBE2" stroke-width="1" />
+<rect x="48" y="524" width="381.33" height="3" fill="#1B365D" />
+<text x="64" y="549.85" text-anchor="start" font-size="14.6" fill="#1B365D" font-weight="bold">1 · 最小统一内核原型 + 保语义单测</text>
+<text x="64" y="571.51" text-anchor="start" font-size="12.4" fill="#1F2937">实现 ContractDAG + FactoExec +</text>
+<text x="64" y="589.11" text-anchor="start" font-size="12.4" fill="#1F2937">SQLite/DuckDB/PDF 最小 Bind 与渲染器；先过 SQLite</text>
+<text x="64" y="606.71" text-anchor="start" font-size="12.4" fill="#1F2937">反例、跨模态 YoY 原样重放及原生重放 0 冲突。</text>
+</g>
+<g id="p10-s2" data-pptx-bounds="449.33 524 381.33 122">
+<rect x="449.33" y="524" width="381.33" height="122" fill="#FFFFFF" stroke="#D6DBE2" stroke-width="1" />
+<rect x="449.33" y="524" width="381.33" height="3" fill="#C84B31" />
+<text x="465.33" y="549.85" text-anchor="start" font-size="14.6" fill="#C84B31" font-weight="bold">2 · 大样本 Oracle 上限与加速实测</text>
+<text x="465.33" y="571.51" text-anchor="start" font-size="12.4" fill="#1F2937">免费 4 端口 27B 测 DABstep 200、BIRD train 与</text>
+<text x="465.33" y="589.11" text-anchor="start" font-size="12.4" fill="#1F2937">FinMMDocR 开发集：测候选池上限（95% 上界 &lt;5 pp 则</text>
+<text x="465.33" y="606.71" text-anchor="start" font-size="12.4" fill="#1F2937">改候选或调整）及 T_exec 加速比与 k*。</text>
+</g>
+<g id="p10-s3" data-pptx-bounds="850.67 524 381.33 122">
+<rect x="850.67" y="524" width="381.33" height="122" fill="#FFFFFF" stroke="#D6DBE2" stroke-width="1" />
+<rect x="850.67" y="524" width="381.33" height="3" fill="#2E6F7E" />
+<text x="866.67" y="549.85" text-anchor="start" font-size="14.6" fill="#2E6F7E" font-weight="bold">3 · 全量消融、锁测与强模型复核</text>
+<text x="866.67" y="571.51" text-anchor="start" font-size="12.4" fill="#1F2937">通过第 2 步门槛后跑齐锁定主表与分项消融；最终仅用</text>
+<text x="866.67" y="589.11" text-anchor="start" font-size="12.4" fill="#1F2937">剩余 Codex 周额度的 10%（上限 15%）做强模型跨模型</text>
+<text x="866.67" y="606.71" text-anchor="start" font-size="12.4" fill="#1F2937">复核。</text>
+</g>
+<rect x="48" y="657.33" width="1184" height="1" fill="#D6DBE2" />
+<g id="footer-note" data-pptx-bounds="48 664 1184 30"><text x="48" y="683" text-anchor="start" font-size="13" fill="#5B6472">统计验收口径：统一全分母计题（超时与未决均计 0）；主要增益须同时满足双侧 p &lt; 0.05 且按库/湖/文档聚类 95% CI 下界 &gt; 0。</text></g>
+</svg>

@@ -1,0 +1,850 @@
+{
+  "schema": "ppt-master.svg-quality-report.v1",
+  "stage": "final",
+  "target": "D:\\semantic_layer\\projects\\witnessgraph_v1_1_eval_report_20261218",
+  "source_fingerprint": {
+    "algorithm": "sha256",
+    "digest": "e90ed7974b2d8a346a23eb916a9af6b0c91d2adf36a5e500de5c3558cd15bb4f",
+    "file_count": 9,
+    "files": [
+      {
+        "file": "01_cover.svg",
+        "sha256": "6aa8dd0f06ee67e3df389005ce0989d86f46ccaf825fa18e4089cb8717e0520a"
+      },
+      {
+        "file": "02_benchmark_ob.svg",
+        "sha256": "cec5fbfc0f25d62861a4bd62fd1e5a80066d4991c9ed0598eba94cc1af17676e"
+      },
+      {
+        "file": "03_benchmark_burr.svg",
+        "sha256": "cee7823e3bba2fbe287f38a48be2727498ddc2dbf30b44e3e6661d837edb6c64"
+      },
+      {
+        "file": "04_benchmark_dabstep.svg",
+        "sha256": "a78ff6d2e669f18971e39b83f314436d9c372ba154d47c231a871a68420cd195"
+      },
+      {
+        "file": "05_baselines_overview.svg",
+        "sha256": "4fdeedc1108d75d8fc12b454dc682f6f7853a9fb686bc0cf94a78e224417beaf"
+      },
+      {
+        "file": "06_baseline_results.svg",
+        "sha256": "14ca5b9bd8778570a73dd5495a292c3cf451a64447c7569a94eb7244850e20e8"
+      },
+      {
+        "file": "07_v1_1_quality.svg",
+        "sha256": "a8dc61a8570afcad69bc7c747b520c792da9cb2109072f6ec9856378d97f56d1"
+      },
+      {
+        "file": "08_v1_1_speed_cost.svg",
+        "sha256": "8e3dd299ed6d0022efba8f9470587839bf23c69c5fac608c1aa5ae6c2168d25a"
+      },
+      {
+        "file": "09_summary_roadmap.svg",
+        "sha256": "94e98d62a9a6aad5fcb3ef2f6fd7d8ec08326d9b6c53caa9aa3ef18a1fe7a926"
+      }
+    ]
+  },
+  "summary": {
+    "total": 9,
+    "passed": 9,
+    "warnings": 0,
+    "errors": 0
+  },
+  "issue_types": {},
+  "categories": {
+    "blocking": {
+      "count": 0,
+      "issues": []
+    },
+    "introduced": {
+      "count": 0,
+      "issues": []
+    },
+    "inherited": {
+      "count": 0,
+      "issues": []
+    },
+    "source-import": {
+      "count": 0,
+      "summary": {
+        "warning_count": 0,
+        "by_code": {}
+      }
+    }
+  },
+  "drift": {
+    "colors": {
+      "#0B1F3A": [
+        "01_cover.svg"
+      ],
+      "#1A3B66": [
+        "01_cover.svg"
+      ],
+      "#334155": [
+        "01_cover.svg"
+      ],
+      "#34D399": [
+        "01_cover.svg",
+        "09_summary_roadmap.svg"
+      ],
+      "#475569": [
+        "05_baselines_overview.svg"
+      ],
+      "#92400E": [
+        "02_benchmark_ob.svg",
+        "05_baselines_overview.svg",
+        "06_baseline_results.svg",
+        "09_summary_roadmap.svg"
+      ],
+      "#93C5FD": [
+        "01_cover.svg",
+        "04_benchmark_dabstep.svg",
+        "05_baselines_overview.svg",
+        "09_summary_roadmap.svg"
+      ],
+      "#94A3B8": [
+        "06_baseline_results.svg",
+        "07_v1_1_quality.svg"
+      ],
+      "#BFDBFE": [
+        "02_benchmark_ob.svg",
+        "03_benchmark_burr.svg",
+        "09_summary_roadmap.svg"
+      ],
+      "#E0E7FF": [
+        "03_benchmark_burr.svg"
+      ],
+      "#ECFDF5": [
+        "04_benchmark_dabstep.svg",
+        "09_summary_roadmap.svg"
+      ],
+      "#EFF6FF": [
+        "02_benchmark_ob.svg",
+        "03_benchmark_burr.svg",
+        "04_benchmark_dabstep.svg",
+        "07_v1_1_quality.svg",
+        "08_v1_1_speed_cost.svg",
+        "09_summary_roadmap.svg"
+      ],
+      "#F1F5F9": [
+        "02_benchmark_ob.svg",
+        "03_benchmark_burr.svg",
+        "05_baselines_overview.svg"
+      ],
+      "#FBBF24": [
+        "01_cover.svg",
+        "09_summary_roadmap.svg"
+      ],
+      "#FEF3C7": [
+        "02_benchmark_ob.svg",
+        "05_baselines_overview.svg",
+        "06_baseline_results.svg",
+        "09_summary_roadmap.svg"
+      ]
+    },
+    "fonts": {
+      "Cambria, SimSun, serif": [
+        "02_benchmark_ob.svg",
+        "03_benchmark_burr.svg"
+      ]
+    },
+    "sizes": {}
+  },
+  "carrier_receipt": {
+    "scope": "informational-not-a-quota",
+    "pages": 9,
+    "totals": {
+      "text_elements": 330,
+      "image_placements": 0,
+      "icons": 19,
+      "svg_geometry_elements": 211,
+      "preset_shapes": 14,
+      "page_frame_elements": 18,
+      "marker_uses": 0,
+      "inline_emphasis_runs": 34,
+      "gradient_uses": 2,
+      "filter_uses": 1,
+      "text_effects": 0
+    },
+    "pages_with": {
+      "images": 0,
+      "icons": 7,
+      "presets": 7,
+      "charts": 3,
+      "tables": 2,
+      "formulas": 2,
+      "inline_emphasis_runs": 7,
+      "gradient_uses": 1,
+      "filter_uses": 1,
+      "text_effects": 0
+    },
+    "relationship_pages": 9,
+    "geometry_elements": {
+      "circle": 0,
+      "ellipse": 0,
+      "line": 57,
+      "path": 0,
+      "polygon": 0,
+      "polyline": 0,
+      "rect": 154
+    },
+    "preset_names": {
+      "chevron": 4,
+      "homePlate": 2,
+      "rightArrow": 3,
+      "snip1Rect": 5
+    },
+    "native_objects": {
+      "chart": 3,
+      "formula_block": 2,
+      "formula_inline": 0,
+      "other": 0,
+      "table": 2
+    },
+    "image_page_max_frame_share_range": []
+  },
+  "project_issues": {
+    "template": [],
+    "animation": [],
+    "illustration": [],
+    "communication_trace": [],
+    "pptx_structure": []
+  },
+  "files": [
+    {
+      "file": "01_cover.svg",
+      "path": "D:\\semantic_layer\\projects\\witnessgraph_v1_1_eval_report_20261218\\svg_output\\01_cover.svg",
+      "exists": true,
+      "errors": [],
+      "warnings": [],
+      "info": {
+        "viewbox": "0 0 1280 720",
+        "carrier_receipt": {
+          "text_elements": 16,
+          "images": {
+            "placements": 0,
+            "files": [],
+            "max_frame_share": 0.0
+          },
+          "icons": 3,
+          "effects": {
+            "inline_emphasis_runs": 2,
+            "gradient_uses": 2,
+            "filter_uses": 0,
+            "text_effects": 0
+          },
+          "geometry": {
+            "svg_elements": {
+              "rect": 7,
+              "circle": 0,
+              "ellipse": 0,
+              "line": 3,
+              "polyline": 0,
+              "polygon": 0,
+              "path": 0
+            },
+            "preset_shapes": 1,
+            "preset_names": {
+              "snip1Rect": 1
+            },
+            "page_frame_elements": 2,
+            "marker_uses": {
+              "start": 0,
+              "mid": 0,
+              "end": 0
+            }
+          },
+          "native_objects": {
+            "chart": 0,
+            "table": 0,
+            "formula_block": 0,
+            "formula_inline": 0,
+            "other": 0
+          }
+        },
+        "fonts": [
+          "Arial, Microsoft YaHei, sans-serif",
+          "Microsoft YaHei, Arial, sans-serif",
+          "SimSun, Cambria, serif"
+        ],
+        "text_elements": 16,
+        "tspan_elements": 13,
+        "contextual_values": {
+          "colors": [
+            "#0B1F3A",
+            "#1A3B66",
+            "#334155",
+            "#34D399",
+            "#93C5FD",
+            "#FBBF24"
+          ]
+        }
+      },
+      "passed": true,
+      "source_sha256": "6aa8dd0f06ee67e3df389005ce0989d86f46ccaf825fa18e4089cb8717e0520a"
+    },
+    {
+      "file": "02_benchmark_ob.svg",
+      "path": "D:\\semantic_layer\\projects\\witnessgraph_v1_1_eval_report_20261218\\svg_output\\02_benchmark_ob.svg",
+      "exists": true,
+      "errors": [],
+      "warnings": [],
+      "info": {
+        "viewbox": "0 0 1280 720",
+        "carrier_receipt": {
+          "text_elements": 25,
+          "images": {
+            "placements": 0,
+            "files": [],
+            "max_frame_share": 0.0
+          },
+          "icons": 3,
+          "effects": {
+            "inline_emphasis_runs": 5,
+            "gradient_uses": 0,
+            "filter_uses": 0,
+            "text_effects": 0
+          },
+          "geometry": {
+            "svg_elements": {
+              "rect": 19,
+              "circle": 0,
+              "ellipse": 0,
+              "line": 4,
+              "polyline": 0,
+              "polygon": 0,
+              "path": 0
+            },
+            "preset_shapes": 3,
+            "preset_names": {
+              "rightArrow": 2,
+              "snip1Rect": 1
+            },
+            "page_frame_elements": 2,
+            "marker_uses": {
+              "start": 0,
+              "mid": 0,
+              "end": 0
+            }
+          },
+          "native_objects": {
+            "chart": 0,
+            "table": 0,
+            "formula_block": 1,
+            "formula_inline": 0,
+            "other": 0
+          }
+        },
+        "fonts": [
+          "Cambria, SimSun, serif",
+          "Microsoft YaHei, Arial, sans-serif",
+          "SimSun, Cambria, serif"
+        ],
+        "text_elements": 25,
+        "tspan_elements": 30,
+        "contextual_values": {
+          "colors": [
+            "#92400E",
+            "#BFDBFE",
+            "#EFF6FF",
+            "#F1F5F9",
+            "#FEF3C7"
+          ],
+          "font_families": [
+            "Cambria, SimSun, serif"
+          ]
+        }
+      },
+      "passed": true,
+      "source_sha256": "cec5fbfc0f25d62861a4bd62fd1e5a80066d4991c9ed0598eba94cc1af17676e"
+    },
+    {
+      "file": "03_benchmark_burr.svg",
+      "path": "D:\\semantic_layer\\projects\\witnessgraph_v1_1_eval_report_20261218\\svg_output\\03_benchmark_burr.svg",
+      "exists": true,
+      "errors": [],
+      "warnings": [],
+      "info": {
+        "viewbox": "0 0 1280 720",
+        "carrier_receipt": {
+          "text_elements": 33,
+          "images": {
+            "placements": 0,
+            "files": [],
+            "max_frame_share": 0.0
+          },
+          "icons": 4,
+          "effects": {
+            "inline_emphasis_runs": 11,
+            "gradient_uses": 0,
+            "filter_uses": 0,
+            "text_effects": 0
+          },
+          "geometry": {
+            "svg_elements": {
+              "rect": 19,
+              "circle": 0,
+              "ellipse": 0,
+              "line": 1,
+              "polyline": 0,
+              "polygon": 0,
+              "path": 0
+            },
+            "preset_shapes": 3,
+            "preset_names": {
+              "chevron": 2,
+              "homePlate": 1
+            },
+            "page_frame_elements": 2,
+            "marker_uses": {
+              "start": 0,
+              "mid": 0,
+              "end": 0
+            }
+          },
+          "native_objects": {
+            "chart": 0,
+            "table": 0,
+            "formula_block": 1,
+            "formula_inline": 0,
+            "other": 0
+          }
+        },
+        "fonts": [
+          "Cambria, SimSun, serif",
+          "Microsoft YaHei, Arial, sans-serif",
+          "SimSun, Cambria, serif"
+        ],
+        "text_elements": 33,
+        "tspan_elements": 23,
+        "contextual_values": {
+          "colors": [
+            "#BFDBFE",
+            "#E0E7FF",
+            "#EFF6FF",
+            "#F1F5F9"
+          ],
+          "font_families": [
+            "Cambria, SimSun, serif"
+          ]
+        }
+      },
+      "passed": true,
+      "source_sha256": "cee7823e3bba2fbe287f38a48be2727498ddc2dbf30b44e3e6661d837edb6c64"
+    },
+    {
+      "file": "04_benchmark_dabstep.svg",
+      "path": "D:\\semantic_layer\\projects\\witnessgraph_v1_1_eval_report_20261218\\svg_output\\04_benchmark_dabstep.svg",
+      "exists": true,
+      "errors": [],
+      "warnings": [],
+      "info": {
+        "viewbox": "0 0 1280 720",
+        "carrier_receipt": {
+          "text_elements": 26,
+          "images": {
+            "placements": 0,
+            "files": [],
+            "max_frame_share": 0.0
+          },
+          "icons": 2,
+          "effects": {
+            "inline_emphasis_runs": 5,
+            "gradient_uses": 0,
+            "filter_uses": 0,
+            "text_effects": 0
+          },
+          "geometry": {
+            "svg_elements": {
+              "rect": 10,
+              "circle": 0,
+              "ellipse": 0,
+              "line": 2,
+              "polyline": 0,
+              "polygon": 0,
+              "path": 0
+            },
+            "preset_shapes": 3,
+            "preset_names": {
+              "chevron": 2,
+              "homePlate": 1
+            },
+            "page_frame_elements": 2,
+            "marker_uses": {
+              "start": 0,
+              "mid": 0,
+              "end": 0
+            }
+          },
+          "native_objects": {
+            "chart": 0,
+            "table": 0,
+            "formula_block": 0,
+            "formula_inline": 0,
+            "other": 0
+          }
+        },
+        "fonts": [
+          "Microsoft YaHei, Arial, sans-serif",
+          "SimSun, Cambria, serif"
+        ],
+        "text_elements": 26,
+        "tspan_elements": 25,
+        "contextual_values": {
+          "colors": [
+            "#93C5FD",
+            "#ECFDF5",
+            "#EFF6FF"
+          ]
+        }
+      },
+      "passed": true,
+      "source_sha256": "a78ff6d2e669f18971e39b83f314436d9c372ba154d47c231a871a68420cd195"
+    },
+    {
+      "file": "05_baselines_overview.svg",
+      "path": "D:\\semantic_layer\\projects\\witnessgraph_v1_1_eval_report_20261218\\svg_output\\05_baselines_overview.svg",
+      "exists": true,
+      "errors": [],
+      "warnings": [],
+      "info": {
+        "viewbox": "0 0 1280 720",
+        "carrier_receipt": {
+          "text_elements": 16,
+          "images": {
+            "placements": 0,
+            "files": [],
+            "max_frame_share": 0.0
+          },
+          "icons": 4,
+          "effects": {
+            "inline_emphasis_runs": 2,
+            "gradient_uses": 0,
+            "filter_uses": 1,
+            "text_effects": 0
+          },
+          "geometry": {
+            "svg_elements": {
+              "rect": 10,
+              "circle": 0,
+              "ellipse": 0,
+              "line": 4,
+              "polyline": 0,
+              "polygon": 0,
+              "path": 0
+            },
+            "preset_shapes": 1,
+            "preset_names": {
+              "snip1Rect": 1
+            },
+            "page_frame_elements": 2,
+            "marker_uses": {
+              "start": 0,
+              "mid": 0,
+              "end": 0
+            }
+          },
+          "native_objects": {
+            "chart": 0,
+            "table": 0,
+            "formula_block": 0,
+            "formula_inline": 0,
+            "other": 0
+          }
+        },
+        "fonts": [
+          "Microsoft YaHei, Arial, sans-serif",
+          "SimSun, Cambria, serif"
+        ],
+        "text_elements": 16,
+        "tspan_elements": 23,
+        "contextual_values": {
+          "colors": [
+            "#475569",
+            "#92400E",
+            "#93C5FD",
+            "#F1F5F9",
+            "#FEF3C7"
+          ]
+        }
+      },
+      "passed": true,
+      "source_sha256": "4fdeedc1108d75d8fc12b454dc682f6f7853a9fb686bc0cf94a78e224417beaf"
+    },
+    {
+      "file": "06_baseline_results.svg",
+      "path": "D:\\semantic_layer\\projects\\witnessgraph_v1_1_eval_report_20261218\\svg_output\\06_baseline_results.svg",
+      "exists": true,
+      "errors": [],
+      "warnings": [],
+      "info": {
+        "viewbox": "0 0 1280 720",
+        "carrier_receipt": {
+          "text_elements": 38,
+          "images": {
+            "placements": 0,
+            "files": [],
+            "max_frame_share": 0.0
+          },
+          "icons": 1,
+          "effects": {
+            "inline_emphasis_runs": 7,
+            "gradient_uses": 0,
+            "filter_uses": 0,
+            "text_effects": 0
+          },
+          "geometry": {
+            "svg_elements": {
+              "rect": 26,
+              "circle": 0,
+              "ellipse": 0,
+              "line": 7,
+              "polyline": 0,
+              "polygon": 0,
+              "path": 0
+            },
+            "preset_shapes": 1,
+            "preset_names": {
+              "snip1Rect": 1
+            },
+            "page_frame_elements": 2,
+            "marker_uses": {
+              "start": 0,
+              "mid": 0,
+              "end": 0
+            }
+          },
+          "native_objects": {
+            "chart": 1,
+            "table": 0,
+            "formula_block": 0,
+            "formula_inline": 0,
+            "other": 0
+          }
+        },
+        "fonts": [
+          "Arial, Microsoft YaHei, sans-serif",
+          "Microsoft YaHei, Arial, sans-serif",
+          "SimSun, Cambria, serif"
+        ],
+        "text_elements": 38,
+        "tspan_elements": 18,
+        "contextual_values": {
+          "colors": [
+            "#92400E",
+            "#94A3B8",
+            "#FEF3C7"
+          ]
+        }
+      },
+      "passed": true,
+      "source_sha256": "14ca5b9bd8778570a73dd5495a292c3cf451a64447c7569a94eb7244850e20e8"
+    },
+    {
+      "file": "07_v1_1_quality.svg",
+      "path": "D:\\semantic_layer\\projects\\witnessgraph_v1_1_eval_report_20261218\\svg_output\\07_v1_1_quality.svg",
+      "exists": true,
+      "errors": [],
+      "warnings": [],
+      "info": {
+        "viewbox": "0 0 1280 720",
+        "carrier_receipt": {
+          "text_elements": 90,
+          "images": {
+            "placements": 0,
+            "files": [],
+            "max_frame_share": 0.0
+          },
+          "icons": 0,
+          "effects": {
+            "inline_emphasis_runs": 0,
+            "gradient_uses": 0,
+            "filter_uses": 0,
+            "text_effects": 0
+          },
+          "geometry": {
+            "svg_elements": {
+              "rect": 27,
+              "circle": 0,
+              "ellipse": 0,
+              "line": 18,
+              "polyline": 0,
+              "polygon": 0,
+              "path": 0
+            },
+            "preset_shapes": 0,
+            "preset_names": {},
+            "page_frame_elements": 2,
+            "marker_uses": {
+              "start": 0,
+              "mid": 0,
+              "end": 0
+            }
+          },
+          "native_objects": {
+            "chart": 1,
+            "table": 1,
+            "formula_block": 0,
+            "formula_inline": 0,
+            "other": 0
+          }
+        },
+        "fonts": [
+          "Arial, Microsoft YaHei, sans-serif",
+          "Microsoft YaHei, Arial, sans-serif",
+          "SimSun, Cambria, serif"
+        ],
+        "text_elements": 90,
+        "tspan_elements": 0,
+        "contextual_values": {
+          "colors": [
+            "#94A3B8",
+            "#EFF6FF"
+          ]
+        }
+      },
+      "passed": true,
+      "source_sha256": "a8dc61a8570afcad69bc7c747b520c792da9cb2109072f6ec9856378d97f56d1"
+    },
+    {
+      "file": "08_v1_1_speed_cost.svg",
+      "path": "D:\\semantic_layer\\projects\\witnessgraph_v1_1_eval_report_20261218\\svg_output\\08_v1_1_speed_cost.svg",
+      "exists": true,
+      "errors": [],
+      "warnings": [],
+      "info": {
+        "viewbox": "0 0 1280 720",
+        "carrier_receipt": {
+          "text_elements": 65,
+          "images": {
+            "placements": 0,
+            "files": [],
+            "max_frame_share": 0.0
+          },
+          "icons": 0,
+          "effects": {
+            "inline_emphasis_runs": 0,
+            "gradient_uses": 0,
+            "filter_uses": 0,
+            "text_effects": 0
+          },
+          "geometry": {
+            "svg_elements": {
+              "rect": 21,
+              "circle": 0,
+              "ellipse": 0,
+              "line": 15,
+              "polyline": 0,
+              "polygon": 0,
+              "path": 0
+            },
+            "preset_shapes": 0,
+            "preset_names": {},
+            "page_frame_elements": 2,
+            "marker_uses": {
+              "start": 0,
+              "mid": 0,
+              "end": 0
+            }
+          },
+          "native_objects": {
+            "chart": 1,
+            "table": 1,
+            "formula_block": 0,
+            "formula_inline": 0,
+            "other": 0
+          }
+        },
+        "fonts": [
+          "Arial, Microsoft YaHei, sans-serif",
+          "Microsoft YaHei, Arial, sans-serif",
+          "SimSun, Cambria, serif"
+        ],
+        "text_elements": 65,
+        "tspan_elements": 0,
+        "contextual_values": {
+          "colors": [
+            "#EFF6FF"
+          ]
+        }
+      },
+      "passed": true,
+      "source_sha256": "8e3dd299ed6d0022efba8f9470587839bf23c69c5fac608c1aa5ae6c2168d25a"
+    },
+    {
+      "file": "09_summary_roadmap.svg",
+      "path": "D:\\semantic_layer\\projects\\witnessgraph_v1_1_eval_report_20261218\\svg_output\\09_summary_roadmap.svg",
+      "exists": true,
+      "errors": [],
+      "warnings": [],
+      "info": {
+        "viewbox": "0 0 1280 720",
+        "carrier_receipt": {
+          "text_elements": 21,
+          "images": {
+            "placements": 0,
+            "files": [],
+            "max_frame_share": 0.0
+          },
+          "icons": 2,
+          "effects": {
+            "inline_emphasis_runs": 2,
+            "gradient_uses": 0,
+            "filter_uses": 0,
+            "text_effects": 0
+          },
+          "geometry": {
+            "svg_elements": {
+              "rect": 15,
+              "circle": 0,
+              "ellipse": 0,
+              "line": 3,
+              "polyline": 0,
+              "polygon": 0,
+              "path": 0
+            },
+            "preset_shapes": 2,
+            "preset_names": {
+              "rightArrow": 1,
+              "snip1Rect": 1
+            },
+            "page_frame_elements": 2,
+            "marker_uses": {
+              "start": 0,
+              "mid": 0,
+              "end": 0
+            }
+          },
+          "native_objects": {
+            "chart": 0,
+            "table": 0,
+            "formula_block": 0,
+            "formula_inline": 0,
+            "other": 0
+          }
+        },
+        "fonts": [
+          "Microsoft YaHei, Arial, sans-serif",
+          "SimSun, Cambria, serif"
+        ],
+        "text_elements": 21,
+        "tspan_elements": 14,
+        "contextual_values": {
+          "colors": [
+            "#34D399",
+            "#92400E",
+            "#93C5FD",
+            "#BFDBFE",
+            "#ECFDF5",
+            "#EFF6FF",
+            "#FBBF24",
+            "#FEF3C7"
+          ]
+        }
+      },
+      "passed": true,
+      "source_sha256": "94e98d62a9a6aad5fcb3ef2f6fd7d8ec08326d9b6c53caa9aa3ef18a1fe7a926"
+    }
+  ]
+}

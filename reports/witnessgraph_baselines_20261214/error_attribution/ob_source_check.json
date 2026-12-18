@@ -1,0 +1,64 @@
+{
+ "C": {
+  "source_sha256": {
+   "full_runs/ob_t1_full/coding_agent_27b/scores-11metrics/runs.jsonl": "fd42279d9adfb67decd00802c7bc14188feadc115aab2cb0a9c8b88d10b9120e",
+   "full_runs/ob_t1_full/coding_agent_27b/scores-11metrics/runs.previous.jsonl": "58f023984ec55c3d72a1ec8d119ec317393945c8cc0c22959d63751f5a2ebc1a",
+   "full_runs/ob_t1_full/coding_agent_27b/scores-11metrics/scores_11metrics.csv": "8c17f08ff5dbbeb1f4d303fcc7d22aae158d7c7b33ce17f9fd379c6ba88128de",
+   "full_runs/ob_t1_full/coding_agent_27b/records.jsonl": "4c8f2fb6eb3e1a9275a045e7d85da17b46734916825b50922d535a47366b662b",
+   "full_runs/ob_t1_full/coding_agent_27b/summary.csv": "537b1765391fcd0bfd63bde7149bafaed13f82993a519b94d25cefcbea920aa9"
+  },
+  "n_records": 99,
+  "current": 60,
+  "filled_previous": 39,
+  "changed": 19,
+  "numerical_changes": 0,
+  "status_changes": []
+ },
+ "O": {
+  "source_sha256": {
+   "full_runs/ob_t1_full/ogda_27b/scores-11metrics/runs.jsonl": "1be6db4d077edfb95dfb2c514d16f5c5b358c1aed1e87c0f3ad742e3c8b5903d",
+   "full_runs/ob_t1_full/ogda_27b/scores-11metrics/runs.previous.jsonl": "9ae7ccf935bcb90dbf70a302f1fb72d2bd0d316ef2e9aaaad720a4743fa49d87",
+   "full_runs/ob_t1_full/ogda_27b/scores-11metrics/scores_11metrics.csv": "a9e0993ca9c10106d8fe4237091da189e7ff3c6f5468aa2f13eb3a5e0157836a",
+   "full_runs/ob_t1_full/ogda_27b/records.jsonl": "afd830434b4dce01ffc7810f8fb82daf77770b825c3b43aae210c54db4117a5e",
+   "full_runs/ob_t1_full/ogda_27b/summary.csv": "0564bacec14976d208bd6fdfa69ab6d8a1e07dadb7098d3383397d10f51b31d4"
+  },
+  "n_records": 102,
+  "current": 99,
+  "filled_previous": 0,
+  "changed": 43,
+  "numerical_changes": 0,
+  "status_changes": [
+   [
+    [
+     "bi-bench",
+     "147354242"
+    ],
+    "failed",
+    "no_output"
+   ],
+   [
+    [
+     "bi-bench",
+     "195439535-1"
+    ],
+    "failed",
+    "no_output"
+   ]
+  ]
+ },
+ "E": {
+  "source_sha256": {
+   "full_runs/ob_t1_full/evo_coldstart_27b/scores-11metrics/runs.jsonl": "59a33f8eaa2f0cc692256166108a7304b54fc2707ef9ed160e4af0f2d4897d23",
+   "full_runs/ob_t1_full/evo_coldstart_27b/scores-11metrics/runs.previous.jsonl": "c12f30f686af6a324bd09d978518e0587261ac00f66de5800a33406c4f5da6de",
+   "full_runs/ob_t1_full/evo_coldstart_27b/scores-11metrics/scores_11metrics.csv": "26edc3d8a4dc3285aa3a7bf49c928be8f0fcad4bd8e8a476e68cd261da182d79",
+   "full_runs/ob_t1_full/evo_coldstart_27b/records.jsonl": "34b0f70d75ad04c2ea454adb79bdb7c5eb4f6457a6309cdf2d6ca619bb6de938",
+   "full_runs/ob_t1_full/evo_coldstart_27b/summary.csv": "05df93458130e271762bc16de878d256107416b31756005be6f08b7a36926d4d"
+  },
+  "n_records": 99,
+  "current": 95,
+  "filled_previous": 4,
+  "changed": 60,
+  "numerical_changes": 0,
+  "status_changes": []
+ }
+}

@@ -1,0 +1,86 @@
+{
+  "total_scenarios": 2,
+  "errors": 0,
+  "statuses": {
+    "ok": 2
+  },
+  "valid_scored": 2,
+  "real_world": {
+    "n": 1,
+    "mapping_based": {
+      "cls_precision": 0.5238,
+      "cls_recall": 0.1897,
+      "cls_f1": 0.2785,
+      "rel_precision": 0.2,
+      "rel_recall": 0.0482,
+      "rel_f1": 0.0777,
+      "attr_precision": 0.3691,
+      "attr_recall": 0.625,
+      "attr_f1": 0.4641,
+      "macro_f1": 0.2734
+    },
+    "name_based": {
+      "cls_precision": 0.7778,
+      "cls_recall": 0.3333,
+      "cls_f1": 0.4667,
+      "rel_precision": 0.0,
+      "rel_recall": 0.0,
+      "rel_f1": 0.0,
+      "attr_precision": 0.0067,
+      "attr_recall": 0.0217,
+      "attr_f1": 0.0103,
+      "macro_f1": 0.159
+    },
+    "per_db": {
+      "real_world__rba": {
+        "cls_precision": 0.5238,
+        "cls_recall": 0.1897,
+        "cls_f1": 0.2785,
+        "rel_precision": 0.2,
+        "rel_recall": 0.0482,
+        "rel_f1": 0.0777,
+        "attr_precision": 0.3691,
+        "attr_recall": 0.625,
+        "attr_f1": 0.4641,
+        "macro_f1": 0.2734
+      }
+    }
+  },
+  "micro_all": {
+    "n": 1,
+    "mapping_based": {
+      "cls_precision": 1.0,
+      "cls_recall": 1.0,
+      "cls_f1": 1.0,
+      "rel_precision": 1.0,
+      "rel_recall": 1.0,
+      "rel_f1": 1.0,
+      "attr_precision": 0.0,
+      "attr_recall": 0.0,
+      "attr_f1": 0.0,
+      "macro_f1": 0.6667
+    },
+    "name_based": {
+      "cls_precision": 1.0,
+      "cls_recall": 1.0,
+      "cls_f1": 1.0,
+      "rel_precision": 0.0,
+      "rel_recall": 0.0,
+      "rel_f1": 0.0,
+      "attr_precision": 0.0,
+      "attr_recall": 0.0,
+      "attr_f1": 0.0,
+      "macro_f1": 0.3333
+    },
+    "by_category_macro_f1": {
+      "basic": 0.6667
+    }
+  },
+  "overall_macro_f1": {
+    "mapping_based": 0.47,
+    "name_based": 0.2461
+  },
+  "run_signature": "3ae4c4d3e007ef88244485d497ccd7760cdbd473785f85e791e4f103f171a1e1",
+  "receipt_hash_matches": 2,
+  "context_overflows": 0
+}

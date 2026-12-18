@@ -1,0 +1,129 @@
+{
+  "total_scenarios": 58,
+  "errors": 0,
+  "statuses": {
+    "ok": 58
+  },
+  "valid_scored": 58,
+  "real_world": {
+    "n": 4,
+    "mapping_based": {
+      "cls_precision": 0.6434,
+      "cls_recall": 0.5036,
+      "cls_f1": 0.5212,
+      "rel_precision": 0.5119,
+      "rel_recall": 0.4622,
+      "rel_f1": 0.4687,
+      "attr_precision": 0.5123,
+      "attr_recall": 0.6549,
+      "attr_f1": 0.5676,
+      "macro_f1": 0.5192
+    },
+    "name_based": {
+      "cls_precision": 0.4214,
+      "cls_recall": 0.3412,
+      "cls_f1": 0.3525,
+      "rel_precision": 0.0034,
+      "rel_recall": 0.0039,
+      "rel_f1": 0.0036,
+      "attr_precision": 0.173,
+      "attr_recall": 0.1994,
+      "attr_f1": 0.1832,
+      "macro_f1": 0.1798
+    },
+    "per_db": {
+      "real_world__iswc": {
+        "cls_precision": 0.6667,
+        "cls_recall": 0.6667,
+        "cls_f1": 0.6667,
+        "rel_precision": 0.7143,
+        "rel_recall": 0.625,
+        "rel_f1": 0.6667,
+        "attr_precision": 0.4667,
+        "attr_recall": 0.56,
+        "attr_f1": 0.5091,
+        "macro_f1": 0.6141
+      },
+      "real_world__mondial": {
+        "cls_precision": 0.5676,
+        "cls_recall": 0.6364,
+        "cls_f1": 0.6,
+        "rel_precision": 0.3649,
+        "rel_recall": 0.4091,
+        "rel_f1": 0.3857,
+        "attr_precision": 0.7907,
+        "attr_recall": 0.8,
+        "attr_f1": 0.7953,
+        "macro_f1": 0.5937
+      },
+      "real_world__npd": {
+        "cls_precision": 0.7143,
+        "cls_recall": 0.625,
+        "cls_f1": 0.6667,
+        "rel_precision": 0.7685,
+        "rel_recall": 0.7905,
+        "rel_f1": 0.7793,
+        "attr_precision": 0.4283,
+        "attr_recall": 0.5777,
+        "attr_f1": 0.4919,
+        "macro_f1": 0.646
+      },
+      "real_world__rba": {
+        "cls_precision": 0.625,
+        "cls_recall": 0.0862,
+        "cls_f1": 0.1515,
+        "rel_precision": 0.2,
+        "rel_recall": 0.0241,
+        "rel_f1": 0.043,
+        "attr_precision": 0.3636,
+        "attr_recall": 0.6818,
+        "attr_f1": 0.4743,
+        "macro_f1": 0.2229
+      }
+    }
+  },
+  "micro_all": {
+    "n": 54,
+    "mapping_based": {
+      "cls_precision": 0.8923,
+      "cls_recall": 0.8042,
+      "cls_f1": 0.8228,
+      "rel_precision": 0.6759,
+      "rel_recall": 0.6539,
+      "rel_f1": 0.6569,
+      "attr_precision": 0.7768,
+      "attr_recall": 0.7702,
+      "attr_f1": 0.7589,
+      "macro_f1": 0.7462
+    },
+    "name_based": {
+      "cls_precision": 0.9417,
+      "cls_recall": 0.9167,
+      "cls_f1": 0.9182,
+      "rel_precision": 0.4877,
+      "rel_recall": 0.4861,
+      "rel_f1": 0.4868,
+      "attr_precision": 0.5839,
+      "attr_recall": 0.5943,
+      "attr_f1": 0.5767,
+      "macro_f1": 0.6605
+    },
+    "by_category_macro_f1": {
+      "attributes": 0.6088,
+      "basic": 0.8294,
+      "complex": 0.5493,
+      "hierarchy": 0.6847,
+      "nm_tables": 0.9429,
+      "normalized": 0.6935,
+      "one_to_n": 0.9167,
+      "one_to_one": 0.5556
+    }
+  },
+  "overall_macro_f1": {
+    "mapping_based": 0.7305,
+    "name_based": 0.6274
+  },
+  "run_signature": "1ea0e77d082bf4997d44d200a388682be79426ccf05b8c74da5e610bfb405628",
+  "receipt_hash_matches": 58,
+  "context_overflows": 0
+}

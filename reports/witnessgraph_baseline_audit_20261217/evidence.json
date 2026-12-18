@@ -1,0 +1,473 @@
+{
+  "report": {
+    "OB_C": {
+      "entries": 99,
+      "n": 99,
+      "latest": 60,
+      "previous": 99,
+      "statuses": {
+        "ok": 46,
+        "audit_failed": 26,
+        "format_error": 4,
+        "timeout": 18,
+        "no_output": 5
+      },
+      "objective": 0.21197813476126728,
+      "checks": {
+        "score_status_mismatch": 0,
+        "score_missing_ok": 0,
+        "records_status_mismatch": 0,
+        "time": 99,
+        "usage": 76,
+        "ok_no_usage": 0,
+        "ok": 46,
+        "path": 99,
+        "hash": 46,
+        "hash_mismatch": 0,
+        "ok_no_hash": 0,
+        "different_detail": 19
+      },
+      "missing_usage": {
+        "timeout": 18,
+        "audit_failed": 5
+      },
+      "model": {
+        "qwen3.8-27b-fp8": 99
+      }
+    },
+    "BU_C": {
+      "n": 58,
+      "statuses": {
+        "invalid_prediction": 13,
+        "ok": 43,
+        "no_output": 1,
+        "parse_error:Malformed mapping": 1
+      },
+      "mapping": 0.5693482758620689,
+      "checks": {
+        "path": 58,
+        "time": 58,
+        "usage": 58,
+        "ok_no_usage": 0,
+        "ok": 43,
+        "hash": 56,
+        "hash_mismatch": 0,
+        "ok_no_hash": 0,
+        "bad_avg": 0,
+        "bad_invalid": 0,
+        "bad_f1": 0
+      },
+      "missing_usage": {}
+    },
+    "OB_O": {
+      "entries": 102,
+      "n": 99,
+      "latest": 99,
+      "previous": 99,
+      "statuses": {
+        "ok": 72,
+        "no_output": 23,
+        "timeout": 3,
+        "failed": 1
+      },
+      "objective": 0.2035381340175517,
+      "checks": {
+        "score_status_mismatch": 2,
+        "score_missing_ok": 0,
+        "records_status_mismatch": 0,
+        "time": 99,
+        "usage": 95,
+        "ok_no_usage": 0,
+        "ok": 72,
+        "path": 99,
+        "hash": 72,
+        "hash_mismatch": 0,
+        "ok_no_hash": 0,
+        "different_detail": 41
+      },
+      "missing_usage": {
+        "timeout": 3,
+        "failed": 1
+      },
+      "model": {
+        "qwen3.8-27b-fp8": 99
+      }
+    },
+    "BU_O": {
+      "n": 58,
+      "statuses": {
+        "ok": 57,
+        "no_output": 1
+      },
+      "mapping": 0.6811224137931035,
+      "checks": {
+        "path": 58,
+        "time": 58,
+        "usage": 58,
+        "ok_no_usage": 0,
+        "ok": 57,
+        "hash": 57,
+        "hash_mismatch": 0,
+        "ok_no_hash": 0,
+        "bad_avg": 0,
+        "bad_invalid": 0,
+        "bad_f1": 0
+      },
+      "missing_usage": {}
+    },
+    "OB_E": {
+      "entries": 99,
+      "n": 99,
+      "latest": 95,
+      "previous": 99,
+      "statuses": {
+        "ok": 97,
+        "format_error": 1,
+        "invalid": 1
+      },
+      "objective": 0.22579876171352076,
+      "checks": {
+        "score_status_mismatch": 0,
+        "score_missing_ok": 0,
+        "records_status_mismatch": 0,
+        "time": 99,
+        "usage": 99,
+        "ok_no_usage": 0,
+        "ok": 97,
+        "path": 99,
+        "hash": 97,
+        "hash_mismatch": 0,
+        "ok_no_hash": 0,
+        "different_detail": 60
+      },
+      "missing_usage": {},
+      "model": {}
+    },
+    "BU_E": {
+      "n": 58,
+      "statuses": {
+        "ok": 43,
+        "invalid_prediction": 13,
+        "invalid": 2
+      },
+      "mapping": 0.4924396551724138,
+      "checks": {
+        "path": 58,
+        "time": 58,
+        "usage": 58,
+        "ok_no_usage": 0,
+        "ok": 43,
+        "hash": 56,
+        "hash_mismatch": 0,
+        "ok_no_hash": 0,
+        "bad_avg": 0,
+        "bad_invalid": 0,
+        "bad_f1": 0
+      },
+      "missing_usage": {}
+    },
+    "DA_C": {
+      "n": 200,
+      "statuses": {
+        "ok": 93,
+        "hit_turn_limit": 107
+      },
+      "checks": {
+        "time": 200,
+        "usage": 200,
+        "output": 200,
+        "mismatch": 0,
+        "official": 76,
+        "audited": 75
+      },
+      "revision_count": 1,
+      "artifact": true,
+      "build_usage": true,
+      "build_t": 1810.9,
+      "same_summary": true
+    },
+    "DA_O": {
+      "n": 200,
+      "statuses": {
+        "ok": 90,
+        "hit_turn_limit": 110
+      },
+      "checks": {
+        "time": 200,
+        "usage": 200,
+        "output": 200,
+        "mismatch": 0,
+        "official": 56,
+        "audited": 55
+      },
+      "revision_count": 1,
+      "artifact": true,
+      "build_usage": true,
+      "build_t": 622.1,
+      "same_summary": true
+    },
+    "DA_E": {
+      "n": 200,
+      "statuses": {
+        "ok": 107,
+        "hit_turn_limit": 93
+      },
+      "checks": {
+        "time": 200,
+        "usage": 200,
+        "output": 200,
+        "mismatch": 0,
+        "official": 82,
+        "audited": 83
+      },
+      "revision_count": 1,
+      "artifact": true,
+      "build_usage": true,
+      "build_t": null,
+      "same_summary": true
+    },
+    "DA_D": {
+      "n": 200,
+      "statuses": {
+        "ok": 84,
+        "hit_turn_limit": 116
+      },
+      "checks": {
+        "time": 200,
+        "usage": 200,
+        "output": 200,
+        "mismatch": 0,
+        "official": 55,
+        "audited": 57
+      },
+      "revision_count": 1,
+      "artifact": true,
+      "build_usage": false,
+      "build_t": null,
+      "same_summary": true
+    }
+  },
+  "hashes": {
+    "full_runs/ob_t1_full/coding_agent_27b/records.jsonl": "4c8f2fb6eb3e1a9275a045e7d85da17b46734916825b50922d535a47366b662b",
+    "full_runs/ob_t1_full/coding_agent_27b/scores-11metrics/runs.jsonl": "fd42279d9adfb67decd00802c7bc14188feadc115aab2cb0a9c8b88d10b9120e",
+    "full_runs/ob_t1_full/coding_agent_27b/scores-11metrics/runs.previous.jsonl": "58f023984ec55c3d72a1ec8d119ec317393945c8cc0c22959d63751f5a2ebc1a",
+    "full_runs/ob_t1_full/coding_agent_27b/scores-11metrics/scores_11metrics.csv": "8c17f08ff5dbbeb1f4d303fcc7d22aae158d7c7b33ce17f9fd379c6ba88128de",
+    "full_runs/ob_t1_full/coding_agent_27b/summary.csv": "537b1765391fcd0bfd63bde7149bafaed13f82993a519b94d25cefcbea920aa9",
+    "full_runs/ob_t1_full/ogda_27b/records.jsonl": "afd830434b4dce01ffc7810f8fb82daf77770b825c3b43aae210c54db4117a5e",
+    "full_runs/ob_t1_full/ogda_27b/scores-11metrics/runs.jsonl": "1be6db4d077edfb95dfb2c514d16f5c5b358c1aed1e87c0f3ad742e3c8b5903d",
+    "full_runs/ob_t1_full/ogda_27b/scores-11metrics/runs.previous.jsonl": "9ae7ccf935bcb90dbf70a302f1fb72d2bd0d316ef2e9aaaad720a4743fa49d87",
+    "full_runs/ob_t1_full/ogda_27b/scores-11metrics/scores_11metrics.csv": "a9e0993ca9c10106d8fe4237091da189e7ff3c6f5468aa2f13eb3a5e0157836a",
+    "full_runs/ob_t1_full/ogda_27b/summary.csv": "0564bacec14976d208bd6fdfa69ab6d8a1e07dadb7098d3383397d10f51b31d4",
+    "full_runs/ob_t1_full/evo_coldstart_27b/records.jsonl": "34b0f70d75ad04c2ea454adb79bdb7c5eb4f6457a6309cdf2d6ca619bb6de938",
+    "full_runs/ob_t1_full/evo_coldstart_27b/scores-11metrics/runs.jsonl": "59a33f8eaa2f0cc692256166108a7304b54fc2707ef9ed160e4af0f2d4897d23",
+    "full_runs/ob_t1_full/evo_coldstart_27b/scores-11metrics/runs.previous.jsonl": "c12f30f686af6a324bd09d978518e0587261ac00f66de5800a33406c4f5da6de",
+    "full_runs/ob_t1_full/evo_coldstart_27b/scores-11metrics/scores_11metrics.csv": "26edc3d8a4dc3285aa3a7bf49c928be8f0fcad4bd8e8a476e68cd261da182d79",
+    "full_runs/ob_t1_full/evo_coldstart_27b/summary.csv": "05df93458130e271762bc16de878d256107416b31756005be6f08b7a36926d4d"
+  },
+  "traces": {
+    "OB_C": {
+      "total": 99,
+      "with_trace": 99,
+      "missing": [],
+      "events": 6088,
+      "models": {
+        "/data/Qwen3.8-27B": 6088,
+        "<synthetic>": 16
+      },
+      "synth": {}
+    },
+    "BU_C": {
+      "total": 58,
+      "with_trace": 58,
+      "missing": [],
+      "events": 873,
+      "models": {
+        "/data/Qwen3.8-27B": 873,
+        "<synthetic>": 1
+      },
+      "synth": {}
+    },
+    "DA_C": {
+      "total": 1,
+      "with_trace": 1,
+      "missing": [],
+      "events": 52,
+      "models": {
+        "/data/Qwen3.8-27B": 52
+      },
+      "synth": {}
+    },
+    "OB_O": {
+      "total": 99,
+      "with_trace": 99,
+      "missing": [],
+      "events": 4287,
+      "models": {
+        "qwen3.8-27b-fp8": 4287
+      },
+      "synth": {}
+    },
+    "BU_O": {
+      "total": 58,
+      "with_trace": 58,
+      "missing": [],
+      "events": 1336,
+      "models": {
+        "qwen3.8-27b-fp8": 1336
+      },
+      "synth": {}
+    },
+    "DA_O": {
+      "total": 1,
+      "with_trace": 1,
+      "missing": [],
+      "events": 69,
+      "models": {
+        "qwen3.8-27b-fp8": 69
+      },
+      "synth": {}
+    },
+    "OB_E": {
+      "total": 99,
+      "with_trace": 99,
+      "missing": [],
+      "events": 1458,
+      "models": {
+        "qwen3.8-27b-fp8": 99
+      },
+      "synth": {
+        "12": 99
+      }
+    },
+    "BU_E": {
+      "total": 58,
+      "with_trace": 58,
+      "missing": [],
+      "events": 826,
+      "models": {
+        "qwen3.8-27b-fp8": 58
+      },
+      "synth": {
+        "12": 58
+      }
+    },
+    "DA_E": {
+      "total": 1,
+      "with_trace": 1,
+      "missing": [],
+      "events": 18,
+      "models": {
+        "qwen3.8-27b-fp8": 1
+      },
+      "synth": {
+        "12": 1
+      }
+    }
+  },
+  "cycle17_and_ob": {
+    "grader": "v3_typed_audited_20261202_r3",
+    "grader_sha256": "56f5b3bcea27ff34a56313cdf563a732318ed0268e971fcd396d6b22605290a6",
+    "batches": [
+      "f28ee92b9bd34939a30b819db62fe17f4a34c115f16a6ac51e4ff7f464b747c1",
+      "f5d61f2ea00f94430f40ef5fd95544c05954c102f232b164ac3c2accd130750f"
+    ],
+    "totals": {
+      "n": 800,
+      "failed_tasks": 0,
+      "terminal_timeouts": 0,
+      "blank_answers": 0,
+      "truncations": 2,
+      "total_tool_errors": 273,
+      "total_tool_calls": 8955,
+      "prompt_tokens": 65216852,
+      "completion_tokens": 1135929,
+      "duplicate_ids": 0,
+      "grade_disagreements": 9,
+      "hit_turn_limit": 426
+    },
+    "regrade_mismatch_count": 0,
+    "artifacts": {
+      "dabstep_C": {
+        "same_bytes": true,
+        "same_sha": true,
+        "verified_results": 200,
+        "grade_disagreements": 1
+      },
+      "burr_C": {
+        "same_bytes": true,
+        "same_sha": true,
+        "replayed_predictions": 56,
+        "verified_zero_without_mapping": 2,
+        "score_mismatches": 0,
+        "metrics_mismatches": 0
+      },
+      "dabstep_O": {
+        "same_bytes": true,
+        "same_sha": true,
+        "verified_results": 200,
+        "grade_disagreements": 1
+      },
+      "burr_O": {
+        "same_bytes": true,
+        "same_sha": true,
+        "replayed_predictions": 57,
+        "verified_zero_without_mapping": 1,
+        "score_mismatches": 0,
+        "metrics_mismatches": 0
+      },
+      "dabstep_E": {
+        "same_bytes": true,
+        "same_sha": true,
+        "verified_results": 200,
+        "grade_disagreements": 3
+      },
+      "burr_E": {
+        "same_bytes": true,
+        "same_sha": true,
+        "replayed_predictions": 56,
+        "verified_zero_without_mapping": 2,
+        "score_mismatches": 0,
+        "metrics_mismatches": 0
+      },
+      "dabstep_D": {
+        "same_bytes": true,
+        "same_sha": true,
+        "verified_results": 200,
+        "grade_disagreements": 4
+      }
+    },
+    "ogda_status_changes": [
+      [
+        "O",
+        "147354242",
+        "failed",
+        "no_output"
+      ],
+      [
+        "O",
+        "195439535-1",
+        "failed",
+        "no_output"
+      ]
+    ],
+    "ob_diff_fields": {
+      "C": {
+        "joins.missed_examples": 17,
+        "parse.error": 2,
+        "joins.spurious_examples": 5
+      },
+      "O": {
+        "joins.missed_examples": 37,
+        "joins.spurious_examples": 10
+      },
+      "E": {
+        "joins.missed_examples": 58,
+        "joins.spurious_examples": 8,
+        "parse.details": 1
+      }
+    },
+    "ob_current_code_drift": [
+      "baselines_eval/ob_harness.py"
+    ]
+  }
+}

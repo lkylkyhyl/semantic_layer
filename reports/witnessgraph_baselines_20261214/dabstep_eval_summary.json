@@ -1,0 +1,42 @@
+{
+  "coding_agent_27b": {
+    "n": 200,
+    "official_correct": 76,
+    "official_acc": 0.38,
+    "audited_ext_correct": 75,
+    "audited_ext_acc": 0.375,
+    "artifact_sha256": "dfefa3c8c5cbe326fef7ef9ff34ec7d6f742039a7ae75f8f331c8d5738fd1fa6",
+    "expected": 200,
+    "errors": 0
+  },
+  "ogda_27b": {
+    "n": 200,
+    "official_correct": 56,
+    "official_acc": 0.28,
+    "audited_ext_correct": 55,
+    "audited_ext_acc": 0.275,
+    "artifact_sha256": "f58152f72cf242c0ce2048cd3ba68516bd006f5af5afdbc3608b3508bdda2b79",
+    "expected": 200,
+    "errors": 0
+  },
+  "evo_coldstart_27b": {
+    "n": 200,
+    "official_correct": 82,
+    "official_acc": 0.41,
+    "audited_ext_correct": 83,
+    "audited_ext_acc": 0.415,
+    "artifact_sha256": "3e609ab59b94d4e82947595338ef8c887706bb3f68ba83d9ce1ef8dd840c9b33",
+    "expected": 200,
+    "errors": 0
+  },
+  "direct_py": {
+    "n": 200,
+    "official_correct": 55,
+    "official_acc": 0.275,
+    "audited_ext_correct": 57,
+    "audited_ext_acc": 0.285,
+    "artifact_sha256": null,
+    "expected": 200,
+    "errors": 0
+  }
+}

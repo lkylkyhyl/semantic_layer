@@ -1,0 +1,536 @@
+"""Finite structural alternatives, their dependencies, and scoped physical obligations."""
+from collections import defaultdict
+from dataclasses import dataclass, field
+from fractions import Fraction
+import re
+
+import numpy as np
+import pyarrow as pa
+import pyarrow.compute as pc
+
+from ..canonical import canonical_json, digest
+from ..config import DISCRIMINATOR_NDV, IDENTITY_CANDIDATES, JOIN_CANDIDATES
+from ..ir import Completeness as C, EvidenceState as E
+from ..recovery.folding import LogicalSourceView, PhysicalFileFamily, canonical_events
+from ..runtime.typecheck import family as type_family
+from ..registry import _RANK
+from ..solver.factors import Factor, ZERO, score, tabulate, CARD_MAXENT_V1
+from ..verify.conflicts import counterexample
+from ..verify.dispatch import AdaptiveWitnessVerify, Check, Verification
+from ..verify.indexes import qi
+from ..verify.structural import equality_join
+from .keys import identifier, tokens
+from .measures import aggregate, numeric_value
+
+NA_TOKENS = ("", "-", "?", "n/a", "na", "null", "none", "nan", "unknown")
+
+
+def missing_token(value):
+    return value is None or isinstance(value,str) and value.strip().casefold() in NA_TOKENS
+
+
+def missing_strings(data):
+    return pc.match_substring_regex(data,r"(?i)^\s*(?:-|\?|n/?a|null|none|nan|unknown)?\s*$")
+
+
+def numeric_strings(data):
+    numeric = pc.match_substring_regex(data,r"^\s*[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?\s*$")
+    missing = missing_strings(data)
+    return pc.any(numeric).as_py() and pc.all(pc.or_(numeric,missing)).as_py()
+
+
+@dataclass(slots=True)
+class Choice:
+    kind: str
+    owner: str
+    values: dict
+    evidence: tuple
+    declared: bool = False
+
+
+@dataclass(slots=True)
+class Pool:
+    relations: tuple
+    joins: tuple
+    domains: dict = field(default_factory=dict)
+    choices: dict = field(default_factory=dict)
+    factors: list = field(default_factory=list)
+    checks: list = field(default_factory=list)
+    links: dict = field(default_factory=dict)
+    topology: dict = field(default_factory=dict)
+    alignments: dict = field(default_factory=dict)
+    # Statistically indistinguishable alternatives. Keep them in the
+    # solver for counterfactuals even when none can yet be published.
+    contested: dict = field(default_factory=dict)
+
+    def add(self,name,kind,rel,values,ratings,evidence=(),declared=False):
+        if name in self.domains or not values:
+            raise ValueError(f"invalid decision {name}")
+        self.domains[name] = tuple(values)
+        self.choices[name] = Choice(kind,rel.id,values,tuple(evidence),declared)
+        if ratings:
+            self.factors.append(Factor((name,),{(v,):ratings.get(v,ZERO) for v in values}))
+        return name
+
+    def verifier(self):
+        return AdaptiveWitnessVerify(self.checks)
+
+    @property
+    def fingerprint(self):
+        return digest((self.domains,[(f.keys,sorted(f.rows.items()),f.evidence) for f in self.factors],
+                       [(c.id,c.variables,c.dependencies,c.batch) for c in self.checks],
+                       {k:[e.id for e in v.evidence] for k,v in self.choices.items()}))
+
+    def obligation(self,rel,variables,name,plan,observe,anchors=(),dependencies=()):
+        """observe depends only on the stated variables and immutable revision statistics."""
+        def evaluate(h):
+            failure = observe(h)
+            if failure is None:
+                return Verification("PASS",plan)
+            expected,actual = failure
+            support = tuple((k,h[k]) for k in variables)
+            return Verification("VIOLATION",plan,counterexample(name,rel.context.scope,
+                anchors or (rel.context.root,),expected,actual,rel.view.q,support,
+                certified=True,replay=lambda trial:observe(trial)==failure))
+        self.checks.append(Check(name,tuple(variables),(rel.context.scope,plan),evaluate,dependencies))
+
+
+def _identity(pool,rel,references):
+    possible = [k for k in rel.keys if k.valid is not False and not k.nullable and set(k.columns)<=set(rel.fields)]
+    primary = [k for k in possible if k.kind=="PK"]
+    def strength(k):
+        external = frozenset(k.columns) in references
+        marked = any(identifier(x) and rel.members[0].headers[rel.columns.index(x)].raw for x in k.columns)
+        return int(external)+int(marked)
+    # Accidental uniqueness is an observation about the bag. Keep it in the domain,
+    # but prefer abstention unless an identifier or referenced role supports the identity.
+    inferred = sorted((k for k in possible if not k.declared),key=lambda k:(-strength(k),len(k.columns),k.id))
+    legal = primary or [k for k in possible if k.declared]+inferred[:IDENTITY_CANDIDATES]
+    if rel.logical and not primary:
+        legal.append(rel.logical)
+    if len(inferred)>IDENTITY_CANDIDATES:
+        rel.pruned["IDENTITY_LIMIT"] = len(inferred)-IDENTITY_CANDIDATES
+    values = {k.id:k for k in legal}
+    if not primary:
+        values["UNRESOLVED"] = None
+    ratings = {}
+    for k in legal:
+        if k.kind=="LOGICAL":
+            # An observed dependency gives a subject projection, never proof
+            # of a row key. Compare the FD at its own level of completeness,
+            # so an accidentally unique extension with a measure cannot win
+            # solely by being observed in the complete bag.
+            observed = k.valid is True
+            ratings[k.id] = score(i=int(observed and rel.context.completeness==C.COMPLETE),
+                                  s=int(observed and rel.context.completeness!=C.COMPLETE),
+                                  utility=3,mdl=-1)
+            continue
+        backed = k.declared or (strength(k)>0 and not any(rel.profiles.get(n,{}).get("blank") for n in k.columns))
+        observed = bool(backed and k.valid)
+        ratings[k.id] = score(d=int(k.declared),i=int(observed and rel.context.completeness==C.COMPLETE),
+                              s=int(observed and rel.context.completeness!=C.COMPLETE),
+                              utility=strength(k)+int(len(k.columns)>1 and all(map(identifier,k.columns)))
+                                      if backed else 0,mdl=-len(k.columns))
+    ev = tuple(e for k in rel.keys for e in k.evidence)+(rel.logical.evidence if rel.logical else ())
+    slot = pool.add(rel.id+":identity","identity",rel,values,ratings,ev,bool(primary and rel.context.schema))
+    def observe(h):
+        key = values[h[slot]]
+        return ("unique","duplicate") if key and key.valid is False else None
+    pool.obligation(rel,(slot,),slot,"P1",observe)
+
+
+def _rank(j):
+    s = j.stats
+    return (j.declared, j.kind!="UNVERIFIED", not j.range_collision, j.kind=="STRICT_FK",
+            (s.ind_key or 0) if s else 0, (s.ind_row or 0) if s else 0,
+            j.matched_distinct, _role_strength(j), j.target_ndv>10, j.target_declared,
+            j.alignment, Fraction(j.matched_distinct,j.target_ndv or 1))
+
+
+def _role_strength(j):
+    # A table-qualified role or a complete composite context can distinguish
+    # two equally covering targets. A larger superset and an arbitrary PK
+    # on the target cannot. Generic ID-to-ID matches carry no role signal.
+    shared = sum(tokens(a)==tokens(b) for a,b in j.pairs)
+    return (j.alignment == 9, j.alignment >= 8,
+            shared if len(j.pairs)>1 else 0, j.alignment >= 6)
+
+
+def _tied(items):
+    # Candidates in a competition have the same ordered source domain
+    # (possibly permuted). Compare both row and distinct-key inclusion.
+    support = _rank(items[0])[:7]
+    return tuple(j for j in items if _rank(j)[:7]==support)
+
+
+def _competition(items):
+    ranked = sorted(items,key=lambda j:j.id)
+    ranked.sort(key=_rank,reverse=True)
+    best = ranked[0]
+    tied = _tied(ranked)
+    unresolved = best.range_collision or (not best.declared and len(tied)>1 and
+        (_role_strength(best)==_role_strength(tied[1]) or
+         best.target_ndv<=10 and best.alignment<8 and not best.target_declared))
+    return ranked,unresolved
+
+
+def _link(pool,rel,items,unresolved):
+    # Preserve the complete rival set for review. Truncating the solver
+    # domain must not turn a partial comparison into a unique winner.
+    rivals = tuple(j.id for j in _tied(items)) if unresolved else ()
+    items = items[:JOIN_CANDIDATES]
+    declared = items[0].declared
+    key = f"link{len(pool.links)}"
+    card = key+":cardinality"
+    options = {j.id:j for j in items}
+    cards = dict.fromkeys(c for j in items for c in j.states)
+    ratings,rows = {},{}
+    for rank,j in enumerate(items):
+        s = j.stats
+        complete = j.evidence[-1].state==E.VERIFIED_INSTANCE
+        supported = s is not None and s.pairs>0
+        tier = 0 if j.range_collision else 2 if j.kind=="STRICT_FK" else 1
+        # Do not let preference for a label switch away from a separately
+        # verified winner to a statistically dominated or unaligned target.
+        ratings[j.id] = score(d=int(j.declared),i=tier*int(complete),s=tier*int(supported and not complete),
+                              loss=int(rank>0 and not unresolved and items[0].kind!="UNVERIFIED"),
+                              utility=Fraction(len(items)-rank,len(items)),mdl=-len(j.pairs))
+        for (c,),v in j.factor(card).rows.items():
+            rows[j.id,c] = v
+    if not declared or any(j.partial or j.fanout or j.evidence[-1].state==E.CONTRADICTED for j in items):
+        options["OFF"] = cards["OFF"] = None
+        rows["OFF","OFF"] = ZERO
+        if unresolved:
+            ratings["OFF"] = (*ratings[items[0].id][:4],2,0)
+            pool.contested[key] = rivals
+    evidence = tuple(e for j in items for e in j.evidence)
+    pool.add(key,"join_key",rel,options,ratings,evidence,bool(declared))
+    pool.add(card,"cardinality",rel,cards,None,evidence)
+    pool.factors.append(Factor((key,card),rows,CARD_MAXENT_V1))
+    pool.links[key] = card
+
+    def observe(h):
+        j = options[h[key]]
+        if not j:
+            return None
+        if j.partial:
+            return "MATCH FULL",j.partial
+        if j.reference and j.fanout:
+            return "one target per occurrence",j.fanout
+        if not j.declared and j.reference and not j.target_unique:
+            return "unique target",j.target_ndv
+        if not j.declared and j.reference and j.kind=="UNVERIFIED":
+            return "verified key and row coverage",j.stats.zero-j.stats.nulls
+        if j.evidence[-1].state==E.CONTRADICTED:
+            return "non-null inclusion",j.stats.zero-j.stats.nulls
+        return None
+    anchors = tuple(dict.fromkeys(a for j in items for a in j.evidence[-1].anchors))
+    pool.obligation(rel,(key,),key,"P2",observe,anchors=anchors)
+    return key
+
+
+def _bridge(pool,rel,endpoints,referenced):
+    names = tuple(k for k,_ in endpoints)
+    roles = {a for _,j in endpoints for a,_ in j.pairs}
+    payload = set(rel.columns)-roles
+    covered = any(set(k.columns)<=roles for k in rel.keys if k.valid is not False)
+    modes = ["REIFY","UNRESOLVED"]
+    if len(endpoints)==2 and not payload and covered and not referenced:
+        modes.insert(0,"COLLAPSE")
+    name = rel.id+":association"
+    ev = tuple(e for _,j in endpoints for e in j.evidence)
+    ratings = {m:score(s=int(m!="UNRESOLVED"),utility=int(m==modes[0])) for m in modes}
+    pool.add(name,"association",rel,dict.fromkeys(modes,names),ratings,ev)
+    pool.topology[name] = names
+    for key in names:
+        pool.factors.append(tabulate(pool.domains,(name,key),lambda m,j:
+            ZERO if m=="UNRESOLVED" or j!="OFF" else None))
+
+
+def _hierarchy(pool,rel,key,j,target):
+    if (not rel.ddl or not j.declared or rel is target or not target.ddl
+            or set(rel.physical(rel.ddl.primary_key))!={x for x,_ in j.pairs}
+            or set(target.physical(target.ddl.primary_key))!={y for _,y in j.pairs}):
+        return
+    name = key+":layout"
+    options = ("LOCAL","SAME_CONCEPT","PK_INHERITANCE")
+    pool.add(name,"entity_layout",rel,dict.fromkeys(options,key),{"LOCAL":score(utility=1)},j.evidence)
+    pool.topology[name] = (key,)
+    pool.factors.append(tabulate(pool.domains,(name,key),lambda m,v:ZERO if m=="LOCAL" or v!="OFF" else None))
+
+
+def _declared_domain(rel,col):
+    if not rel.ddl:
+        return ()
+    name = next((k for k,v in rel.ddl.bindings.items() if v==rel.fields[col].raw),col)
+    if name in rel.ddl.enums:
+        return rel.ddl.enums[name]
+    # A simple exhaustive CHECK is equivalent to a declared string domain.
+    literal = r"'(?:[^']|'')*'"
+    for check in rel.ddl.checks:
+        match = re.fullmatch(rf'"?{re.escape(name)}"?\s+IN\s*\(({literal}(?:\s*,\s*{literal})*)\)',check,re.I)
+        if match:
+            return tuple(s[1:-1].replace("''","'") for s in re.findall(literal,match[1]))
+    return ()
+
+
+def discriminators(rel):
+    for col in rel.columns:
+        words = set(tokens(col))
+        raw = rel.index.data[col]
+        if pa.types.is_nested(raw.type):
+            continue
+        hint = words & {"role","type","class","kind","category","subtype","status","flag"}
+        boolean = (pa.types.is_boolean(raw.type) or type_family(rel.fields[col])=="BOOL"
+                   or words & {"has","is","contains","supports","can","flag"})
+        if not hint and not boolean:
+            continue
+        declared = _declared_domain(rel,col)
+        if rel.index.rows:
+            if rel.profiles.get(col,{}).get("ndv",0)>DISCRIMINATOR_NDV+len(NA_TOKENS):
+                continue
+            vals = pc.unique(pc.drop_null(raw))
+            if len(vals)>DISCRIMINATOR_NDV+len(NA_TOKENS) or not declared and len(vals)==rel.index.rows:
+                continue
+            observed = vals.to_pylist()
+        else:
+            observed = declared
+        values = tuple(v for v in observed if not missing_token(v))
+        if 2<=len(values)<=DISCRIMINATOR_NDV and all(isinstance(x,(str,int,bool)) for x in values):
+            values = tuple(sorted(values,key=canonical_json))
+            yield col,values,bool(boolean)
+
+
+def predicate_values(col, values):
+    """Require a named predicate and its two truth values, not just low NDV."""
+    words = set(tokens(col))
+    if len(words)<2 or not words & {"is","has","supports","contains","can","flag"}:
+        return ()
+    true = {"true","1","yes","t","y"}
+    false = {"false","0","no","f","n"}
+    domain = {str(v).strip().casefold() for v in values}
+    if not (domain <= true|false and domain & true and domain & false):
+        return ()
+    return tuple(v for v in values if str(v).strip().casefold() in true)
+
+
+def _branches(rel,col,values):
+    """Require the same attribute to separate repeated groups in every shard."""
+    if not rel.index.rows:
+        return
+    raw = rel.index.data[col]
+    codes = pc.index_in(raw,value_set=pa.array(values,type=raw.type))
+    groups = pc.fill_null(codes,len(values)).to_numpy()
+    parts,offset = [],0
+    for member in rel.members:
+        if not member.rows:
+            continue
+        part = slice(offset,offset+member.rows)
+        offset += member.rows
+        counts = np.bincount(groups[part],minlength=len(values))[:len(values)]
+        if (counts>=2).sum()<2:
+            return
+        parts.append((part,counts))
+    for other in rel.columns:
+        if other==col:
+            continue
+        field = rel.index.data[other]
+        text = pa.types.is_string(field.type) or pa.types.is_large_string(field.type)
+        if not text and not field.null_count:
+            continue
+        present = pc.is_valid(field)
+        if text:
+            present = pc.and_not(present,pc.fill_null(missing_strings(field),True))
+        present = present.to_numpy()
+        high = low = np.ones(len(values),dtype=bool)
+        support = []
+        for part,counts in parts:
+            filled = np.bincount(groups[part][present[part]],minlength=len(values))[:len(values)]
+            high = high & (counts>=2) & (10*filled>=9*counts)
+            low = low & (counts>=2) & (10*filled<=counts)
+            if not high.any() or not low.any():
+                break
+            support.append((counts.tolist(),filled.tolist()))
+        else:
+            # Two rare, pure groups in an otherwise mixed column would also
+            # satisfy a pairwise test. Require the separation to explain the
+            # populated discriminator in each member.
+            separated = high|low
+            if any(10*counts[separated].sum()<9*counts.sum() for _,counts in parts):
+                continue
+            stable = tuple(v for v,ok in zip(values,separated) if ok)
+            evidence = rel.context.evidence("BRANCH_PRESENCE",
+                dict(discriminator=col,attribute=other,values=values,shard_counts_and_present=support),
+                anchors=(rel.fields[col].id,rel.fields[other].id))
+            return stable,evidence
+
+
+def _measure_fields(rel,discriminators):
+    # Projection runs after the index is closed. Verify each member separately
+    # because a folded scan can become several datasets on export.
+    candidates = {}
+    for col,f in rel.fields.items():
+        if col in discriminators or identifier(col) or type_family(f)=="BOOL":
+            continue
+        facts = rel.attributes.get(col)
+        unit = facts.items.get("unit") if facts else None
+        if isinstance(unit,dict) or facts and "unit" in facts.conflict:
+            # Different physical scales require conversion before aggregation.
+            continue
+        if not aggregate(f.raw,unit):
+            continue
+        if facts and (facts.numeric or facts.formatted):
+            candidates[col] = (unit,facts.formatted,tuple(facts.items.get("na_values",())))
+        elif not facts and type_family(f)=="NUMERIC":
+            candidates[col] = (unit,False,())
+    if not candidates:
+        return
+    expressions = [numeric_value(qi(c),formatted,missing) for c,(_,formatted,missing) in candidates.items()]
+    checks = ",".join(f"isfinite(avg({s})) AND isfinite(sum({s}))" for s in expressions)
+    offset = 0
+    for member in rel.members:
+        data = rel.index.data.slice(offset,member.rows)
+        offset += member.rows
+        if member.rows:
+            verified, = rel.index.con.from_arrow(data.select(list(candidates))).aggregate(checks).fetchall()
+            member.tags["numeric_measures"] = {c:candidates[c] for c,ok in zip(candidates,verified) if ok}
+
+
+def _structures(pool,rel,references):
+    guards = list(discriminators(rel))
+    _measure_fields(rel,{col for col,_,_ in guards})
+    if any(type_family(f)=="NUMERIC" for f in rel.fields.values()) or "number" in rel.members[0].types:
+        pool.add(rel.id+":zero","zero_denominator_policy",rel,dict.fromkeys(("NULL","ERROR","ZERO","UNRESOLVED")),
+                 {"UNRESOLVED":score(utility=1)})
+    rel.bundles = tuple(b for b in rel.bundles if b.supported(references))
+    if rel.bundles:
+        name = rel.id+":bundle"
+        values = {"SINGLE":None,**{b.id:b for b in rel.bundles}}
+        ratings = {}
+        for b in rel.bundles:
+            if any(e.test=="LOGICAL_ENDPOINTS" for e in b.evidence):
+                ratings[b.id] = score(s=int(bool(rel.index.rows)),utility=2)
+            else:
+                ratings[b.id] = score(s=int(b.mode!="ENTITY_PROJECTION" or b.gain>0),mdl=b.gain)
+        ev = tuple(e for b in rel.bundles for e in b.evidence)
+        pool.add(name,"entity_bundle",rel,values,ratings,ev)
+    for col,values,boolean in guards:
+        name = rel.id+":guard:"+col
+        ev = rel.context.evidence("DOMAIN",(col,values),declared=not rel.index.rows,
+                                  anchors=(rel.fields[col].id,) if rel.index.rows else ())
+        evidence = [ev]
+        declared = _declared_domain(rel,col)
+        subtypes = ()
+        role = bool(set(tokens(col)) & {"role","subtype"})
+        predicate = predicate_values(col,values) if boolean else ()
+        if role and declared and set(values)<=set(declared):
+            subtypes = values
+            evidence.append(rel.context.evidence("ROLE_DOMAIN",(col,declared),declared=True))
+        elif branch := _branches(rel,col,values):
+            subtypes,witness = branch
+            evidence.append(witness)
+        options = {"TRUE":None}
+        if predicate:
+            values = predicate
+            subtypes = tuple(v for v in subtypes if v in values)
+            evidence.append(rel.context.evidence("PREDICATE_ROLE",(col,values),anchors=(rel.fields[col].id,)))
+        elif role and rel.index.rows and not subtypes:
+            # An explicit role column supports conditioned role assertions,
+            # but still needs separate evidence for subclass membership.
+            evidence.append(rel.context.evidence("ROLE_DOMAIN",(col,values),anchors=(rel.fields[col].id,)))
+        if subtypes:
+            options["GUARDED_SUBTYPE"] = (col,subtypes)
+        if predicate or subtypes or role and rel.index.rows:
+            options["GUARDED_CONSTANT"] = (col,subtypes or values)
+        preferred = "GUARDED_SUBTYPE" if subtypes and not predicate else "TRUE"
+        pool.add(name,"guard",rel,options,{preferred:score(utility=1)},evidence)
+    if len(rel.members)>1:
+        family = PhysicalFileFamily(rel.members,rel.name)
+        keys = [k.columns for k in rel.keys if k.valid and not k.nullable]
+        temporal = [c for c in rel.columns if set(tokens(c)) & {"timestamp","datetime","time","date"}]
+        key = (temporal[0],) if temporal else keys[0] if keys else ()
+        event = canonical_events(LogicalSourceView(family),key,con=rel.index.con)
+        evidence = rel.context.evidence("PARTITION_OVERLAP",(key,event.overlap),valid=True if key else None)
+        modes = ("DISTINCT","DISJOINT_PARTITIONS","OVERLAPPING_WINDOWS","SNAPSHOT_VERSIONS")
+        preferred = "OVERLAPPING_WINDOWS" if event.overlap else "DISJOINT_PARTITIONS" if keys else "DISTINCT"
+        name = rel.id+":family"
+        pool.add(name,"family",rel,dict.fromkeys(modes,key),{preferred:score(utility=1)},(evidence,))
+        overlap = event.overlap
+        def observe(h):
+            if h[name]=="DISJOINT_PARTITIONS" and overlap:
+                return 0,overlap
+        pool.obligation(rel,(name,),name,"P1",observe)
+
+
+def _alignments(pool,relations):
+    # Identically declared, numbered versions can share a concept, never a deduplicated bag.
+    groups = defaultdict(list)
+    for r in relations:
+        if not r.ddl or not r.ddl.primary_key:
+            continue
+        name = re.sub(r"[_-]?\d+$","",r.name.casefold())
+        if name and set(r.ddl.primary_key)<=set(r.ddl.bindable_columns):
+            groups[name,r.columns,tuple(f.dtype for f in r.fields.values()),r.ddl.primary_key].append(r)
+    for group in groups.values():
+        for a,b in zip(group,group[1:]):
+            name = a.id+":"+b.id+":alignment"
+            keys = a.physical(a.ddl.primary_key)
+            overlap = None
+            if a.index.rows and b.index.rows:
+                overlap = equality_join(a.index,b.index,keys,keys).pairs
+            ev = a.context.evidence("SCHEMA_ALIGNMENT",(a.ddl.name,b.ddl.name,keys),declared=True)
+            evidence = [ev]
+            if overlap is not None:
+                weaker = min((a.context,b.context),key=lambda c:_RANK[c.completeness])
+                evidence.append(weaker.evidence("SHARED_KEYS",(keys,overlap),anchors=(a.context.root,b.context.root)))
+            pool.add(name,"entity_layout",a,{"DISTINCT":None,"SAME_CONCEPT":(a.id,b.id)},
+                     {"SAME_CONCEPT":score(utility=1)},evidence)
+            pool.alignments[name] = (a.id,b.id)
+            for r in (a,b):
+                identity = r.id+":identity"
+                pool.factors.append(tabulate(pool.domains,(name,identity),lambda m,v:
+                    ZERO if m=="DISTINCT" or v!="UNRESOLVED" else None))
+
+
+def generate(relations,joins):
+    pool = Pool(tuple(relations),tuple(joins))
+    by_id = {r.id:r for r in relations}
+    grouped = defaultdict(list)
+    declared = {(j.left,frozenset(j.source_cols)) for j in joins if j.declared}
+    for j in joins:
+        # Preserve every declared role, even two declarations on the same
+        # columns. Inferred alternatives compete across all destination tables.
+        role = j.left,frozenset(j.source_cols)
+        if j.declared:
+            grouped[j.left,j.id].append(j)
+        elif role not in declared:
+            grouped[role].append(j)
+    groups = [_competition(group) for group in grouped.values()]
+    referenced = defaultdict(set)
+    for items,unresolved in groups:
+        j = items[0]
+        if j.left!=j.right and (j.declared or not unresolved and j.kind!="UNVERIFIED"):
+            referenced[j.right].add(frozenset(b for _,b in j.pairs))
+    for rel in relations:
+        _identity(pool,rel,referenced[rel.id])
+        _structures(pool,rel,referenced[rel.id])
+    _alignments(pool,relations)
+    outgoing = defaultdict(list)
+    targets = {j.right for j in joins if j.declared}
+    for items,unresolved in groups:
+        item = items[0]
+        rel = by_id[item.left]
+        key = _link(pool,rel,items,unresolved)
+        if item.declared or not unresolved and item.kind=="STRICT_FK":
+            outgoing[item.left].append((key,item))
+        _hierarchy(pool,rel,key,item,by_id[item.right])
+    for name,endpoints in outgoing.items():
+        rel = by_id[name]
+        declared = [(k,v) for k,v in endpoints if v.declared]
+        if declared:
+            endpoints = declared
+        independent = {v.source_cols for k,v in endpoints}
+        if len(independent)>=2 and (declared or any(
+                set(k.columns)<={a for cols in independent for a in cols} for k in rel.keys)):
+            _bridge(pool,rel,endpoints,name in targets)
+    return pool

@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="1280" height="720" viewBox="0 0 1280 720" font-family="&quot;黑体&quot;, sans-serif">
+<defs><marker id="marrow1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 10 5 L 0 9 z" fill="#C84B31" /></marker></defs>
+<rect x="0" y="0" width="1280" height="720" fill="#FAFAFA" />
+<g id="shape-2" data-pptx-object="shape" data-pptx-frame="48 26 40 3" data-pptx-prst="rect" data-pptx-source-ref="slide:2" data-pptx-semantic-object="shape">
+<path d="M 48 26 L 88 26 L 88 29 L 48 29 Z" fill="#C84B31" stroke="none" data-pptx-part="geometry" />
+</g>
+<g id="shape-3" data-pptx-bounds="48 32 826.67 21.33">
+<text x="48" y="47" text-anchor="start" font-size="14" fill="#5B6472" font-weight="bold">08 / FactoContract / 端到端执行</text>
+</g>
+<g id="shape-4" data-pptx-bounds="978.67 32 253.33 21.33">
+<text x="1232" y="47" text-anchor="end" font-size="14" fill="#5B6472">P09 / 10</text>
+</g>
+<g id="shape-5" data-pptx-bounds="48 48 1184 56">
+<text x="48" y="90" text-anchor="start" font-size="38" fill="#1B365D" font-weight="bold">四模块端到端架构与下游 Agent 双通道接入</text>
+</g>
+<g id="shape-6" data-pptx-object="shape" data-pptx-frame="48 104.67 1184 1" data-pptx-prst="rect" data-pptx-source-ref="slide:6" data-pptx-semantic-object="shape">
+<path d="M 48 104.67 L 1232 104.67 L 1232 105.67 L 48 105.67 Z" fill="#D6DBE2" stroke="none" data-pptx-part="geometry" />
+</g>
+<g id="p09-m1" data-pptx-bounds="48 118 362 230">
+<rect x="48" y="118" width="362" height="230" fill="#FFFFFF" stroke="#D6DBE2" stroke-width="1" />
+<rect x="48" y="118" width="362" height="4" fill="#1B365D" />
+<text x="64" y="145.9" text-anchor="start" font-size="15.8" fill="#1B365D" font-weight="bold">M1 · 离线契约编译（不删表 + Bind）</text>
+<text x="64" y="168.24" text-anchor="start" font-size="13" fill="#1F2937"><tspan font-weight="bold" fill="#1F2937">• 物理扫描：</tspan><tspan>采集表结构、SQLite table_xinfo</tspan></text>
+<text x="64" y="186.74" text-anchor="start" font-size="13" fill="#1F2937">生成列与基列默认 collation；所有表均留在目录</text>
+<text x="64" y="205.24" text-anchor="start" font-size="13" fill="#1F2937">中，记录可用读法与失败位置。</text>
+<text x="64" y="227.74" text-anchor="start" font-size="13" fill="#1F2937"><tspan font-weight="bold" fill="#1F2937">• Bind 隔离：</tspan><tspan>SQLite、多格式湖、规则表、PDF</tspan></text>
+<text x="64" y="246.24" text-anchor="start" font-size="13" fill="#1F2937">页区操作数（主体/指标/期间/口径/版本/数值区</text>
+<text x="64" y="264.74" text-anchor="start" font-size="13" fill="#1F2937">间/单位）统一封装于 Bind。</text>
+<text x="64" y="287.24" text-anchor="start" font-size="13" fill="#1F2937"><tspan font-weight="bold" fill="#1F2937">• 跨模态判据：</tspan><tspan>同一同比增长算例将冻结 PDF 换</tspan></text>
+<text x="64" y="305.74" text-anchor="start" font-size="13" fill="#1F2937">为关系表重放，产出完全相同的世界、值与回执。</text>
+</g>
+<line x1="414" y1="233" x2="439" y2="233" stroke="#C84B31" stroke-width="2" marker-end="url(#marrow1)" />
+<g id="p09-agent" data-pptx-bounds="444 118 370 230">
+<rect x="444" y="118" width="370" height="230" fill="#FFFFFF" stroke="#D6DBE2" stroke-width="1" />
+<rect x="444" y="118" width="370" height="4" fill="#2E6F7E" />
+<text x="460" y="145.9" text-anchor="start" font-size="15.8" fill="#2E6F7E" font-weight="bold">下游 Agent · 精简菜单 + 工具双通道</text>
+<text x="460" y="168.24" text-anchor="start" font-size="13" fill="#1F2937"><tspan font-weight="bold" fill="#1F2937">• Prompt 通道：</tspan><tspan>按题检索 1–2 KB 精简菜单，自动</tspan></text>
+<text x="460" y="186.74" text-anchor="start" font-size="13" fill="#1F2937">附带所选算子已登记的上游依赖、可覆写入参与待定</text>
+<text x="460" y="205.24" text-anchor="start" font-size="13" fill="#1F2937">开关提示。</text>
+<text x="460" y="227.74" text-anchor="start" font-size="13" fill="#1F2937"><tspan font-weight="bold" fill="#1F2937">• 漏选补救：</tspan><tspan>首轮仍可能漏选表或算子，交由 M2</tspan></text>
+<text x="460" y="246.24" text-anchor="start" font-size="13" fill="#1F2937">第 2 阶段补救路线闭环处理。</text>
+<text x="460" y="268.74" text-anchor="start" font-size="13" fill="#1F2937"><tspan font-weight="bold" fill="#1F2937">• 工具通道（MCP / Python Runtime）：</tspan><tspan>暴露</tspan></text>
+<text x="460" y="287.24" text-anchor="start" font-size="13" fill="#1F2937">run_contract_query（直连绑定确定性渲染器）与</text>
+<text x="460" y="305.74" text-anchor="start" font-size="13" fill="#1F2937">resolve_disagreement（仅分歧时回传差异记录与</text>
+<text x="460" y="324.24" text-anchor="start" font-size="13" fill="#1F2937">编号原文）。</text>
+</g>
+<line x1="818" y1="233" x2="843" y2="233" stroke="#C84B31" stroke-width="2" marker-end="url(#marrow1)" />
+<g id="p09-m2" data-pptx-bounds="848 118 384 230">
+<rect x="848" y="118" width="384" height="230" fill="#FFFFFF" stroke="#D6DBE2" stroke-width="1" />
+<rect x="848" y="118" width="384" height="4" fill="#1B365D" />
+<text x="864" y="145.9" text-anchor="start" font-size="15.8" fill="#1B365D" font-weight="bold">M2 · 两阶段最多 3 条候选根（Choice）</text>
+<text x="864" y="168.24" text-anchor="start" font-size="13" fill="#1F2937"><tspan font-weight="bold" fill="#1F2937">• 双语降级：</tspan><tspan>DB 题由 27B 写 SQL + 意图头（sqlglot</tspan></text>
+<text x="864" y="186.74" text-anchor="start" font-size="13" fill="#1F2937">降级，复杂片段保 OpaqueNative）；规则/财报题调</text>
+<text x="864" y="205.24" text-anchor="start" font-size="13" fill="#1F2937">可静态降级精简 sem（支持 override）。</text>
+<text x="864" y="227.74" text-anchor="start" font-size="13" fill="#1F2937"><tspan font-weight="bold" fill="#1F2937">• 阶段 1：</tspan><tspan>1 条主路线 + 按反连接 / 1:N 预聚合等明确</tspan></text>
+<text x="864" y="246.24" text-anchor="start" font-size="13" fill="#1F2937">结构条件最多加 1 条模板路线。</text>
+<text x="864" y="268.74" text-anchor="start" font-size="13" fill="#1F2937"><tspan font-weight="bold" fill="#1F2937">• 阶段 2：</tspan><tspan>遇报错、空结果伴高相关未用表或与已验</tspan></text>
+<text x="864" y="287.24" text-anchor="start" font-size="13" fill="#1F2937">公式冲突时再提 1 根独立路线（不删原根），按保谓</text>
+<text x="864" y="305.74" text-anchor="start" font-size="13" fill="#1F2937">词/常量/连接条件的规范 AST 去重。</text>
+</g>
+<rect x="48" y="360" width="956" height="1" fill="#D6DBE2" />
+<g id="p09-flow-note" data-pptx-bounds="48 364 960 26"><text x="48" y="381" text-anchor="start" font-size="14" fill="#5B6472">候选计划经 Choice 隔离进入 M3 因子化执行；仅当声明域内出现结果分歧时才触发 M4 无人交互消歧</text></g>
+<line x1="1040" y1="352" x2="1040" y2="391" stroke="#C84B31" stroke-width="2" marker-end="url(#marrow1)" />
+<g id="p09-m3" data-pptx-bounds="662 396 570 250">
+<rect x="662" y="396" width="570" height="250" fill="#FFFFFF" stroke="#D6DBE2" stroke-width="1" />
+<rect x="662" y="396" width="570" height="4" fill="#1B365D" />
+<text x="678" y="424.08" text-anchor="start" font-size="16" fill="#1B365D" font-weight="bold">M3 · 核心因子化保语义执行引擎（FactoExec）</text>
+<text x="678" y="446.44" text-anchor="start" font-size="13" fill="#1F2937"><tspan font-weight="bold" fill="#1F2937">• 确定性条件共享：</tspan><tspan>仅当快照版本、参数、开关与执行语义完全一致且算子为确定</tspan></text>
+<text x="678" y="464.94" text-anchor="start" font-size="13" fill="#1F2937">性函数（隔离 random() 等）时，跨世界或跨题共享结果。</text>
+<text x="678" y="487.64" text-anchor="start" font-size="13" fill="#1F2937"><tspan font-weight="bold" fill="#1F2937">• SQLite 保语义切点物化：</tspan><tspan>严格区分存储类、表达式亲和性（防 sum(n)=&apos;4&apos; 落入</tspan></text>
+<text x="678" y="506.14" text-anchor="start" font-size="13" fill="#1F2937">NUMERIC 翻转）及显式/继承 collation（防 COLLATE BINARY 覆盖 NOCASE）；</text>
+<text x="678" y="524.64" text-anchor="start" font-size="13" fill="#1F2937">精确处理 DISTINCT / IN / 无序 LIMIT 与并列截断，无法证明等价一律原生内联。</text>
+<text x="678" y="547.34" text-anchor="start" font-size="13" fill="#1F2937"><tspan font-weight="bold" fill="#1F2937">• 精确值共用与来源独立：</tspan><tspan>先哈希分桶，再精确核对值、重复次数及类型/顺序/比</tspan></text>
+<text x="678" y="565.84" text-anchor="start" font-size="13" fill="#1F2937">较规则（默认 ≤2,000 行门控，大表按成本门控）；仅下游操作与参数相同时合算</text>
+<text x="678" y="584.34" text-anchor="start" font-size="13" fill="#1F2937">一次，各世界来源独立留档。</text>
+</g>
+<line x1="658" y1="521" x2="623" y2="521" stroke="#C84B31" stroke-width="2" marker-end="url(#marrow1)" />
+<g id="p09-m4" data-pptx-bounds="48 396 570 250">
+<rect x="48" y="396" width="570" height="250" fill="#FFFFFF" stroke="#D6DBE2" stroke-width="1" />
+<rect x="48" y="396" width="570" height="4" fill="#2E6F7E" />
+<text x="64" y="424.08" text-anchor="start" font-size="16" fill="#2E6F7E" font-weight="bold">M4 · 无人交互消歧与绑定确定性渲染</text>
+<text x="64" y="446.44" text-anchor="start" font-size="13" fill="#1F2937"><tspan font-weight="bold" fill="#1F2937">• 绝不误删合法结果：</tspan><tspan>严格保留 0、NULL 与空表；仅凭可重放硬证明或确定性精</tspan></text>
+<text x="64" y="464.94" text-anchor="start" font-size="13" fill="#1F2937">确公式（如 BIRD 精确公式仅消去分子/分母槽位，不动汇总粒度或除零）剪枝。</text>
+<text x="64" y="487.64" text-anchor="start" font-size="13" fill="#1F2937"><tspan font-weight="bold" fill="#1F2937">• 最小击中集聚焦核查：</tspan><tspan>在证据可答的具体事实坐标（如分母列、汇总粒度，禁用</tspan></text>
+<text x="64" y="506.14" text-anchor="start" font-size="13" fill="#1F2937">裸 plan_id 假单解）上用位掩码求最小击中集，将差异记录与系统编号+哈希的原文</text>
+<text x="64" y="524.64" text-anchor="start" font-size="13" fill="#1F2937">片段发给 27B。</text>
+<text x="64" y="547.34" text-anchor="start" font-size="13" fill="#1F2937"><tspan font-weight="bold" fill="#1F2937">• 严格收口与渲染：</tspan><tspan>27B 仅回 {choice_id, evidence_ids} 或 insufficient；内核校</tspan></text>
+<text x="64" y="565.84" text-anchor="start" font-size="13" fill="#1F2937">验引文归属，仅确定性规则可排除取值时重跑全域签发 Checked_C，纯 NL 判断须</text>
+<text x="64" y="584.34" text-anchor="start" font-size="13" fill="#1F2937">保留 Open + point_estimate，全由确定性渲染器输出。</text>
+</g>
+<rect x="48" y="657.33" width="1184" height="1" fill="#D6DBE2" />
+<g id="footer-note" data-pptx-bounds="48 664 1184 30"><text x="48" y="683" text-anchor="start" font-size="13" fill="#5B6472">只用确定性、可重放证据排除解释；任何报错、预算截断或未穷举并列均阻断 Checked_C 签发，确保零虚假通过。</text></g>
+</svg>

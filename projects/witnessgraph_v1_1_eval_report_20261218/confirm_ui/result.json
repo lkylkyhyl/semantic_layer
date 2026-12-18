@@ -1,0 +1,69 @@
+{
+  "primary_language": "zh-CN",
+  "canvas": "ppt169",
+  "audience": "导师及数据库/语义层研究课题组成员，熟悉本体构建、数据湖与大模型评测，关注实验公平性与方法真实优势边界",
+  "communication_intent": "按既定汇报结构依次介绍三大正交评测基准（组成、评测方式、评测内容，各一页）、三种同模型对比基线方法（一页）、基线全量实测数据（C 采用工程修复版），最后完整呈现 WitnessGraph v1.1 的质量、速度与成本实测对比，支撑课题组客观评估当前进展与下一步方向",
+  "audience_outcome": "听众清晰理解三大基准的组成与评分机制、认可工程修复版基线的严格公平性，并准确把握 WitnessGraph v1.1 的核心竞争优势（100% 确定性交付、3–30× 速度与 10–50× Token 成本优势）及下一步清晰提升空间",
+  "core_message": "在统一 Qwen3.8-27B 与工程修复强基线的公平配对评测下，WitnessGraph v1.1 实现 357/357（100%）零失败交付与数量级速度/成本优势并在三基准均居第一，同时精准暴露出 OB 属性语义/层次与 Burr 真实大库的明确升级靶点",
+  "delivery_context": "主要为有主讲的 10–15 分钟组会阶段汇报；次要为会后课题组查阅的实验对照存档",
+  "artifact_afterlife": "作为阶段进展汇报存档、组会讨论依据及论文实验设计与 v1.2 迭代的数据参照",
+  "content_divergence": "",
+  "delivery_purpose": "balanced",
+  "page_count": "9-10",
+  "mode": "custom",
+  "mode_behavior": "严格遵循用户指定的顺序结构（三基准各一页→三基线方法一页→基线实测结果→v1.1 质量/速度/成本）：基准与方法介绍页采用 briefing 的平行等权结构便于扫读对照，实测数据与总结页结合 pyramid 的判断句标题与结论前置，每页配有明确数据口径与溯源注脚。",
+  "visual_style": "custom",
+  "visual_style_behavior": "以 data-journalism 主导多栏数据表、微图表、统计指标条与底栏出处线，以 swiss-minimal 约束严格栅格对齐、直角/极微圆角平面与零装饰留白；色块仅按语义编码（基线冷灰蓝、WitnessGraph 主深蓝/重点琥珀标出差距与加速倍数），无重阴影与花哨渐变。",
+  "color": {
+    "name": "学术海蓝与琥珀标注",
+    "palette": {
+      "background": "#F8FAFC",
+      "secondary_bg": "#FFFFFF",
+      "primary": "#0F294A",
+      "accent": "#D97706",
+      "secondary_accent": "#2563EB",
+      "body_text": "#1E293B"
+    }
+  },
+  "icons": "tabler-outline",
+  "typography": {
+    "name": "宋体/Cambria 标题 × 微软雅黑/Arial 正文",
+    "heading": {
+      "css": "serif",
+      "english": "Cambria",
+      "primary": "SimSun",
+      "sample_primary": "",
+      "sample_english": ""
+    },
+    "body": {
+      "css": "sans-serif",
+      "english": "Arial",
+      "primary": "Microsoft YaHei",
+      "sample_primary": "",
+      "sample_english": ""
+    },
+    "body_size": 22,
+    "sizes": {
+      "title": 38,
+      "subtitle": 30,
+      "annotation": 18
+    },
+    "note": "",
+    "body_size_unit": "px"
+  },
+  "image_usage": [
+    "none"
+  ],
+  "image_notes": "本汇报为学术与系统实验进展报告，以原生矢量数据图表、结构化对比表、基准架构框图与语义图标承载全部核心信息，不使用装饰性配图。",
+  "proactive_speaker_notes": true,
+  "proactive_custom_animations": false,
+  "proactive_narration_audio": false,
+  "generation_mode": "continuous",
+  "refine_spec": false,
+  "design_spec_depth": "brief",
+  "stage": "final",
+  "status": "confirmed",
+  "stage1_sha256": "838d82c30ced885a327155736e1a242923a46a931709f1011911e46f81204bfd",
+  "selection_sha256": "0bbaab804de14dd02f574343a5f9926015c05f051ef29eabffb2432ff983cb0c",
+  "confirmed_at": "2026-12-18T01:03:58"
+}

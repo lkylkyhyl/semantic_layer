@@ -1,0 +1,17 @@
+﻿unit,scenario,ref,pred,precision,recall,f1,O_f1
+unit_004,micro__attributes__boolean_relation__beverages,1,8,0.125,1.0,0.2222,0.25
+unit_010,micro__attributes__weak_entity__hotel,3,5,0.6,1.0,0.75,1.0
+unit_012,micro__basic__no_fk_available__movie_director_simple,0,3,0.0,0.0,0.0,1.0
+unit_028,micro__complex__scenario_e__paper,6,10,0.6,1.0,0.75,0.9231
+unit_031,micro__hierarchy__denormalized__reviewer_1,3,4,0.75,1.0,0.8571,0.8571
+unit_033,micro__hierarchy__normalized__reviewer_1,3,6,0.5,1.0,0.6667,1.0
+unit_035,micro__nm_tables__additional_attributes__group_1,3,7,0.4286,1.0,0.6,1.0
+unit_036,micro__nm_tables__composite_keys__university_1,6,6,1.0,1.0,1.0,1.0
+unit_039,micro__nm_tables__general__employee_skill,2,4,0.5,1.0,0.6667,1.0
+unit_043,micro__nm_tables__ternary_relation__textbook_course_instructor,5,11,0.4545,1.0,0.625,1.0
+unit_045,micro__normalized__multiple_concepts_same_table__library,8,8,1.0,1.0,1.0,1.0
+unit_048,micro__normalized__same_concept_in_same_table__friendship,4,6,0.6667,1.0,0.8,1.0
+unit_049,micro__normalized__same_concept_multiple_tables__library,8,8,1.0,1.0,1.0,0.6667
+unit_053,micro__one_to_n__binary_n1_with_extra_table__extra_attribute,5,9,0.5556,1.0,0.7143,1.0
+unit_055,micro__one_to_n__binary_reflexive_n1__boss_employee,1,3,0.3333,1.0,0.5,1.0
+unit_056,micro__one_to_one__binary_one_to_one_single_relation__marriage,2,4,0.5,1.0,0.6667,1.0

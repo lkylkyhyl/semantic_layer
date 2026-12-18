@@ -1,0 +1,37 @@
+## 残留 P0（阻断级）
+
+1. **视觉缓存可以在校验前把清单外的图片发给 Gemini。** 构建器沿用 manifest 中的绝对 `cases_file`、`doc_jobs_file`，跳过缺失文件，也未核验 JSONL 和解析文档的摘要。验收器改为读取同目录 JSONL，启动脚本却先构建、后验收。迁移目录后，只要旧路径仍存在，就可能先发送旧样本并产生费用。验收也会覆盖重复 gold ID，并放过声明非零但缺失的 `doc_jobs.jsonl`。构建和验收应共用一份已校验的快照，在首次 HTTP 前校验行数、唯一 ID 和文档摘要。 [prepare_benchmarks.py:1717](/tmp/decision_suite_review_20261207/dabstep_eval/prepare_benchmarks.py:1717) · [prepare_benchmarks.py:1792](/tmp/decision_suite_review_20261207/dabstep_eval/prepare_benchmarks.py:1792) · [prepare_benchmarks.py:1973](/tmp/decision_suite_review_20261207/dabstep_eval/prepare_benchmarks.py:1973) · [run_decision_suite.ps1:213](/tmp/decision_suite_review_20261207/run_decision_suite.ps1:213)
+
+2. **FinMMDocR 正式产物丢失证据模态，视觉预检会误拒合法样本。** 适配器把证据拍平成页号，验收却依赖产物中从未写入的 `extra.evidence_raw`。第 1 页有图、第 2 页只有文本证据的样本，会被要求两页都有图。当前测试手工补写了该字段，绕过了实际适配器。应保存规范化的视觉证据页，并测试 `prepare_finmmdocr` 产物直接进入验收。 [prepare_benchmarks.py:1179](/tmp/decision_suite_review_20261207/dabstep_eval/prepare_benchmarks.py:1179) · [prepare_benchmarks.py:1900](/tmp/decision_suite_review_20261207/dabstep_eval/prepare_benchmarks.py:1900) · [test_decision_suite.py:2335](/tmp/decision_suite_review_20261207/tests/test_decision_suite.py:2335) · [FinMMDocR 官方证据字段](https://github.com/BUPT-Reasoning-Lab/FinMMDocR#2-evidence-tracking)
+
+3. **Stage 3B 仍会把题目未获准使用的文档内容带入提示词。** 同一 `doc_id` 下，`[A.json, B.json]` 可生成 DocJob，`[A.json, C.txt]` 会跳过准备阶段的源冲突检查。下游凭 `A` 的一个共享摘要就接受整个工件，来自 `B` 的卡片随后进入题目提示词。应对同一 `doc_id` 的所有行核验源身份，并逐卡验证全部 `source_refs` 属于当前题目的已验源。 [prepare_benchmarks.py:1685](/tmp/decision_suite_review_20261207/dabstep_eval/prepare_benchmarks.py:1685) · [run_decision_eval.py:1266](/tmp/decision_suite_review_20261207/dabstep_eval/run_decision_eval.py:1266) · [decision_hooks.py:1159](/tmp/decision_suite_review_20261207/dabstep_eval/decision_hooks.py:1159)
+
+4. **Gemini 仍可过期发包，400 回退也会污染账本。** 最后一次截止检查之后仍有 schema 或请求体序列化，首次及回退的 `open()` 前都缺复查。回退在途时，`poll_timeout` 无 `attempt_id`，会把已结束的首次 400 也标为超时。首次 400 还被无条件结算为零 token。应在请求准备完毕后逐次复查截止时间，把逻辑决策超时与 HTTP attempt 分开记录，并按响应里的 usage 结算。 [gemini_decision.py:698](/tmp/decision_suite_review_20261207/dabstep_eval/gemini_decision.py:698) · [gemini_decision.py:769](/tmp/decision_suite_review_20261207/dabstep_eval/gemini_decision.py:769) · [gemini_decision.py:823](/tmp/decision_suite_review_20261207/dabstep_eval/gemini_decision.py:823) · [gemini_decision.py:943](/tmp/decision_suite_review_20261207/dabstep_eval/gemini_decision.py:943) · [gemini_decision.py:1106](/tmp/decision_suite_review_20261207/dabstep_eval/gemini_decision.py:1106) · [gemini_decision.py:320](/tmp/decision_suite_review_20261207/dabstep_eval/gemini_decision.py:320)
+
+5. **DABstep 信任链仍有入口缺口。** 官方加载器允许 DuckDB 缺失，运行器又用该加载器生成预期源集合，因此缺库产物仍可通过官方校验。另一个入口是 `benchmark="dabstep"`，它会进入 DABstep 工作区和评分器，却跳过只识别 `dabstep_b2` 的官方任务校验。应统一路由与信任判断，并把 DuckDB 纳入必需源集合。 [benchmark_io.py:599](/tmp/decision_suite_review_20261207/dabstep_eval/benchmark_io.py:599) · [benchmark_io.py:1315](/tmp/decision_suite_review_20261207/dabstep_eval/benchmark_io.py:1315) · [benchmark_io.py:1647](/tmp/decision_suite_review_20261207/dabstep_eval/benchmark_io.py:1647) · [run_decision_eval.py:340](/tmp/decision_suite_review_20261207/dabstep_eval/run_decision_eval.py:340)
+
+## 残留 P1（重要缺陷）
+
+1. **迟到抢跑结算仍会串到重跑批次。** JSONL 按 `spec_id` 去重后只按臂汇总，QA 和构建结果却只取每单元最新一行。旧尝试的一次迟到结算能把新尝试的一次未知用量错误抵销为零。QA 的 `avg_prompt_tokens` 也遗漏了补记的 prompt token。应按单元与执行尝试关联结算，并同步修正汇总。 [run_decision_eval.py:115](/tmp/decision_suite_review_20261207/dabstep_eval/run_decision_eval.py:115) · [run_decision_eval.py:1388](/tmp/decision_suite_review_20261207/dabstep_eval/run_decision_eval.py:1388) · [run_decision_eval.py:1487](/tmp/decision_suite_review_20261207/dabstep_eval/run_decision_eval.py:1487) · [run_decision_eval.py:1545](/tmp/decision_suite_review_20261207/dabstep_eval/run_decision_eval.py:1545)
+
+2. **缺少正式基线时，A/B/C 仍会产出。** `--arms R1,R2,R4` 会以 `R1` 为基线，同时将它用作 trace 臂，并报告归因完整。重排同一批臂还会改变基线。应将正式基线纳入归因前提，允许自选臂继续运行并明确标记归因缺失。 [run_decision_eval.py:86](/tmp/decision_suite_review_20261207/dabstep_eval/run_decision_eval.py:86) · [run_decision_eval.py:1562](/tmp/decision_suite_review_20261207/dabstep_eval/run_decision_eval.py:1562)
+
+3. **冻结清单缺项会退回自证。** `{"verified_doc_artifact_sha256":{}}` 能通过结构检查。续跑取不到文档的冻结摘要时会跳过比对，并重写清单。写出的 `doc_jobs_sha256` 和 `artifact_files_sha256` 也未在复用时核验。已有冻结清单时，应核验其声明，缺失冻结摘要的工件应重建。 [run_decision_eval.py:1003](/tmp/decision_suite_review_20261207/dabstep_eval/run_decision_eval.py:1003) · [run_decision_eval.py:1113](/tmp/decision_suite_review_20261207/dabstep_eval/run_decision_eval.py:1113) · [run_decision_eval.py:1142](/tmp/decision_suite_review_20261207/dabstep_eval/run_decision_eval.py:1142) · [run_decision_eval.py:1224](/tmp/decision_suite_review_20261207/dabstep_eval/run_decision_eval.py:1224)
+
+4. **`--summarize-only` 能覆盖刚完成的续跑结果。** 它在阶段锁外读取并重写 `summary.json` 和 `dm_usage.json`。若它先读到旧统计、再遇到续跑写入新统计，最后一次原子替换会把结果退回旧版本。应在同一阶段锁内完成读改写，或将派生报告写到独立输出。 [run_decision_eval.py:960](/tmp/decision_suite_review_20261207/dabstep_eval/run_decision_eval.py:960) · [run_decision_eval.py:1679](/tmp/decision_suite_review_20261207/dabstep_eval/run_decision_eval.py:1679) · [run_decision_eval.py:1715](/tmp/decision_suite_review_20261207/dabstep_eval/run_decision_eval.py:1715)
+
+5. **评分仍会把量级错误判为精确命中。** 题目要求以十亿美元作答，gold 为 `100`，预测 `0.1 thousand USD` 仍可因缩放后的数值恰为 `100` 而得到 `strict_exact=True`。确定目标单位后，应先将金标和预测归一到同一量纲，再做一次比较。 [benchmark_io.py:1793](/tmp/decision_suite_review_20261207/dabstep_eval/benchmark_io.py:1793) · [benchmark_io.py:1818](/tmp/decision_suite_review_20261207/dabstep_eval/benchmark_io.py:1818)
+
+6. **截断的长行仍会被记为完整读取。** `read_file` 可在行内截断，`SearchTracker` 只要在头段看到行号就登记整行。单条长记录只返回首尾时，也能满足后续的 100% 覆盖检查。应依据实际送达字符范围记录覆盖。 [benchmark_io.py:749](/tmp/decision_suite_review_20261207/dabstep_eval/benchmark_io.py:749) · [decision_hooks.py:755](/tmp/decision_suite_review_20261207/dabstep_eval/decision_hooks.py:755) · [decision_hooks.py:811](/tmp/decision_suite_review_20261207/dabstep_eval/decision_hooks.py:811)
+
+7. **续跑指纹遗漏可改变 DM 结果的配置。** 程序化调用可以修改 `max_concurrency`、`max_output_tokens` 或 `http_timeout_s`，而 `effective_config_summary()` 仍相同。应锁定实际生效的并发、输出和传输配置。 [gemini_decision.py:561](/tmp/decision_suite_review_20261207/dabstep_eval/gemini_decision.py:561) · [gemini_decision.py:638](/tmp/decision_suite_review_20261207/dabstep_eval/gemini_decision.py:638) · [run_decision_eval.py:564](/tmp/decision_suite_review_20261207/dabstep_eval/run_decision_eval.py:564)
+
+8. **FinMMDocR OCR 资产仍可越出声明目录。** 路径解析接受上级目录和原始绝对路径回退，随后将 `.txt`、`.md`、`.ocr` 文件直接写入文档文本。外部文件因此能进入构建输入。应把解析后的资产限制在声明根目录内，并对文件型 OCR 验证来源及格式。 [prepare_benchmarks.py:791](/tmp/decision_suite_review_20261207/dabstep_eval/prepare_benchmarks.py:791) · [prepare_benchmarks.py:866](/tmp/decision_suite_review_20261207/dabstep_eval/prepare_benchmarks.py:866)
+
+## 残留 P2（轻微建议）
+
+- **账本统计字段混用口径。** `requests_total` 实际统计 HTTP attempts，`skipped_queued_expired` 则包含所有 `sent=False` 的记录，包括发送前中止和缺凭证。建议分别报告逻辑请求数、传输尝试数和未发送原因。 [gemini_decision.py:359](/tmp/decision_suite_review_20261207/dabstep_eval/gemini_decision.py:359) · [gemini_decision.py:392](/tmp/decision_suite_review_20261207/dabstep_eval/gemini_decision.py:392)
+
+两套 DABstep 产物的六个 JSONL 摘要均匹配各自 manifest。每套均为 100 cases、100 golds、1 doc_job，题目 ID 与批准集合一致，八项源摘要声明与源码固定值一致。审查目录缺少官方原始文件，本环境也未能启动 pytest，因此原始源校验和 Windows 38/38 未独立复跑。 [Tier 1 manifest](/tmp/decision_suite_review_20261207/data/decision_benchmarks/tier1/dabstep_b2/manifest.json) · [Tier 2 manifest](/tmp/decision_suite_review_20261207/data/decision_benchmarks/tier2/dabstep_b2/manifest.json)
+
+VERDICT: FAIL

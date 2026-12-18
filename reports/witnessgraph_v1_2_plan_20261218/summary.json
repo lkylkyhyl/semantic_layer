@@ -1,0 +1,85 @@
+{
+  "ob99": 0.29409171242302545,
+  "cplus99": 0.2835610447121821,
+  "cplus_export": {
+    "total": 714,
+    "explicit_false": 0
+  },
+  "krama_score": 0.12447776666666667,
+  "exports": {
+    "datasets": 1007,
+    "csv": 907,
+    "csv_fields": 8293,
+    "csv_string": 8293,
+    "header_false": 645,
+    "csv_explicit": 611,
+    "xlsx_explicit": 34,
+    "xlsx_names_checked": 1104,
+    "xlsx_case": 906,
+    "xlsx_other": 171,
+    "xlsx_unique_raw": 30,
+    "other_encoding": 9
+  },
+  "krama": {
+    "datasets": 140,
+    "header_false": 125,
+    "csv_explicit": 91,
+    "xlsx_explicit": 34,
+    "csv_skip_not_one": 76,
+    "parsed_ok": 18,
+    "parsed_applicable": 142,
+    "same_rows": 56,
+    "different_rows": 42,
+    "not_modelled": 26,
+    "pred_narrower": 39
+  },
+  "shared": {
+    "datasets": 643,
+    "header_false": 406,
+    "na_native": 1057,
+    "na_emitted": 1081,
+    "na_in_enum_batch": 365,
+    "na_without_enum_batch": 692,
+    "na_fields_in_batches_without_anything_else": 692
+  },
+  "types_auto": {
+    "hit": 2159,
+    "n": 4370,
+    "macro": 0.52975
+  },
+  "types_cplus": {
+    "hit": 4470,
+    "n": 4726,
+    "macro": 0.9519027777777778
+  },
+  "stages": {
+    "identity0": 490,
+    "identity1": 2,
+    "join_key0": 441,
+    "join_key1": 7,
+    "entity_bundle1": 16,
+    "cardinality1": 1,
+    "e1_fallback": 0,
+    "e2_calls": 0,
+    "e2_tasks": 0,
+    "e2_proposals": 0,
+    "same_slot_bag_12": 1
+  },
+  "slot_change_groups": {
+    "deduplication|multi_match_reducer|multiplicity|null_policy|zero_denominator_policy": 126,
+    "zero_denominator_policy": 30,
+    "": 1
+  },
+  "w8": {
+    "n": 26,
+    "status_timeout": 8,
+    "clock_flag": 9
+  },
+  "w4": {
+    "n": 57,
+    "status_timeout": 4,
+    "clock_flag": 5
+  },
+  "prior_success_w8_timeout": 4,
+  "sensitivity_not_a_run": 0.29193404792503347
+}

@@ -1,0 +1,198 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" font-family="Microsoft YaHei, Arial, sans-serif" data-pptx-page-role="content">
+  <rect id="bg" data-pptx-role="background" x="0" y="0" width="1280" height="720" fill="#F8FAFC"/>
+  <rect id="top-rule" data-pptx-role="decoration" x="0" y="0" width="1280" height="4" fill="#0F294A"/>
+
+  <g id="header" data-pptx-bounds="56 20 1168 112">
+    <text x="56" y="44" font-size="16" font-weight="bold" fill="#2563EB">PART 03 · WITNESSGRAPH V1.1 实测总账（2 / 2 · 速度与成本）</text>
+    <text x="56" y="84" font-family="SimSun, Cambria, serif" font-size="36" font-weight="bold" fill="#0F294A">v1.1 速度与成本：3–30× 提速、10–50× 降本与零失败</text>
+    <text x="56" y="114" font-size="18" fill="#64748B">同等 Qwen3.8-27B 与领先精度下，将离线建图从数十小时/亿级 Token 压缩至分钟级与百万级</text>
+    <line x1="56" y1="128" x2="1224" y2="128" stroke="#CBD5E1" stroke-width="1"/>
+  </g>
+
+  <g id="speed-kpi-strip" data-pptx-bounds="56 142 1168 84">
+    <g id="p08-kpi-ob" data-pptx-authoring="preset" data-pptx-object="shape" data-pptx-prst="snip1Rect" data-pptx-frame="56 142 372 84" data-pptx-av-adj="val 16000" fill="#0F294A" stroke="none">
+      <path d="M 56 142 L 414.56 142 L 428 155.44 L 428 226 L 56 226 Z"/>
+    </g>
+    <use data-icon="tabler-outline/bolt" x="74" y="160" width="26" height="26" fill="#FBBF24" stroke-width="2"/>
+    <text x="108" y="183" font-family="Arial, Microsoft YaHei, sans-serif" font-size="30" font-weight="bold" fill="#FBBF24">29.8× / 50.2×</text>
+    <text x="74" y="210" font-size="14" fill="#E2E8F0">OB-99 建图提速 / 省输入 Token（vs C 修复版）</text>
+
+    <g id="p08-kpi-burr" data-pptx-authoring="preset" data-pptx-object="shape" data-pptx-prst="snip1Rect" data-pptx-frame="454 142 372 84" data-pptx-av-adj="val 16000" fill="#FFFFFF" stroke="#059669" stroke-width="1.5">
+      <path d="M 454 142 L 812.56 142 L 826 155.44 L 826 226 L 454 226 Z"/>
+    </g>
+    <use data-icon="tabler-outline/clock" x="472" y="160" width="26" height="26" fill="#059669" stroke-width="2"/>
+    <text x="506" y="183" font-family="Arial, Microsoft YaHei, sans-serif" font-size="30" font-weight="bold" fill="#059669">33.2× / 0 Token</text>
+    <text x="472" y="210" font-size="14" fill="#1E293B">Burr L0 仅 118s 达 0.7297（Auto 快 3.2×）</text>
+
+    <g id="p08-kpi-dab" data-pptx-authoring="preset" data-pptx-object="shape" data-pptx-prst="snip1Rect" data-pptx-frame="852 142 372 84" data-pptx-av-adj="val 16000" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.5">
+      <path d="M 852 142 L 1210.56 142 L 1224 155.44 L 1224 226 L 852 226 Z"/>
+    </g>
+    <use data-icon="tabler-outline/coins" x="870" y="160" width="26" height="26" fill="#2563EB" stroke-width="2"/>
+    <text x="904" y="183" font-family="Arial, Microsoft YaHei, sans-serif" font-size="30" font-weight="bold" fill="#2563EB">28.5×（63.6s）</text>
+    <text x="870" y="210" font-size="14" fill="#1E293B">DAB 建图提速（在线求解再省 E 7.2% Token）</text>
+  </g>
+
+  <g id="v11-speed-cost-chart" data-pptx-replace-with="chart" data-pptx-bounds="56 242 572 424" data-pptx-fallback-sha256="70ffeedd780ae295243828285faa003c8cf1d7500361737ca17ef6f0342c9d34">
+    <metadata type="application/json">
+      {
+        "x": 56,
+        "y": 242,
+        "width": 572,
+        "height": 424,
+        "name": "v11-speed-cost-chart",
+        "lang": "zh-CN",
+        "type": "bar",
+        "grouping": "clustered",
+        "gap_width": 88,
+        "plot_area": {"x": 206, "y": 300, "width": 374, "height": 300},
+        "title": {
+          "text": "OB-99 累计离线构建耗时对比（小时，越低越优）",
+          "font_size": 16,
+          "font_family": "Microsoft YaHei",
+          "color": "#0F294A"
+        },
+        "show_legend": false,
+        "categories": ["WG L0 (0 LLM)", "WG Auto (27B)", "E · EvoOntology", "C 工程修复版", "O · OGDA"],
+        "series": [
+          {
+            "name": "OB-99 累计耗时 (h)",
+            "values": [0.16, 0.82, 15.9, 24.5, 31.5],
+            "point_colors": ["#059669", "#0F294A", "#64748B", "#2563EB", "#94A3B8"]
+          }
+        ],
+        "data_labels": {
+          "show_value": true,
+          "position": "outside_end",
+          "font_size": 13,
+          "font_family": "Arial",
+          "bold": true,
+          "color": "#0F294A"
+        },
+        "axes": {
+          "category": {
+            "kind": "text",
+            "position": "left",
+            "visible": true,
+            "label_position": "next_to",
+            "reverse": true,
+            "tick_marks": "none",
+            "font_size": 13,
+            "color": "#1E293B"
+          },
+          "value": {
+            "kind": "value",
+            "position": "bottom",
+            "visible": true,
+            "label_position": "next_to",
+            "minimum": 0,
+            "maximum": 35,
+            "major_unit": 5,
+            "number_format": "0",
+            "major_gridlines": true,
+            "tick_marks": "none",
+            "font_size": 12,
+            "color": "#64748B"
+          }
+        },
+        "style": {
+          "colors": ["#0F294A"],
+          "chart_area_fill": "#FFFFFF",
+          "plot_area_fill": "#FFFFFF",
+          "text_color": "#64748B",
+          "axis_color": "#CBD5E1",
+          "grid_color": "#E2E8F0",
+          "font_family": "Microsoft YaHei"
+        },
+        "notes": [
+          {"text": "单位：小时 (h) · WG Auto 较 E 快 19.4×、较 C 快 29.8×、较 O 快 38.3×", "x": 76, "y": 644, "width": 528, "height": 18, "font_size": 12, "color": "#64748B"}
+        ]
+      }
+    </metadata>
+
+    <rect x="56" y="242" width="572" height="424" rx="4" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+    <text x="76" y="274" font-size="16" font-weight="bold" fill="#0F294A">OB-99 累计离线构建耗时对比（小时，越低越优）</text>
+
+    <g id="v11-speed-cost-chart-chartArea">
+      <!-- chart-plot-area: object=v11-speed-cost-chart | 206,300,580,600 -->
+      <rect x="206" y="300" width="374" height="300" fill="#FFFFFF"/>
+
+      <g id="v11-speed-cost-chart-grid" stroke="#E2E8F0" stroke-width="1">
+        <line x1="259.43" y1="300" x2="259.43" y2="600"/>
+        <line x1="312.86" y1="300" x2="312.86" y2="600"/>
+        <line x1="366.29" y1="300" x2="366.29" y2="600"/>
+        <line x1="419.71" y1="300" x2="419.71" y2="600"/>
+        <line x1="473.14" y1="300" x2="473.14" y2="600"/>
+        <line x1="526.57" y1="300" x2="526.57" y2="600"/>
+        <line x1="580" y1="300" x2="580" y2="600"/>
+      </g>
+
+      <g id="v11-speed-cost-chart-axis" stroke="#CBD5E1" stroke-width="1.2">
+        <line x1="206" y1="300" x2="206" y2="600"/>
+        <line x1="206" y1="600" x2="580" y2="600"/>
+      </g>
+
+      <rect x="206" y="314" width="1.71" height="32" fill="#059669"/>
+      <rect x="206" y="374" width="8.76" height="32" fill="#0F294A"/>
+      <rect x="206" y="434" width="169.90" height="32" fill="#64748B"/>
+      <rect x="206" y="494" width="261.80" height="32" fill="#2563EB"/>
+      <rect x="206" y="554" width="336.60" height="32" fill="#94A3B8"/>
+
+      <g font-size="13" fill="#1E293B" text-anchor="end">
+        <text x="196" y="335">WG L0 (0 LLM)</text>
+        <text x="196" y="395">WG Auto (27B)</text>
+        <text x="196" y="455">E · EvoOntology</text>
+        <text x="196" y="515">C 工程修复版</text>
+        <text x="196" y="575">O · OGDA</text>
+      </g>
+
+      <g font-family="Arial, Microsoft YaHei, sans-serif" font-size="13" font-weight="bold" fill="#0F294A">
+        <text x="215" y="335">0.16</text>
+        <text x="222" y="395">0.82</text>
+        <text x="383" y="455">15.9</text>
+        <text x="475" y="515">24.5</text>
+        <text x="550" y="575">31.5</text>
+      </g>
+
+      <g font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#64748B" text-anchor="middle">
+        <text x="206" y="618">0</text>
+        <text x="259.43" y="618">5</text>
+        <text x="312.86" y="618">10</text>
+        <text x="366.29" y="618">15</text>
+        <text x="419.71" y="618">20</text>
+        <text x="473.14" y="618">25</text>
+        <text x="526.57" y="618">30</text>
+        <text x="580" y="618">35</text>
+      </g>
+    </g>
+
+    <text x="76" y="650" font-size="12" fill="#64748B">单位：小时 (h) · WG Auto 较 E 快 19.4×、较 C 快 29.8×、较 O 快 38.3×</text>
+  </g>
+
+  <g id="resource-cost-matrix" data-pptx-bounds="648 242 576 424">
+    <rect x="648" y="242" width="576" height="424" rx="4" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+    <rect x="648" y="242" width="576" height="4" fill="#0F294A"/>
+    <text x="666" y="272" font-size="18" font-weight="bold" fill="#0F294A">三基准耗时、Token 成本与交付率全量对照</text>
+
+    <rect x="666" y="288" width="540" height="114" rx="3" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
+    <rect x="666" y="288" width="4" height="114" fill="#0F294A"/>
+    <text x="682" y="310" font-size="15" font-weight="bold" fill="#0F294A">OB-99（99 湖累计离线建图）</text>
+    <text x="682" y="334" font-size="13" fill="#1E293B"><tspan x="682" dy="0">· <tspan font-weight="bold" fill="#059669">WG L0</tspan>：562s (0.16h) · 0 Token · 99/99（<tspan font-weight="bold">快 157×</tspan> vs C）</tspan><tspan x="682" dy="20">· <tspan font-weight="bold" fill="#0F294A">WG Auto</tspan>：2,958s (0.82h) · <tspan font-weight="bold" fill="#059669">2.98M 入 / 0.21M 出</tspan> · 99/99</tspan><tspan x="682" dy="20">· <tspan font-weight="bold" fill="#2563EB">C 修复版</tspan>：88,108s (24.5h) · ≥149.76M 入* (50.2×) · 72/99</tspan><tspan x="682" dy="20">· E 57,386s (15.9h) · O 113,335s (31.5h, 86.75M 入, 29.1×)</tspan></text>
+
+    <rect x="666" y="412" width="540" height="106" rx="3" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
+    <rect x="666" y="412" width="4" height="106" fill="#059669"/>
+    <text x="682" y="434" font-size="15" font-weight="bold" fill="#0F294A">Burr-58（58 关系库累计离线建图）</text>
+    <text x="682" y="458" font-size="13" fill="#1E293B"><tspan x="682" dy="0">· <tspan font-weight="bold" fill="#059669">WG L0</tspan>：118s · 0 Token · 58/58（<tspan font-weight="bold">快 33.2×</tspan> 即达 0.7297）</tspan><tspan x="682" dy="20">· <tspan font-weight="bold" fill="#0F294A">WG Auto</tspan>：1,239s (20.7m) · <tspan font-weight="bold" fill="#059669">1.19M 入 / 66.7K 出</tspan>（省 10.2×）</tspan><tspan x="682" dy="20">· C 3,932s (12.14M) · E 10,249s · O 14,007s (17.20M, 14.5×)</tspan></text>
+
+    <rect x="666" y="528" width="540" height="94" rx="3" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1"/>
+    <rect x="666" y="528" width="4" height="94" fill="#2563EB"/>
+    <text x="682" y="550" font-size="15" font-weight="bold" fill="#0F294A">DABstep Open-200（离线建图 + 200 题在线求解）</text>
+    <text x="682" y="574" font-size="13" fill="#1E293B"><tspan x="682" dy="0">· 离线建图：<tspan font-weight="bold" fill="#059669">WG 63.6s</tspan> (83.3K 入) vs E 228.6s / O 622.1s / C 1,810.9s</tspan><tspan x="682" dy="20">· 在线求解：<tspan font-weight="bold" fill="#0F294A">WG 18.86M 入</tspan> (324K 出) vs E 20.32M (<tspan font-weight="bold" fill="#059669">再省 7.2%</tspan>)</tspan><tspan x="682" dy="20">· 对照在线：C 14.06M · O 14.67M · D 16.18M（准确率显著偏低）</tspan></text>
+
+    <text x="666" y="646" font-size="12" fill="#64748B">* C OB Token 仅统计 82 个非超时湖（17 超时湖未计入，真实消耗更高）。</text>
+  </g>
+
+  <g id="footer" data-pptx-role="footer" data-pptx-bounds="56 680 1168 30" font-size="14" fill="#64748B">
+    <text x="56" y="700">全部耗时为累计构建秒数，在统一 4 端口 Qwen3.8-27B 本地推理环境实测归档</text>
+    <text x="1224" y="700" text-anchor="end">08 / 09</text>
+  </g>
+</svg>

@@ -1,0 +1,1200 @@
+{
+ "C": {
+  "sha256": "dfefa3c8c5cbe326fef7ef9ff34ec7d6f742039a7ae75f8f331c8d5738fd1fa6",
+  "build_seconds": 1810.9,
+  "catalog": {
+   "mapping": 52,
+   "relation": 46,
+   "term": 30,
+   "constraint": 16
+  },
+  "model": {
+   "joins": [
+    {
+     "name": "payments_to_merchants",
+     "from": "payments",
+     "to": "merchants",
+     "from_columns": [
+      "merchant"
+     ],
+     "to_columns": [
+      "merchant"
+     ]
+    },
+    {
+     "name": "merchants_to_merchant_categories",
+     "from": "merchants",
+     "to": "merchant_categories",
+     "from_columns": [
+      "merchant_category_code"
+     ],
+     "to_columns": [
+      "mcc"
+     ]
+    },
+    {
+     "name": "fee_rules_to_merchant_categories",
+     "from": "fee_rules",
+     "to": "merchant_categories",
+     "from_columns": [
+      "merchant_category_code"
+     ],
+     "to_columns": [
+      "mcc"
+     ],
+     "custom_extensions": [
+      {
+       "vendor_name": "EOB",
+       "data": "{\"join_type\": \"other\", \"cardinality\": \"many_to_many\", \"confidence\": 0.6, \"note\": \"merchant_category_code is a JSON array column, so matching requires array containment; expressed as a many-to-many logical link, not a physical equi-join. 7 of 49 fee MCCs have no row in merchant_categories.csv\"}"
+      }
+     ]
+    }
+   ],
+   "metrics": [
+    {
+     "name": "total_payment_volume",
+     "expression": {
+      "dialects": [
+       {
+        "dialect": "ANSI_SQL",
+        "expression": "SUM(payments.eur_amount)"
+       }
+      ]
+     },
+     "datatype": "Decimal",
+     "description": "Total payment volume in euros"
+    },
+    {
+     "name": "average_transaction_amount",
+     "expression": {
+      "dialects": [
+       {
+        "dialect": "ANSI_SQL",
+        "expression": "AVG(payments.eur_amount)"
+       }
+      ]
+     },
+     "datatype": "Decimal",
+     "description": "Average payment amount in euros"
+    },
+    {
+     "name": "transaction_count",
+     "expression": {
+      "dialects": [
+       {
+        "dialect": "ANSI_SQL",
+        "expression": "COUNT(payments.psp_reference)"
+       }
+      ]
+     },
+     "datatype": "Integer",
+     "description": "Number of payment transactions"
+    }
+   ],
+   "entities": {
+    "ValueType": 21,
+    "EntityType": 6
+   },
+   "concept_mappings": 5,
+   "notes": [
+    {
+     "target": "Payment.fee_rule",
+     "nl_only": true,
+     "description": "A payment is priced by the single fee rule whose non-null conditions all match: card_scheme equality, is_credit equality (null = either), intracountry equality against (issuing_country = acquirer_country) (null = either), aci containment (empty array = all), account_type containment (empty array = all), capture_delay against the merchant's capture_delay (null = any), merchant_category_code containment against the merchant's MCC (empty array = all), monthly_fraud_level and monthly_volume against the merchant's monthly aggregates (null = any). No physical join key exists; this is a logical many-to-one link.",
+     "note": "manual.md section 5 defines fee = fixed_amount + rate * transaction_value / 10000 and the null-means-wildcard semantics; the array-valued columns make this non-equi. Monthly aggregates needed for monthly_fraud_level/monthly_volume are not present in the lake, so those two conditions cannot be evaluated from this data alone."
+    },
+    {
+     "target": "Payment.acquirer_country",
+     "nl_only": true,
+     "description": "acquirer_country in payments.csv equals the country of one of the merchant's acquirers per acquirer_countries.csv, but the per-merchant split between multiple acquirers (e.g. Crossfit_Hanna: NL and GB) is not identifiable from the data alone.",
+     "note": "Crossfit_Hanna shows acquirer_country NL (52329 rows) and GB (2810 rows) while its acquirers are gringotts(GB), the_savings_and_loan_bank(US), bank_of_springfield(US), dagoberts_vault(NL); US acquirers never appear as acquirer_country for this merchant. A direct payments-to-acquirer_countries equi-join is not expressible because payments carries only the country, not the acquirer name."
+    },
+    {
+     "target": "Payment",
+     "nl_only": true,
+     "description": "The payment initiation time is encoded as four integer components (year, day_of_year, hour_of_day, minute_of_hour); there is no single timestamp column. year is constant 2023.",
+     "note": "minute_of_hour has no seconds component, so multiple payments can share the same full minute."
+    },
+    {
+     "target": "Merchant.capture_delay",
+     "description": "merchant-level capture_delay values ('1','2','7','immediate','manual') are concrete day counts or special modes; fee_rules.capture_delay uses bands ('3-5','<3','>5','immediate','manual') plus the wildcard null. Matching a merchant to a rule requires mapping day counts into bands.",
+     "note": "manual.md section 5 lists band values for the rule; merchant_data.json holds raw day counts."
+    },
+    {
+     "target": "MerchantCategory",
+     "nl_only": true,
+     "description": "7 of the 49 MCC codes appearing in fee_rules.merchant_category_code (8000, 5412, 8742, 5736, 5911, 3003, 7231) have no row in merchant_categories.csv; the merchant-category lookup for fee rules is therefore incomplete.",
+     "note": "all 30 merchant MCCs resolve; only the fee-rule side has missing codes."
+    },
+    {
+     "target": "PspId",
+     "nl_only": true,
+     "description": "ip_address, email_address and card_number are all hashed pseudonyms mapped to the single PspId value type; each is a distinct pseudonymization of a different shopper attribute, not a single shared identifier.",
+     "note": "ip_address is null for 27647 rows, email_address for 13824 rows, card_number has no nulls."
+    }
+   ]
+  },
+  "payments": {
+   "pk": [
+    "psp_reference"
+   ],
+   "fields": [
+    [
+     "psp_reference",
+     "Unique payment identifier assigned by the payment service provider",
+     []
+    ],
+    [
+     "merchant",
+     "Name of the merchant the payment was made to",
+     []
+    ],
+    [
+     "card_scheme",
+     "Card network / scheme used for the payment",
+     []
+    ],
+    [
+     "year",
+     "Calendar year of payment initiation",
+     []
+    ],
+    [
+     "day_of_year",
+     "Day of the year (1-365) of payment initiation",
+     []
+    ],
+    [
+     "hour_of_day",
+     "Hour of day (0-23) of payment initiation",
+     []
+    ],
+    [
+     "minute_of_hour",
+     "Minute of hour (0-59) of payment initiation",
+     []
+    ],
+    [
+     "is_credit",
+     "True if the payment was made with a credit card, false for debit",
+     []
+    ],
+    [
+     "eur_amount",
+     "Payment amount in euros",
+     [
+      {
+       "unit": {
+        "fixed": "EUR"
+       },
+       "confidence": 0.95,
+       "note": "currency stated by column name and payments-readme; values 0.50-4811.76, two decimals"
+      }
+     ]
+    ],
+    [
+     "ip_country",
+     "ISO country code of the shopper at transaction time, determined from IP address",
+     []
+    ],
+    [
+     "issuing_country",
+     "ISO country code where the card was issued",
+     []
+    ],
+    [
+     "device_type",
+     "Device type used by the shopper",
+     []
+    ],
+    [
+     "ip_address",
+     "Pseudonymized (hashed) shopper IP address",
+     [
+      {
+       "confidence": 0.9,
+       "note": "55192 distinct of 138236 rows; 27647 nulls; nulls concentrated among POS transactions, where an IP may be absent"
+      }
+     ]
+    ],
+    [
+     "email_address",
+     "Pseudonymized (hashed) shopper email address",
+     [
+      {
+       "confidence": 0.9,
+       "note": "46284 distinct of 138236 rows; 13824 nulls"
+      }
+     ]
+    ],
+    [
+     "card_number",
+     "Pseudonymized (hashed) card number",
+     []
+    ],
+    [
+     "shopper_interaction",
+     "Ecommerce or POS (in-person / in-store transaction)",
+     []
+    ],
+    [
+     "card_bin",
+     "Bank Identification Number (leading digits of the card number); 13 distinct values",
+     []
+    ],
+    [
+     "has_fraudulent_dispute",
+     "Whether the issuing bank raised a fraudulent dispute on the payment",
+     []
+    ],
+    [
+     "is_refused_by_adyen",
+     "Whether the payment was refused by Adyen",
+     []
+    ],
+    [
+     "aci",
+     "Authorization Characteristics Indicator, describing how the transaction was submitted to the acquirer",
+     [
+      {
+       "value_labels": {
+        "A": "Card present - Non-authenticated",
+        "B": "Card Present - Authenticated",
+        "C": "Tokenized card with mobile device",
+        "D": "Card Not Present - Card On File",
+        "E": "Card Not Present - Recurring Bill Payment",
+        "F": "Card Not Present - 3-D Secure",
+        "G": "Card Not Present - Non-3-D Secure"
+       },
+       "confidence": 0.95,
+       "note": "labels from manual.md section 4; all 7 codes observed in data"
+      }
+     ]
+    ],
+    [
+     "acquirer_country",
+     "ISO country code of the acquiring bank",
+     [
+      {
+       "confidence": 0.9,
+       "note": "5 codes (FR, GB, IT, NL, US) matching country codes of the 8 known acquirers in acquirer_countries.csv; per-merchant distribution is nearly deterministic (see notes)"
+      }
+     ]
+    ]
+   ],
+   "meta": [
+    {
+     "source_kind": "csv",
+     "raw": {
+      "path": "lake/payments.csv"
+     },
+     "parse": {
+      "delimiter": ",",
+      "header": 1,
+      "na_values": [
+       ""
+      ]
+     },
+     "grain": [
+      "psp_reference"
+     ],
+     "doc_refs": [
+      "lake/payments-readme.md"
+     ],
+     "confidence": 0.95,
+     "note": "138236 rows; psp_reference unique on all rows; single year 2023; ip_address 27647 nulls, email_address 13824 nulls, no other nulls"
+    }
+   ]
+  },
+  "merchant_data": {
+   "pk": [
+    "merchant"
+   ],
+   "fields": [
+    [
+     "merchant",
+     "Merchant name (identifier)",
+     []
+    ],
+    [
+     "capture_delay",
+     "Days from authorization to capture/settlement for this merchant; numeric day counts ('1', '2', '7') or 'immediate' / 'manual'",
+     [
+      {
+       "confidence": 0.8,
+       "note": "values: manual(9), immediate(9), 1(9), 2(6), 7(7) across 30 merchants; manual/immediate correspond to the non-numeric bands used by fee rules (see fee_rules.capture_delay)"
+      }
+     ]
+    ],
+    [
+     "acquirer",
+     "JSON array of acquirer bank names that acquire payments for this merchant (1-4 names per merchant)",
+     [
+      {
+       "source_kind": "json",
+       "confidence": 0.85,
+       "note": "array column in read_json output; all 30 merchants have 1-4 acquirers; every name found in acquirer_countries.csv"
+      }
+     ]
+    ],
+    [
+     "merchant_category_code",
+     "Four-digit Merchant Category Code classifying the merchant''s business type",
+     [
+      {
+       "confidence": 0.95,
+       "note": "all 30 merchant MCC values found in merchant_category_codes.csv"
+      }
+     ]
+    ],
+    [
+     "account_type",
+     "Account type classification of the merchant",
+     [
+      {
+       "value_labels": {
+        "R": "Enterprise - Retail",
+        "D": "Enterprise - Digital",
+        "H": "Enterprise - Hospitality",
+        "F": "Platform - Franchise",
+        "S": "Platform - SaaS",
+        "O": "Other"
+       },
+       "confidence": 0.95,
+       "note": "labels from manual.md section 2; observed codes in data: D, F, H, R, S (O not observed)"
+      }
+     ]
+    ]
+   ],
+   "meta": [
+    {
+     "source_kind": "json",
+     "raw": {
+      "path": "lake/merchant_data.json"
+     },
+     "transforms": [
+      {
+       "op": "other",
+       "description": "read_json: one JSON object per merchant row; acquirer is an array column"
+      }
+     ],
+     "grain": [
+      "merchant"
+     ],
+     "doc_refs": [
+      "lake/manual.md"
+     ],
+     "confidence": 0.95,
+     "note": "30 rows; merchant unique; payments.merchant values (5 merchants) are a subset of the 30; the extra 25 merchants have no transactions in payments.csv"
+    }
+   ]
+  },
+  "fees": {
+   "pk": [
+    "ID"
+   ],
+   "fields": [
+    [
+     "ID",
+     "Unique identifier of the fee rule within the rule dataset",
+     []
+    ],
+    [
+     "card_scheme",
+     "Card scheme the rule applies to (all 4 schemes present)",
+     []
+    ],
+    [
+     "account_type",
+     "JSON array of account types the rule applies to; empty array means all account types",
+     []
+    ],
+    [
+     "capture_delay",
+     "Capture delay band the rule applies to: '3-5', '>5', '<3', 'immediate', or 'manual'; null means any",
+     []
+    ],
+    [
+     "monthly_fraud_level",
+     "Fraud-rate band (fraudulent volume over total volume per natural month) the rule applies to, e.g. '7.7%-8.3%'; null means any",
+     []
+    ],
+    [
+     "monthly_volume",
+     "Monthly total merchant volume band in euros, e.g. '100k-1m'; null means any",
+     []
+    ],
+    [
+     "merchant_category_code",
+     "JSON array of Merchant Category Codes the rule applies to; empty array means all MCCs",
+     []
+    ],
+    [
+     "is_credit",
+     "Whether the rule applies to credit (true) or debit (false) transactions; null means both",
+     []
+    ],
+    [
+     "aci",
+     "JSON array of Authorization Characteristics Indicators the rule applies to; empty array means all ACIs",
+     []
+    ],
+    [
+     "fixed_amount",
+     "Fixed part of the fee in euros per transaction",
+     [
+      {
+       "unit": {
+        "fixed": "EUR"
+       }
+      }
+     ]
+    ],
+    [
+     "rate",
+     "Variable rate applied as rate * transaction_value / 10000",
+     [
+      {
+       "unit": {
+        "fixed": "EUR",
+        "scale": 10000
+       },
+       "description": "basis points: multiplied by transaction value and divided by 10000"
+      }
+     ]
+    ],
+    [
+     "intracountry",
+     "Whether the rule applies to domestic transactions (issuing country equals acquiring country); null means both domestic and cross-border",
+     [
+      {
+       "confidence": 0.9,
+       "note": "physical values 0.0/1.0/null in the JSON; interpreted as Boolean false/true/null"
+      }
+     ]
+    ]
+   ],
+   "meta": [
+    {
+     "source_kind": "json",
+     "raw": {
+      "path": "lake/fees.json"
+     },
+     "grain": [
+      "ID"
+     ],
+     "doc_refs": [
+      "lake/manual.md"
+     ],
+     "confidence": 0.95,
+     "note": "1000 rows; ID unique; account_type/merchant_category_code/aci are array columns (empty array = wildcard); null in capture_delay/monthly_fraud_level/monthly_volume/is_credit/intracountry = wildcard per manual.md section 5; fee = fixed_amount + rate * transaction_value / 10000"
+    }
+   ]
+  },
+  "merchant_category_codes": {
+   "pk": [
+    "mcc"
+   ],
+   "fields": [
+    [
+     "mcc",
+     "Four-digit Merchant Category Code",
+     []
+    ],
+    [
+     "description",
+     "Human-readable description of the merchant category",
+     []
+    ]
+   ],
+   "meta": [
+    {
+     "source_kind": "csv",
+     "raw": {
+      "path": "lake/merchant_category_codes.csv"
+     },
+     "parse": {
+      "delimiter": ",",
+      "header": 1
+     },
+     "grain": [
+      "mcc"
+     ],
+     "doc_refs": [
+      "lake/manual.md"
+     ],
+     "confidence": 0.9,
+     "note": "769 rows; file has a leading unnamed integer index column which is dropped; all 30 merchant MCCs found; 7 of the 49 fee-rule MCCs (8000, 5412, 8742, 5736, 5911, 3003, 7231) are not present in this table"
+    }
+   ]
+  },
+  "acquirer_countries": {
+   "pk": [
+    "acquirer"
+   ],
+   "fields": [
+    [
+     "acquirer",
+     "Name of the acquiring bank",
+     []
+    ],
+    [
+     "country_code",
+     "ISO country code of the acquirer bank location",
+     []
+    ]
+   ],
+   "meta": [
+    {
+     "source_kind": "csv",
+     "raw": {
+      "path": "lake/acquirer_countries.csv"
+     },
+     "parse": {
+      "delimiter": ",",
+      "header": 1
+     },
+     "grain": [
+      "acquirer"
+     ],
+     "confidence": 0.9,
+     "note": "8 rows; file has a leading unnamed integer index column which is dropped; 5 distinct country codes (GB, US, NL, IT, FR) which exactly match the 5 acquirer_country values in payments.csv"
+    }
+   ]
+  },
+  "fields": {
+   "payments": {
+    "expected": 21,
+    "n_match": 21,
+    "missing": []
+   },
+   "merchant_data": {
+    "expected": 5,
+    "n_match": 5,
+    "missing": []
+   },
+   "fees": {
+    "expected": 12,
+    "n_match": 12,
+    "missing": []
+   },
+   "merchant_category_codes": {
+    "expected": 2,
+    "n_match": 2,
+    "missing": []
+   },
+   "acquirer_countries": {
+    "expected": 2,
+    "n_match": 2,
+    "missing": []
+   }
+  },
+  "mentioned": {
+   "payments.csv": true,
+   "payments-readme.md": true,
+   "merchant_category_codes.csv": true,
+   "fees.json": true,
+   "acquirer_countries.csv": true,
+   "merchant_data.json": true,
+   "manual.md": true
+  },
+  "keywords": {
+   "wildcard": 4,
+   "empty array": 7,
+   "null applies to all": 0,
+   "10000": 5,
+   "intracountry": 7,
+   "issuing_country": 7,
+   "acquirer_country": 12,
+   "monthly_fraud_level": 8,
+   "monthly_volume": 8,
+   "capture_delay": 17
+  }
+ },
+ "O": {
+  "sha256": "f58152f72cf242c0ce2048cd3ba68516bd006f5af5afdbc3608b3508bdda2b79",
+  "build_seconds": 622.1,
+  "catalog": {
+   "mapping": 52,
+   "relation": 48,
+   "term": 35
+  },
+  "model": {
+   "joins": [
+    {
+     "name": "payments_to_merchants_1",
+     "from": "payments",
+     "to": "merchants",
+     "from_columns": [
+      "merchant"
+     ],
+     "to_columns": [
+      "merchant"
+     ],
+     "custom_extensions": [
+      {
+       "vendor_name": "EOB",
+       "data": "{\n \"origin\": \"derived_from_mapping\",\n \"cardinality\": \"many_to_one\",\n \"via\": \"Payment.merchant -> Merchant\",\n \"alternatives\": []\n}"
+      }
+     ]
+    },
+    {
+     "name": "merchants_to_merchant_category_codes_2",
+     "from": "merchants",
+     "to": "merchant_category_codes",
+     "from_columns": [
+      "merchant_category_code"
+     ],
+     "to_columns": [
+      "mcc"
+     ],
+     "custom_extensions": [
+      {
+       "vendor_name": "EOB",
+       "data": "{\n \"origin\": \"derived_from_mapping\",\n \"cardinality\": \"many_to_one\",\n \"via\": \"Merchant.merchant_category_code -> MCC\",\n \"alternatives\": []\n}"
+      }
+     ]
+    },
+    {
+     "name": "merchants_to_acquirers_3",
+     "from": "merchants",
+     "to": "acquirers",
+     "from_columns": [
+      "acquirer"
+     ],
+     "to_columns": [
+      "acquirer"
+     ],
+     "custom_extensions": [
+      {
+       "vendor_name": "EOB",
+       "data": "{\n \"origin\": \"derived_from_mapping\",\n \"cardinality\": \"many_to_one\",\n \"via\": \"Merchant.acquirer -> Acquirer\",\n \"alternatives\": []\n}"
+      }
+     ]
+    },
+    {
+     "name": "fees_to_merchant_category_codes_4",
+     "from": "fees",
+     "to": "merchant_category_codes",
+     "from_columns": [
+      "merchant_category_code"
+     ],
+     "to_columns": [
+      "mcc"
+     ],
+     "custom_extensions": [
+      {
+       "vendor_name": "EOB",
+       "data": "{\n \"origin\": \"derived_from_mapping\",\n \"cardinality\": \"many_to_one\",\n \"via\": \"FeeRule.merchant_category_code -> MCC\",\n \"alternatives\": []\n}"
+      }
+     ]
+    }
+   ],
+   "metrics": [],
+   "entities": {
+    "ValueType": 28,
+    "EntityType": 7
+   },
+   "concept_mappings": 5,
+   "notes": []
+  },
+  "payments": {
+   "pk": [
+    "psp_reference"
+   ],
+   "fields": [
+    [
+     "psp_reference",
+     "Unique payment identifier, e.g. 20034594130",
+     []
+    ],
+    [
+     "merchant",
+     "Merchant name, e.g. Crossfit_Hanna, Martinis_Fine_Steakhouse",
+     []
+    ],
+    [
+     "card_scheme",
+     "Card scheme used, e.g. NexPay, GlobalCard, SwiftCharge, TransactPlus",
+     []
+    ],
+    [
+     "year",
+     "Payment initiation year, e.g. 2023",
+     []
+    ],
+    [
+     "hour_of_day",
+     "Payment initiation hour (0-23), e.g. 16, 3",
+     []
+    ],
+    [
+     "minute_of_hour",
+     "Payment initiation minute within hour (0-59), e.g. 21, 30",
+     []
+    ],
+    [
+     "day_of_year",
+     "Day of the year of payment initiation (1-366), e.g. 12, 75",
+     []
+    ],
+    [
+     "is_credit",
+     "Credit (True) or Debit (False) card indicator, e.g. True, False",
+     []
+    ],
+    [
+     "eur_amount",
+     "Payment amount in euro, e.g. 151.74, 14.11",
+     []
+    ],
+    [
+     "ip_country",
+     "Shopper country by IP address (ISO code), e.g. SE, NL, FR",
+     []
+    ],
+    [
+     "issuing_country",
+     "Card-issuing country (ISO code), e.g. SE, IT, LU",
+     []
+    ],
+    [
+     "device_type",
+     "Device type used, e.g. Windows, iOS, Android, Other",
+     []
+    ],
+    [
+     "ip_address",
+     "Hashed shopper IP address, e.g. pKPYzJqqwB8TdpY0jiAeQw; may be empty",
+     []
+    ],
+    [
+     "email_address",
+     "Hashed shopper email address, e.g. 0AKXyaTjW7H4m1hOWmOKBQ; may be empty",
+     []
+    ],
+    [
+     "card_number",
+     "Hashed card number, e.g. uRofX46FuLUrSOTz8AW5UQ",
+     []
+    ],
+    [
+     "shopper_interaction",
+     "Payment method, Ecommerce or POS (in-person/in-store), e.g. Ecommerce, POS",
+     []
+    ],
+    [
+     "card_bin",
+     "Bank Identification Number, e.g. 4802, 4571",
+     []
+    ],
+    [
+     "has_fraudulent_dispute",
+     "Whether a fraudulent dispute was filed by the issuing bank, True/False",
+     []
+    ],
+    [
+     "is_refused_by_adyen",
+     "Adyen refusal indicator, True/False",
+     []
+    ],
+    [
+     "aci",
+     "Authorization Characteristics Indicator code, e.g. F, D, G, B",
+     []
+    ],
+    [
+     "acquirer_country",
+     "Country of the acquiring bank (ISO code), e.g. NL, US, GB",
+     []
+    ]
+   ],
+   "meta": [
+    {
+     "source_kind": "csv",
+     "raw": {
+      "path": "payments.csv"
+     },
+     "parse": {
+      "header_row": 0,
+      "header_rows": 1,
+      "start_row": 1
+     },
+     "method_layout": {
+      "origin": "declared",
+      "documentation": [
+       "payments-readme.md"
+      ]
+     }
+    }
+   ]
+  },
+  "fees": {
+   "pk": [
+    "id"
+   ],
+   "fields": [
+    [
+     "id",
+     "Identifier of the fee rule, e.g. 1, 2",
+     []
+    ],
+    [
+     "card_scheme",
+     "Card scheme the rule applies to, e.g. TransactPlus, GlobalCard",
+     []
+    ],
+    [
+     "account_type",
+     "List of account types the rule applies to (may be empty), e.g. ['H','S','D','R','F']",
+     []
+    ],
+    [
+     "capture_delay",
+     "Capture delay condition, e.g. '3-5', '>5', '<3', 'immediate', 'manual'; null applies to all",
+     []
+    ],
+    [
+     "monthly_fraud_level",
+     "Monthly fraud level range, e.g. '7.7%-8.3%', '>8.3%'; null applies to all",
+     []
+    ],
+    [
+     "monthly_volume",
+     "Monthly volume range in euros, e.g. '100k-1m', '>5m'; null applies to all",
+     []
+    ],
+    [
+     "merchant_category_code",
+     "List of MCCs the rule applies to, e.g. [8000, 8011, 8021]",
+     []
+    ],
+    [
+     "is_credit",
+     "Whether rule applies to credit transactions, True/False; null applies to all",
+     []
+    ],
+    [
+     "aci",
+     "List of ACI codes the rule applies to, e.g. ['C','B']; null applies to all",
+     []
+    ],
+    [
+     "fixed_amount",
+     "Fixed fee amount in euros per transaction, e.g. 0.1, 0.13",
+     []
+    ],
+    [
+     "rate",
+     "Variable fee rate multiplied by transaction value and divided by 10000, e.g. 19, 86",
+     []
+    ],
+    [
+     "intracountry",
+     "Whether rule applies to intracountry (domestic) transactions, True/False; null applies to all",
+     []
+    ]
+   ],
+   "meta": [
+    {
+     "source_kind": "json",
+     "raw": {
+      "path": "fees.json"
+     },
+     "parse": {
+      "header_rows": 1,
+      "start_row": 0,
+      "end_row": 1000
+     },
+     "method_layout": {
+      "origin": "declared",
+      "documentation": [
+       "manual.md"
+      ]
+     }
+    }
+   ]
+  },
+  "merchant_data": {
+   "pk": [
+    "merchant"
+   ],
+   "fields": [
+    [
+     "merchant",
+     "Merchant name, e.g. Crossfit_Hanna, Martinis_Fine_Steakhouse",
+     []
+    ],
+    [
+     "capture_delay",
+     "Capture delay rule for the merchant, e.g. 'manual', 'immediate'",
+     []
+    ],
+    [
+     "acquirer",
+     "List of acquirer bank names used by the merchant, e.g. ['gringotts','medici']",
+     []
+    ],
+    [
+     "merchant_category_code",
+     "Merchant Category Code, e.g. 7997, 5812, 7372",
+     []
+    ],
+    [
+     "account_type",
+     "Merchant account type code, e.g. F, H, R, D, S",
+     []
+    ]
+   ],
+   "meta": [
+    {
+     "source_kind": "json",
+     "raw": {
+      "path": "merchant_data.json"
+     },
+     "parse": {
+      "header_rows": 1,
+      "start_row": 0,
+      "end_row": 30
+     },
+     "method_layout": {
+      "origin": "declared",
+      "documentation": [
+       "manual.md"
+      ]
+     }
+    }
+   ]
+  },
+  "acquirer_countries": {
+   "pk": [
+    "acquirer"
+   ],
+   "fields": [
+    [
+     "acquirer",
+     "Name of the acquiring bank, e.g. gringotts, medici, tellsons_bank",
+     []
+    ],
+    [
+     "country_code",
+     "Country of the acquirer bank (ISO code), e.g. GB, US, NL, FR, IT",
+     []
+    ]
+   ],
+   "meta": [
+    {
+     "source_kind": "csv",
+     "raw": {
+      "path": "acquirer_countries.csv"
+     },
+     "parse": {
+      "header_row": 0,
+      "header_rows": 1,
+      "start_row": 1
+     },
+     "method_layout": {
+      "origin": "inferred",
+      "documentation": [
+       "manual.md"
+      ]
+     }
+    }
+   ]
+  },
+  "merchant_category_codes": {
+   "pk": [
+    "mcc"
+   ],
+   "fields": [
+    [
+     "mcc",
+     "Merchant Category Code value, e.g. 1520, 5451, 5812; most are four-digit but a few values (e.g. 742, 743, 763) are three-digit.",
+     []
+    ],
+    [
+     "description",
+     "Description of the MCC, e.g. 'General Contractors - Residential and Commercial'",
+     []
+    ]
+   ],
+   "meta": [
+    {
+     "source_kind": "csv",
+     "raw": {
+      "path": "merchant_category_codes.csv"
+     },
+     "parse": {
+      "header_row": 0,
+      "header_rows": 1,
+      "start_row": 1
+     },
+     "method_layout": {
+      "origin": "inferred",
+      "documentation": [
+       "manual.md"
+      ]
+     }
+    }
+   ]
+  },
+  "fields": {
+   "payments": {
+    "expected": 21,
+    "n_match": 21,
+    "missing": []
+   },
+   "fees": {
+    "expected": 12,
+    "n_match": 12,
+    "missing": []
+   },
+   "merchant_data": {
+    "expected": 5,
+    "n_match": 5,
+    "missing": []
+   },
+   "acquirer_countries": {
+    "expected": 2,
+    "n_match": 2,
+    "missing": []
+   },
+   "merchant_category_codes": {
+    "expected": 2,
+    "n_match": 2,
+    "missing": []
+   }
+  },
+  "mentioned": {
+   "payments.csv": true,
+   "payments-readme.md": true,
+   "merchant_category_codes.csv": true,
+   "fees.json": true,
+   "acquirer_countries.csv": true,
+   "merchant_data.json": true,
+   "manual.md": true
+  },
+  "keywords": {
+   "wildcard": 0,
+   "empty array": 0,
+   "null applies to all": 6,
+   "10000": 2,
+   "intracountry": 9,
+   "issuing_country": 5,
+   "acquirer_country": 5,
+   "monthly_fraud_level": 5,
+   "monthly_volume": 5,
+   "capture_delay": 10
+  }
+ },
+ "E": {
+  "sha256": "3e609ab59b94d4e82947595338ef8c887706bb3f68ba83d9ce1ef8dd840c9b33",
+  "build_seconds": 228.55,
+  "model": {
+   "constraints": 12,
+   "mappings": 34,
+   "relations": 8,
+   "terms": 15,
+   "evidence": 15
+  },
+  "mapping_aggregation": [
+   [
+    "m_processing_fee_formula",
+    "fee = fixed_amount + rate * eur_amount / 10000 (per payment); total = SUM over payments"
+   ],
+   [
+    "m_fraud_rate_formula",
+    "SUM(has_fraudulent_dispute) / COUNT(*) grouped by merchant and/or month"
+   ],
+   [
+    "m_intracountry_formula",
+    "CASE WHEN issuing_country = acquirer_country THEN True ELSE False END"
+   ]
+  ],
+  "constraints": {
+   "c_psp_reference_unique": "psp_reference is the primary key of payments: 138236 unique values in 138236 rows, 0 nulls. No duplicates allowed.",
+   "c_fee_null_wildcard": "In fees.json, a null value (or empty list) in any field means the rule applies to ALL possible values of that field. E.g., capture_delay=null means any capture delay; aci=[] means any ACI code.",
+   "c_fee_rate_basis_points": "The rate field is expressed in basis points (per 10000). The fee formula divides by 10000: fee = fixed_amount + rate * transaction_value / 10000.",
+   "c_eur_amount_unit": "eur_amount is the transaction value in EUR (Euros). float64.",
+   "c_aci_values": "ACI codes are restricted to {A, B, C, D, E, F, G}. A=No authentication, B=Authenticated, C=Cardholder present, D=Cardholder not present, E=Card present, F=Card not present, G=Other.",
+   "c_account_type_values": "Account type codes are restricted to {R, D, H, F, S, O}: R=Regular, D=Digital, H=Hospitality, F=Fitness, S=Software, O=Other.",
+   "c_card_scheme_values": "Card scheme values in payments are {GlobalCard, NexPay, TransactPlus, SwiftCharge}. All 4 are also present in fees.json.",
+   "c_merchant_join_partial": "Only 5 of 30 merchants in merchant_data.json have payments in payments.csv. The remaining 25 merchants have no transactions in this dataset. All 5 payment merchants exist in merchant_data (no orphans).",
+   "c_year_single": "All 138236 rows have year=2023. The dataset covers a single year.",
+   "c_capture_delay_semantics": "In merchant_data.json: numeric string = days (e.g. '1','2','7'), 'immediate' = same-day, 'manual' = manual capture. In fees.json: categorical buckets '<3','3-5','>5','immediate','manual' or null (wildcard).",
+   "c_intracountry_definition": "Intracountry (domestic) = issuing_country equals acquirer_country. Cross-border = they differ. In fees.json, intracountry field: null=wildcard, 0.0/False=cross-border, 1.0/True=domestic.",
+   "c_mcc_four_digit": "MCC is a 4-digit integer code (1000-9999). 769 codes defined in merchant_category_codes.csv."
+  },
+  "relations": {
+   "r_payment_merchant": "payments.merchant = merchant_data.merchant",
+   "r_merchant_acquirer": "merchant_data.acquirer (list element) = acquirer_countries.acquirer",
+   "r_merchant_mcc": "merchant_data.merchant_category_code = merchant_category_codes.mcc",
+   "r_payment_fee_rule": "payments.card_scheme = fees.card_scheme AND payments.aci IN fees.aci AND merchant_data.merchant_category_code IN fees.merchant_category_code AND payments.is_credit = fees.is_credit AND (fees.intracountry IS NULL OR fees.intracountry = (payments.issuing_country = payments.acquirer_country))",
+   "r_processing_fee_derivation": "",
+   "r_fraud_rate_derivation": "",
+   "r_intracountry_derivation": "",
+   "r_acquirer_country": "acquirer_countries.country_code = <country code>"
+  },
+  "fields": {
+   "payments": {
+    "expected": 21,
+    "n_match": 15,
+    "missing": [
+     "card_number",
+     "day_of_year",
+     "email_address",
+     "hour_of_day",
+     "ip_address",
+     "minute_of_hour"
+    ]
+   },
+   "merchant_category_codes": {
+    "expected": 2,
+    "n_match": 2,
+    "missing": []
+   },
+   "fees": {
+    "expected": 12,
+    "n_match": 7,
+    "missing": [
+     "account_type",
+     "capture_delay",
+     "is_credit",
+     "monthly_fraud_level",
+     "monthly_volume"
+    ]
+   },
+   "acquirer_countries": {
+    "expected": 2,
+    "n_match": 2,
+    "missing": []
+   },
+   "merchant_data": {
+    "expected": 5,
+    "n_match": 5,
+    "missing": []
+   }
+  },
+  "mentioned": {
+   "payments.csv": true,
+   "payments-readme.md": true,
+   "merchant_category_codes.csv": true,
+   "fees.json": true,
+   "acquirer_countries.csv": true,
+   "merchant_data.json": true,
+   "manual.md": true
+  },
+  "keywords": {
+   "wildcard": 12,
+   "empty array": 0,
+   "null applies to all": 0,
+   "10000": 11,
+   "intracountry": 25,
+   "issuing_country": 14,
+   "acquirer_country": 18,
+   "monthly_fraud_level": 2,
+   "monthly_volume": 2,
+   "capture_delay": 22
+  }
+ }
+}

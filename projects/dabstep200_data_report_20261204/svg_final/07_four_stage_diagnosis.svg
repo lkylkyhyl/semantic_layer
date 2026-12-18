@@ -1,0 +1,152 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" data-pptx-page-role="content" font-family="Microsoft YaHei, Arial, sans-serif">
+  <rect id="bg" data-pptx-role="background" x="0" y="0" width="1280" height="720" fill="#FAFAFA" />
+
+  
+  <g id="p07-header" data-pptx-bounds="48 24 1184 82">
+    <rect x="48" y="26" width="40" height="3" fill="#C84B31" />
+    <text x="48" y="46" font-size="14" font-weight="bold" fill="#C84B31" letter-spacing="1">06 / 跨数据集瓶颈诊断（DABstep 200 题 + KramaBench 104 题）</text>
+    <text x="1232" y="46" font-size="14" fill="#5B6472" text-anchor="end">P07 / 08 · 四阶段泛化问题定位</text>
+    <text x="48" y="90" font-family="SimSun, Cambria, serif" font-size="40" font-weight="bold" fill="#1B365D">问题出在哪：现有自动建层失败的四阶段泛化诊断</text>
+    <line x1="48" y1="104" x2="1232" y2="104" stroke="#D6DBE2" stroke-width="1" />
+  </g>
+
+  
+  <g id="p07-priority-strip" data-pptx-bounds="48 116 1184 44">
+    <rect x="48" y="116" width="1184" height="44" fill="#F1F3F6" />
+    <rect x="48" y="116" width="4" height="44" fill="#C84B31" />
+    
+  <g transform="translate(64, 128) scale(0.833333)" fill="none" stroke="#C84B31" stroke-width="2">
+    <path d="M14 3v4a1 1 0 0 0 1 1h4" />
+    <path d="M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2" />
+    <path d="M9 17l0 -5" />
+    <path d="M12 17l0 -1" />
+    <path d="M15 17l0 -3" />
+  </g>
+    <text x="92" y="143" font-size="15" fill="#1F2937">
+      <tspan font-weight="bold" fill="#1B365D">跨基准攻关优先级：</tspan>
+      <tspan font-weight="bold" fill="#C84B31">阶段 2 验真与边界 (5/5)</tspan>
+      <tspan fill="#5B6472">  &gt;  </tspan>
+      <tspan font-weight="bold" fill="#1B365D">阶段 1 跨源发现 (4/5)</tspan>
+      <tspan fill="#5B6472">  &gt;  </tspan>
+      <tspan font-weight="bold" fill="#2E6F7E">阶段 3 闭包交付 (3/5)</tspan>
+      <tspan fill="#5B6472">  &gt;  </tspan>
+      <tspan fill="#5B6472">阶段 4 执行转化 (2/5)</tspan>
+    </text>
+  </g>
+
+  
+  <g id="p07-matrix-header" data-pptx-bounds="48 172 1184 34">
+    <rect x="48" y="172" width="1184" height="34" fill="#1B365D" />
+    <text x="66" y="194" font-size="14" font-weight="bold" fill="#FFFFFF">阶段与跨库优先级</text>
+    <text x="316" y="194" font-size="14" font-weight="bold" fill="#FFFFFF">通用泛化病根（为什么跨库反复失效）</text>
+    <text x="768" y="194" font-size="14" font-weight="bold" fill="#FFFFFF">双基准一手数据实证（DABstep 200 + KramaBench 104）</text>
+  </g>
+
+  
+  <g id="p07-stage2-band" data-pptx-bounds="48 206 1184 140">
+    <rect x="48" y="206" width="1184" height="140" fill="#FDF2F0" />
+    <rect x="48" y="206" width="5" height="140" fill="#C84B31" />
+    <line x1="48" y1="346" x2="1232" y2="346" stroke="#D6DBE2" stroke-width="1" />
+    <line x1="298" y1="206" x2="298" y2="346" stroke="#E5D5D2" stroke-width="1" />
+    <line x1="750" y1="206" x2="750" y2="346" stroke="#E5D5D2" stroke-width="1" />
+
+    
+    <text x="66" y="234" font-size="14" font-weight="bold" fill="#C84B31">首要主矛盾 · 阶段 2</text>
+    <text fill="#1B365D" font-size="17" font-weight="bold" x="66" y="262">
+      <tspan>物理接地、数据验真</tspan>
+      </text><text fill="#1B365D" font-size="17" font-weight="bold" x="66" y="286"><tspan>与不确定性边界</tspan>
+    </text><text x="66" y="324" font-size="14" font-weight="bold" fill="#C84B31">优先级  ●●●●●  5/5</text>
+
+    
+    <text fill="#1F2937" font-size="14" x="316" y="232">
+      <tspan font-weight="bold" fill="#1B365D">双基准暴露同一能力缺口的两面：</tspan>
+      </text><text fill="#1F2937" font-size="14" x="316" y="257"><tspan>① <tspan font-weight="bold" fill="#C84B31">不拿真实数据反证天真假设</tspan>，对多规则命中、</tspan>
+      </text><text fill="#1F2937" font-size="14" x="316" y="280"><tspan>空值通配与值域格式错位全部静默放过；</tspan>
+      </text><text fill="#1F2937" font-size="14" x="316" y="305"><tspan>② <tspan font-weight="bold" fill="#C84B31">不区分证据强弱与参数可覆写性</tspan>，欠定义题</tspan>
+      </text><text fill="#1F2937" font-size="14" x="316" y="328"><tspan>盲目写死、默认口径锁成硬规则反伤假设查询。</tspan>
+    </text><text fill="#1F2937" font-size="14" x="768" y="232">
+      <tspan>• <tspan font-weight="bold" fill="#1B365D">DABstep：</tspan><tspan font-weight="bold" fill="#C84B31">23.8%</tspan> 交易命中 2–6 条规则、<tspan font-weight="bold" fill="#C84B31">10%</tspan></tspan>
+      </text><text fill="#1F2937" font-size="14" x="778" y="255"><tspan>信用卡字段为空（10/10 均费错到同 6 位小数）、</tspan>
+      </text><text fill="#1F2937" font-size="14" x="778" y="278"><tspan>延迟天数区间 <tspan font-weight="bold" fill="#C84B31">0%</tspan> 字面匹配，现有建层全漏检；</tspan>
+      </text><text fill="#1F2937" font-size="14" x="768" y="302"><tspan>• 标准硬契约锁死默认参数，致假设题暴跌 <tspan font-weight="bold" fill="#C84B31">-13 题</tspan>；</tspan>
+      </text><text fill="#1F2937" font-size="14" x="768" y="326"><tspan>• <tspan font-weight="bold" fill="#1B365D">KramaBench：</tspan>76/104 题欠定义，写死带偏 <tspan font-weight="bold" fill="#C84B31">4 题</tspan>。</tspan>
+    </text></g>
+
+  
+  <g id="p07-stage1-band" data-pptx-bounds="48 346 1184 102">
+    <rect x="48" y="346" width="1184" height="102" fill="#FFFFFF" />
+    <rect x="48" y="346" width="5" height="102" fill="#1B365D" />
+    <line x1="48" y1="448" x2="1232" y2="448" stroke="#D6DBE2" stroke-width="1" />
+    <line x1="298" y1="346" x2="298" y2="448" stroke="#E5E8EE" stroke-width="1" />
+    <line x1="750" y1="346" x2="750" y2="448" stroke="#E5E8EE" stroke-width="1" />
+
+    
+    <text x="66" y="372" font-size="14" font-weight="bold" fill="#1B365D">核心联动 · 阶段 1</text>
+    <text x="66" y="398" font-size="17" font-weight="bold" fill="#1B365D">跨源运算语义发现</text>
+    <text x="66" y="428" font-size="14" font-weight="bold" fill="#1B365D">优先级  ●●●●○  4/5</text>
+
+    
+    <text fill="#1F2937" font-size="14" x="316" y="374">
+      <tspan>现有方法（RIGOR / AutoSchemaKG）只从单一来源</tspan>
+      </text><text fill="#1F2937" font-size="14" x="316" y="398"><tspan>抽表头或文本三元组，漏掉<tspan font-weight="bold" fill="#1B365D">表与文档交叉处</tspan>真正</tspan>
+      </text><text fill="#1F2937" font-size="14" x="316" y="422"><tspan>改变算数的规则（应与阶段 2 合为一个离线闭环）。</tspan>
+    </text><text fill="#1F2937" font-size="14" x="768" y="374">
+      <tspan>• <tspan font-weight="bold" fill="#1B365D">DABstep：</tspan>同栈补齐跨源运算语义，准确率从直塞</tspan>
+      </text><text fill="#1F2937" font-size="14" x="778" y="398"><tspan>手册 31% 跃至 54%（净增 <tspan font-weight="bold" fill="#1B365D">+23 个百分点</tspan>）；</tspan>
+      </text><text fill="#1F2937" font-size="14" x="768" y="422"><tspan>• <tspan font-weight="bold" fill="#1B365D">KramaBench：</tspan>纯净双败卡在对数还原与残年截断。</tspan>
+    </text></g>
+
+  
+  <g id="p07-stage3-band" data-pptx-bounds="48 448 1184 98">
+    <rect x="48" y="448" width="1184" height="98" fill="#F1F3F6" />
+    <rect x="48" y="448" width="5" height="98" fill="#2E6F7E" />
+    <line x1="48" y1="546" x2="1232" y2="546" stroke="#D6DBE2" stroke-width="1" />
+    <line x1="298" y1="448" x2="298" y2="546" stroke="#D6DBE2" stroke-width="1" />
+    <line x1="750" y1="448" x2="750" y2="546" stroke="#D6DBE2" stroke-width="1" />
+
+    
+    <text x="66" y="474" font-size="14" font-weight="bold" fill="#2E6F7E">必要交付 · 阶段 3</text>
+    <text x="66" y="500" font-size="17" font-weight="bold" fill="#1B365D">依赖组织与双视图</text>
+    <text x="66" y="528" font-size="14" font-weight="bold" fill="#2E6F7E">优先级  ●●●○○  3/5</text>
+
+    
+    <text fill="#1F2937" font-size="14" x="316" y="476">
+      <tspan>规则散落存成扁平条目、缺显式依赖图，推理期靠</tspan>
+      </text><text fill="#1F2937" font-size="14" x="316" y="499"><tspan>关键词单跳检索根本拿不全关联规则；纯文本在短</tspan>
+      </text><text fill="#1F2937" font-size="14" x="316" y="522"><tspan>轮数内也难以稳定转化成精确多表联结代码。</tspan>
+    </text><text fill="#1F2937" font-size="14" x="768" y="476">
+      <tspan>• <tspan font-weight="bold" fill="#1B365D">DABstep：</tspan>EvoOntology 91% 题次调用工具，但单</tspan>
+      </text><text fill="#1F2937" font-size="14" x="778" y="499"><tspan>跳检索月粒度仅中 <tspan font-weight="bold" fill="#2E6F7E">3.6%</tspan>、空值通配仅 <tspan font-weight="bold" fill="#2E6F7E">1.2%</tspan>；</tspan>
+      </text><text fill="#1F2937" font-size="14" x="768" y="522"><tspan>• 同 10 轮内，契约比文本多早答 <tspan font-weight="bold" fill="#2E6F7E">10 题</tspan>（83 对 73）。</tspan>
+    </text></g>
+
+  
+  <g id="p07-stage4-band" data-pptx-bounds="48 546 1184 96">
+    <rect x="48" y="546" width="1184" height="96" fill="#FFFFFF" />
+    <rect x="48" y="546" width="5" height="96" fill="#64748B" />
+    <line x1="48" y1="642" x2="1232" y2="642" stroke="#D6DBE2" stroke-width="1" />
+    <line x1="298" y1="546" x2="298" y2="642" stroke="#E5E8EE" stroke-width="1" />
+    <line x1="750" y1="546" x2="750" y2="642" stroke="#E5E8EE" stroke-width="1" />
+
+    
+    <text x="66" y="572" font-size="14" font-weight="bold" fill="#5B6472">对照剥离 · 阶段 4</text>
+    <text x="66" y="598" font-size="17" font-weight="bold" fill="#1F2937">轮数与模型转化</text>
+    <text x="66" y="625" font-size="14" font-weight="bold" fill="#5B6472">优先级  ●●○○○  2/5</text>
+
+    
+    <text fill="#1F2937" font-size="14" x="316" y="574">
+      <tspan>现有跨栈对比混杂了语义层质量差与交互轮数差</tspan>
+      </text><text fill="#1F2937" font-size="14" x="316" y="597"><tspan>（本地 10 轮触顶 54%–67%，外部参照高达 42 轮），</tspan>
+      </text><text fill="#1F2937" font-size="14" x="316" y="620"><tspan>必须通过固定轮数对照把执行收益彻底剥离。</tspan>
+    </text><text fill="#1F2937" font-size="14" x="768" y="574">
+      <tspan>• <tspan font-weight="bold" fill="#1B365D">DABstep：</tspan>标准文本领先 EvoOntology 的 42 题中，</tspan>
+      </text><text fill="#1F2937" font-size="14" x="778" y="597"><tspan>有 <tspan font-weight="bold" fill="#5B6472">35 题（17.5%）</tspan>来自超过 10 轮后的晚答；</tspan>
+      </text><text fill="#1F2937" font-size="14" x="768" y="620"><tspan>• 标准硬契约亦有 <tspan font-weight="bold" fill="#5B6472">19 题</tspan> 靠超 10 轮晚答获得。</tspan>
+    </text></g>
+
+  
+  <g id="p07-footer" data-pptx-bounds="48 656 1184 40">
+    <line x1="48" y1="658" x2="1232" y2="658" stroke="#D6DBE2" stroke-width="1" />
+    <text x="48" y="682" font-size="14" fill="#5B6472">诊断结论：自动建层失败并非个别题目的偶发失误，主战场明确落在离线阶段 2（数据反证与双轴边界）与阶段 1（跨源运算语义发现）的联合闭环。</text>
+  </g>
+</svg>

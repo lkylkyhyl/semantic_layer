@@ -1,0 +1,10 @@
+﻿metric,n,wg_unchanged,cplus_win,wg_win,tie,wg_both_zero_cplus_positive
+attr_semantics,52,52,39,0,13,35
+hierarchy,62,61,30,2,30,29
+join_semantic_f1,72,72,39,13,20,5
+relations,72,63,24,20,28,9
+concept_match,72,18,43,20,9,1
+column_binding,72,18,44,26,2,1
+conditional_mapping,26,26,3,0,23,3
+metrics,64,61,27,9,28,13
+constraints,72,12,16,44,12,5

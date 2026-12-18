@@ -1,0 +1,201 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" font-family="Microsoft YaHei, Arial, sans-serif" data-pptx-page-role="content">
+  <rect id="bg" data-pptx-role="background" x="0" y="0" width="1280" height="720" fill="#F8FAFC"/>
+  <rect id="top-rule" data-pptx-role="decoration" x="0" y="0" width="1280" height="4" fill="#0F294A"/>
+
+  <g id="header" data-pptx-bounds="56 20 1168 118">
+    <text x="56" y="44" font-size="16" font-weight="bold" fill="#2563EB">PART 02 · 三基准基线全量实测（C 采用工程修复版）</text>
+    <text x="56" y="86" font-family="SimSun, Cambria, serif" font-size="36" font-weight="bold" fill="#0F294A">工程修复后 C 成 OB/Burr 最强基线，E 领跑 DABstep</text>
+    <text x="56" y="118" font-size="18" fill="#64748B">消除交付缺陷后 C 跃升为硬核强基线，在统一 Qwen3.8-27B 与失败计零口径下划定公平天花板</text>
+    <line x1="56" y1="132" x2="1224" y2="132" stroke="#CBD5E1" stroke-width="1"/>
+  </g>
+
+  <g id="baseline-main-chart" data-pptx-replace-with="chart" data-pptx-bounds="56 148 624 516" data-pptx-fallback-sha256="a85ee8885edd54e680121551d573fc0d831718163b11ca72e6df8cd457e50ea1">
+    <metadata type="application/json">
+      {
+        "x": 56,
+        "y": 148,
+        "width": 624,
+        "height": 516,
+        "name": "baseline-main-chart",
+        "lang": "zh-CN",
+        "type": "column",
+        "grouping": "clustered",
+        "gap_width": 60,
+        "overlap": -13,
+        "plot_area": {"x": 116, "y": 254, "width": 540, "height": 346},
+        "title": {
+          "text": "三大基准基线全量主分对比（统一 0–1 标尺）",
+          "font_size": 18,
+          "font_family": "Microsoft YaHei",
+          "color": "#0F294A"
+        },
+        "show_legend": true,
+        "legend_position": "top",
+        "categories": ["OB-99 (加权主分)", "Burr-58 (Map-F1)", "DABstep (Official)"],
+        "series": [
+          {"name": "C 工程修复版", "values": [0.2836, 0.7305, 0.38]},
+          {"name": "E · EvoOntology", "values": [0.2258, 0.4924, 0.41]},
+          {"name": "O · OGDA", "values": [0.2035, 0.6811, 0.28]},
+          {"name": "D · direct_py", "values": [null, null, 0.275]}
+        ],
+        "data_labels": {
+          "show_value": true,
+          "position": "outside_end",
+          "font_size": 12,
+          "font_family": "Arial",
+          "bold": true,
+          "color": "#1E293B"
+        },
+        "axes": {
+          "category": {
+            "kind": "text",
+            "position": "bottom",
+            "visible": true,
+            "label_position": "next_to",
+            "tick_marks": "none",
+            "font_size": 13,
+            "color": "#1E293B"
+          },
+          "value": {
+            "kind": "value",
+            "position": "left",
+            "visible": true,
+            "label_position": "next_to",
+            "minimum": 0,
+            "maximum": 0.8,
+            "major_unit": 0.2,
+            "number_format": "0.0",
+            "major_gridlines": true,
+            "tick_marks": "none",
+            "cross_between": "between",
+            "font_size": 12,
+            "color": "#64748B"
+          }
+        },
+        "style": {
+          "colors": ["#2563EB", "#059669", "#64748B", "#94A3B8"],
+          "chart_area_fill": "#FFFFFF",
+          "plot_area_fill": "#FFFFFF",
+          "text_color": "#1E293B",
+          "axis_color": "#CBD5E1",
+          "grid_color": "#E2E8F0",
+          "font_family": "Microsoft YaHei",
+          "legend_font_size": 12
+        },
+        "notes": [
+          {"text": "注：D (direct_py) 仅在 DABstep 启用；OB-99 与 Burr-58 失败计零", "x": 80, "y": 644, "width": 560, "height": 18, "font_size": 12, "color": "#64748B"}
+        ]
+      }
+    </metadata>
+
+    <rect x="56" y="148" width="624" height="516" rx="4" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+    <text x="80" y="182" font-size="18" font-weight="bold" fill="#0F294A">三大基准基线全量主分对比（统一 0–1 标尺）</text>
+
+    <g id="baseline-main-chart-legend" font-size="12" fill="#1E293B">
+      <rect x="80" y="204" width="12" height="12" rx="2" fill="#2563EB"/>
+      <text x="98" y="215">C 工程修复版</text>
+      <rect x="206" y="204" width="12" height="12" rx="2" fill="#059669"/>
+      <text x="224" y="215">E · EvoOntology</text>
+      <rect x="356" y="204" width="12" height="12" rx="2" fill="#64748B"/>
+      <text x="374" y="215">O · OGDA</text>
+      <rect x="468" y="204" width="12" height="12" rx="2" fill="#94A3B8"/>
+      <text x="486" y="215">D · direct_py</text>
+    </g>
+
+    <g id="baseline-main-chart-chartArea">
+      <!-- chart-plot-area: object=baseline-main-chart | 116,254,656,600 -->
+      <rect x="116" y="254" width="540" height="346" fill="#FFFFFF"/>
+
+      <g id="baseline-main-chart-grid" stroke="#E2E8F0" stroke-width="1">
+        <line x1="116" y1="254" x2="656" y2="254"/>
+        <line x1="116" y1="340.5" x2="656" y2="340.5"/>
+        <line x1="116" y1="427" x2="656" y2="427"/>
+        <line x1="116" y1="513.5" x2="656" y2="513.5"/>
+      </g>
+
+      <g id="baseline-main-chart-axis" stroke="#CBD5E1" stroke-width="1.2">
+        <line x1="116" y1="254" x2="116" y2="600"/>
+        <line x1="116" y1="600" x2="656" y2="600"/>
+      </g>
+
+      <g font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" fill="#64748B" text-anchor="end">
+        <text x="106" y="258">0.8</text>
+        <text x="106" y="344.5">0.6</text>
+        <text x="106" y="431">0.4</text>
+        <text x="106" y="517.5">0.2</text>
+        <text x="106" y="604">0.0</text>
+      </g>
+
+      <rect x="140" y="477.34" width="30" height="122.66" fill="#2563EB"/>
+      <rect x="174" y="502.34" width="30" height="97.66" fill="#059669"/>
+      <rect x="208" y="511.99" width="30" height="88.01" fill="#64748B"/>
+
+      <rect x="320" y="284.06" width="30" height="315.94" fill="#2563EB"/>
+      <rect x="354" y="387.04" width="30" height="212.96" fill="#059669"/>
+      <rect x="388" y="305.42" width="30" height="294.58" fill="#64748B"/>
+
+      <rect x="500" y="435.65" width="30" height="164.35" fill="#2563EB"/>
+      <rect x="534" y="422.68" width="30" height="177.32" fill="#059669"/>
+      <rect x="568" y="478.90" width="30" height="121.10" fill="#64748B"/>
+      <rect x="602" y="481.06" width="30" height="118.94" fill="#94A3B8"/>
+
+      <g font-family="Arial, Microsoft YaHei, sans-serif" font-size="12" font-weight="bold" fill="#1E293B" text-anchor="middle">
+        <text x="155" y="471">0.2836</text>
+        <text x="189" y="496">0.2258</text>
+        <text x="223" y="506">0.2035</text>
+
+        <text x="335" y="278">0.7305</text>
+        <text x="369" y="381">0.4924</text>
+        <text x="403" y="299">0.6811</text>
+
+        <text x="515" y="429">0.38</text>
+        <text x="549" y="416">0.41</text>
+        <text x="583" y="473">0.28</text>
+        <text x="617" y="475">0.275</text>
+      </g>
+
+      <g font-size="13" fill="#1E293B" text-anchor="middle">
+        <text x="206" y="622">OB-99 (加权主分)</text>
+        <text x="386" y="622">Burr-58 (Map-F1)</text>
+        <text x="566" y="622">DABstep (Official)</text>
+      </g>
+    </g>
+
+    <text x="80" y="650" font-size="12" fill="#64748B">注：D (direct_py) 仅在 DABstep 启用；OB-99 与 Burr-58 失败计零</text>
+  </g>
+
+  <g id="baseline-detail-panel" data-pptx-bounds="700 148 524 390">
+    <rect x="700" y="148" width="524" height="390" rx="4" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+    <rect x="700" y="148" width="524" height="4" fill="#0F294A"/>
+    <use data-icon="tabler-outline/file-analytics" x="718" y="166" width="24" height="24" fill="#0F294A" stroke-width="2"/>
+    <text x="750" y="186" font-size="20" font-weight="bold" fill="#0F294A">三基准分层切片与有效交付率</text>
+
+    <rect x="718" y="202" width="488" height="104" rx="3" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
+    <rect x="718" y="202" width="4" height="104" fill="#2563EB"/>
+    <text x="734" y="226" font-size="16" font-weight="bold" fill="#0F294A">OB-99（失败计零 · 三套件等权）</text>
+    <text x="734" y="252" font-size="14" fill="#1E293B"><tspan x="734" dy="0">· <tspan font-weight="bold" fill="#2563EB">C 工程修复版 0.2836</tspan>（72/99）：BI .354 / FDA .473 / Krama .024</tspan><tspan x="734" dy="22">· E 0.2258（97/99 交付最稳） · O 0.2035（72/99）</tspan><tspan x="734" dy="22">· C 在 BI / FDA 最强，但超大型 KramaBench 仅过 1/6 湖</tspan></text>
+
+    <rect x="718" y="316" width="488" height="104" rx="3" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
+    <rect x="718" y="316" width="4" height="104" fill="#0F294A"/>
+    <text x="734" y="340" font-size="16" font-weight="bold" fill="#0F294A">Burr-58（Mapping-Based F1）</text>
+    <text x="734" y="366" font-size="14" fill="#1E293B"><tspan x="734" dy="0">· <tspan font-weight="bold" fill="#2563EB">C 工程修复版 0.7305</tspan>（58/58）：Micro .746 / <tspan font-weight="bold" fill="#0F294A">Real-4 .5192</tspan></tspan><tspan x="734" dy="22">· Real-4：ISWC .614 / Mondial .594 / NPD .646 / RBA .223</tspan><tspan x="734" dy="22">· O 0.6811（57/58，Real .167） · E 0.4924（43/58，Real .102）</tspan></text>
+
+    <rect x="718" y="430" width="488" height="94" rx="3" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
+    <rect x="718" y="430" width="4" height="94" fill="#059669"/>
+    <text x="734" y="454" font-size="16" font-weight="bold" fill="#0F294A">DABstep Open-200（Official / Audited）</text>
+    <text x="734" y="480" font-size="14" fill="#1E293B"><tspan x="734" dy="0">· <tspan font-weight="bold" fill="#059669">E 41.0%</tspan> / 41.5%（82 题，Hard 33.7%）领跑全部基线</tspan><tspan x="734" dy="22">· C 38.0% / 37.5%（76 题，Easy 82.4%）&gt; O 28.0% &gt; D 27.5%</tspan></text>
+  </g>
+
+  <g id="baseline-repair-note" data-pptx-bounds="700 552 524 112">
+    <g id="p06-repair-callout" data-pptx-authoring="preset" data-pptx-object="shape" data-pptx-prst="snip1Rect" data-pptx-frame="700 552 524 112" data-pptx-av-adj="val 14000" fill="#FEF3C7" stroke="#D97706" stroke-width="1.2">
+      <path d="M 700 552 L 1208.32 552 L 1224 567.68 L 1224 664 L 700 664 Z"/>
+    </g>
+    <text x="718" y="578" font-size="16" font-weight="bold" fill="#92400E">C 工程修复净增益（彻底消除“弱基线”质疑）</text>
+    <text x="718" y="604" font-size="14" fill="#1E293B"><tspan x="718" dy="0">· OB-99：0.2120 (46) → <tspan font-weight="bold" fill="#2563EB">0.2836 (72/99)</tspan>（+0.0716，0 溢出）</tspan><tspan x="718" dy="22">· Burr：0.5693 (43) → <tspan font-weight="bold" fill="#2563EB">0.7305 (58/58)</tspan>（+0.1612，Real +0.38）</tspan><tspan x="718" dy="22">· 后续均以 <tspan font-weight="bold">C 工程修复版</tspan> 为最严苛强基线与 v1.1 对标。</tspan></text>
+  </g>
+
+  <g id="footer" data-pptx-role="footer" data-pptx-bounds="56 680 1168 30" font-size="14" fill="#64748B">
+    <text x="56" y="700">数据溯源：coding_agent_repair_eval_report_20261217.md · handoff_witnessgraph_baselines_and_design_20261215.md</text>
+    <text x="1224" y="700" text-anchor="end">06 / 09</text>
+  </g>
+</svg>

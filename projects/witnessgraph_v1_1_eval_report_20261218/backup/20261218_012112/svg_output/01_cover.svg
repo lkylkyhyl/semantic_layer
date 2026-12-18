@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" font-family="Microsoft YaHei, Arial, sans-serif" data-pptx-page-role="cover">
+  <defs>
+    <linearGradient id="navyPanelGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0F294A"/>
+      <stop offset="100%" stop-color="#1A3B66"/>
+    </linearGradient>
+    <linearGradient id="amberRuleGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#D97706"/>
+      <stop offset="100%" stop-color="#2563EB"/>
+    </linearGradient>
+  </defs>
+
+  <rect id="bg" data-pptx-role="background" x="0" y="0" width="1280" height="720" fill="#F8FAFC"/>
+  <rect id="top-accent" data-pptx-role="decoration" x="0" y="0" width="1280" height="6" fill="#0F294A"/>
+
+  <g id="hero-left" data-pptx-bounds="56 64 736 592">
+    <g id="p01-tag-bg" data-pptx-authoring="preset" data-pptx-object="shape" data-pptx-prst="snip1Rect" data-pptx-frame="56 76 352 34" data-pptx-av-adj="val 18000" fill="#E2E8F0" stroke="none">
+      <path d="M 56 76 L 401.88 76 L 408 82.12 L 408 110 L 56 110 Z"/>
+    </g>
+    <text x="72" y="99" font-size="16" font-weight="bold" fill="#0F294A">语义层自动构建 · 阶段评测总账</text>
+
+    <text x="56" y="196" font-family="SimSun, Cambria, serif" font-size="52" font-weight="bold" fill="#0F294A">语义层自动构建汇报<tspan x="56" dy="68">三大基准、基线摸底与</tspan><tspan x="56" dy="68">WitnessGraph v1.1 实测</tspan></text>
+
+    <rect x="56" y="362" width="112" height="5" fill="url(#amberRuleGrad)"/>
+
+    <text x="56" y="410" font-size="22" fill="#1E293B"><tspan x="56" dy="0">统一免费 <tspan font-weight="bold" fill="#0F294A">Qwen3.8-27B</tspan> 与工程修复强基线严格配对，</tspan><tspan x="56" dy="34">完成 <tspan font-weight="bold" fill="#2563EB">357 个公开单元</tspan> 质量、速度与成本全量评测。</tspan></text>
+
+    <rect x="56" y="486" width="728" height="156" rx="4" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+    <rect x="56" y="486" width="5" height="156" fill="#0F294A"/>
+    <text x="80" y="518" font-size="16" font-weight="bold" fill="#2563EB">统一公平实验边界（零盲测泄露 · 官方黑盒评测器未改）</text>
+    <text x="80" y="550" font-size="18" fill="#1E293B"><tspan x="80" dy="0">· 底座模型：4 端口本地 Qwen3.8-27B（131k 上下文，enable_thinking=False）</tspan><tspan x="80" dy="30">· 基线升级：Coding Agent 采用工程修复版（同预算/同审计，0 溢出 0 格式错）</tspan><tspan x="80" dy="30">· 基准范围：OntologyBench T1 (99 湖) · Burr (58 库) · DABstep (Open-200)</tspan></text>
+  </g>
+
+  <g id="hero-right-panel" data-pptx-bounds="828 48 396 624">
+    <rect x="828" y="48" width="396" height="624" rx="4" fill="url(#navyPanelGrad)"/>
+
+    <text x="860" y="92" font-size="16" font-weight="bold" fill="#93C5FD">WITNESSGRAPH V1.1 实测锚点</text>
+    <line x1="860" y1="108" x2="1192" y2="108" stroke="#334155" stroke-width="1"/>
+
+    <use data-icon="tabler-outline/shield-check" x="860" y="132" width="32" height="32" fill="#34D399" stroke-width="2"/>
+    <text x="904" y="160" font-family="Arial, Microsoft YaHei, sans-serif" font-size="42" font-weight="bold" fill="#FFFFFF">357 / 357</text>
+    <text x="860" y="188" font-size="16" fill="#CBD5E1">100% 确定性交付 · 三基准均列 #1</text>
+
+    <line x1="860" y1="214" x2="1192" y2="214" stroke="#334155" stroke-width="1"/>
+
+    <use data-icon="tabler-outline/bolt" x="860" y="238" width="32" height="32" fill="#FBBF24" stroke-width="2"/>
+    <text x="904" y="266" font-family="Arial, Microsoft YaHei, sans-serif" font-size="42" font-weight="bold" fill="#FBBF24">3–30×</text>
+    <text x="860" y="294" font-size="16" fill="#CBD5E1">离线建图提速 · OB 仅 0.82h（vs 24.5h）</text>
+
+    <line x1="860" y1="320" x2="1192" y2="320" stroke="#334155" stroke-width="1"/>
+
+    <use data-icon="tabler-outline/coins" x="860" y="344" width="32" height="32" fill="#93C5FD" stroke-width="2"/>
+    <text x="904" y="372" font-family="Arial, Microsoft YaHei, sans-serif" font-size="42" font-weight="bold" fill="#FFFFFF">10–50×</text>
+    <text x="860" y="400" font-size="16" fill="#CBD5E1">输入 Token 降本 · L0 零成本匹敌 27B</text>
+
+    <rect x="856" y="432" width="340" height="212" rx="4" fill="#0B1F3A" stroke="#334155" stroke-width="1"/>
+    <text x="876" y="464" font-size="16" font-weight="bold" fill="#93C5FD">汇报结构导览（9 页）</text>
+    <text x="876" y="498" font-size="16" fill="#E2E8F0"><tspan x="876" dy="0">01  三大正交基准（P02–P04）</tspan><tspan x="876" dy="34">02  三种对比基线（P05）</tspan><tspan x="876" dy="34">03  基线全量实测（P06）</tspan><tspan x="876" dy="34">04  v1.1 实测与展望（P07–P09）</tspan></text>
+  </g>
+
+  <g id="footer" data-pptx-role="footer" data-pptx-bounds="56 680 1168 30" font-size="14" fill="#64748B">
+    <text x="56" y="700">2026-12-18 · 课题组阶段进展汇报 · 数据溯源：witnessgraph_v1_1_eval_report &amp; coding_agent_repair_eval_report</text>
+    <text x="1224" y="700" text-anchor="end">01 / 09</text>
+  </g>
+</svg>

@@ -1,0 +1,248 @@
+{
+ "EO": [
+  {
+   "groups": 18,
+   "deltas": {
+    "fraud_analytics": -1,
+    "general_analytics": -1,
+    "not_applicable": 0,
+    "mean_credit": 1,
+    "mean_mcc": 3,
+    "mean_account": 2,
+    "counterfactual_aci": 0,
+    "rate_change": 3,
+    "mcc_change": 0,
+    "filter_ids": 9,
+    "payment_ids": 8,
+    "group": -2,
+    "MCC_argmax": 0,
+    "ACI_argmax": 0,
+    "scheme_stat": 1,
+    "affected": 5,
+    "steer": 0,
+    "total_fees": 0
+   },
+   "p": 0.0478515625
+  },
+  {
+   "groups": 9,
+   "deltas": {
+    "easy::fraud_analytics": -1,
+    "easy::general_analytics": -1,
+    "easy::not_applicable": 0,
+    "hard::average_fee": 6,
+    "hard::counterfactual_aci": 0,
+    "hard::fee_delta": 3,
+    "hard::fee_ids": 17,
+    "hard::general_analytics": 4,
+    "hard::total_fees": 0
+   },
+   "p": 0.125
+  }
+ ],
+ "ED": [
+  {
+   "groups": 18,
+   "deltas": {
+    "fraud_analytics": -1,
+    "general_analytics": -3,
+    "not_applicable": 0,
+    "mean_credit": 1,
+    "mean_mcc": 7,
+    "mean_account": 4,
+    "counterfactual_aci": 0,
+    "rate_change": 2,
+    "mcc_change": 1,
+    "filter_ids": 6,
+    "payment_ids": 6,
+    "group": -1,
+    "MCC_argmax": 0,
+    "ACI_argmax": 0,
+    "scheme_stat": 3,
+    "affected": 1,
+    "steer": 0,
+    "total_fees": 0
+   },
+   "p": 0.0478515625
+  },
+  {
+   "groups": 9,
+   "deltas": {
+    "easy::fraud_analytics": -1,
+    "easy::general_analytics": -3,
+    "easy::not_applicable": 0,
+    "hard::average_fee": 12,
+    "hard::counterfactual_aci": 0,
+    "hard::fee_delta": 3,
+    "hard::fee_ids": 12,
+    "hard::general_analytics": 3,
+    "hard::total_fees": 0
+   },
+   "p": 0.25
+  }
+ ],
+ "CE": [
+  {
+   "groups": 18,
+   "deltas": {
+    "fraud_analytics": 1,
+    "general_analytics": 2,
+    "not_applicable": 0,
+    "mean_credit": -1,
+    "mean_mcc": -4,
+    "mean_account": 5,
+    "counterfactual_aci": 0,
+    "rate_change": -3,
+    "mcc_change": -1,
+    "filter_ids": 0,
+    "payment_ids": -6,
+    "group": 1,
+    "MCC_argmax": 0,
+    "ACI_argmax": 0,
+    "scheme_stat": 1,
+    "affected": -3,
+    "steer": 0,
+    "total_fees": 0
+   },
+   "p": 0.5126953125
+  },
+  {
+   "groups": 9,
+   "deltas": {
+    "easy::fraud_analytics": 1,
+    "easy::general_analytics": 2,
+    "easy::not_applicable": 0,
+    "hard::average_fee": 0,
+    "hard::counterfactual_aci": 0,
+    "hard::fee_delta": -4,
+    "hard::fee_ids": -6,
+    "hard::general_analytics": -1,
+    "hard::total_fees": 0
+   },
+   "p": 0.4375
+  }
+ ],
+ "OD": [
+  {
+   "groups": 18,
+   "deltas": {
+    "fraud_analytics": 0,
+    "general_analytics": -2,
+    "not_applicable": 0,
+    "mean_credit": 0,
+    "mean_mcc": 4,
+    "mean_account": 2,
+    "counterfactual_aci": 0,
+    "rate_change": -1,
+    "mcc_change": 1,
+    "filter_ids": -3,
+    "payment_ids": -2,
+    "group": 1,
+    "MCC_argmax": 0,
+    "ACI_argmax": 0,
+    "scheme_stat": 2,
+    "affected": -4,
+    "steer": 0,
+    "total_fees": 0
+   },
+   "p": 0.90234375
+  },
+  {
+   "groups": 9,
+   "deltas": {
+    "easy::fraud_analytics": 0,
+    "easy::general_analytics": -2,
+    "easy::not_applicable": 0,
+    "hard::average_fee": 6,
+    "hard::counterfactual_aci": 0,
+    "hard::fee_delta": 0,
+    "hard::fee_ids": -5,
+    "hard::general_analytics": -1,
+    "hard::total_fees": 0
+   },
+   "p": 0.875
+  }
+ ],
+ "CO": [
+  {
+   "groups": 18,
+   "deltas": {
+    "fraud_analytics": 0,
+    "general_analytics": 1,
+    "not_applicable": 0,
+    "mean_credit": 0,
+    "mean_mcc": -1,
+    "mean_account": 7,
+    "counterfactual_aci": 0,
+    "rate_change": 0,
+    "mcc_change": -1,
+    "filter_ids": 9,
+    "payment_ids": 2,
+    "group": -1,
+    "MCC_argmax": 0,
+    "ACI_argmax": 0,
+    "scheme_stat": 2,
+    "affected": 2,
+    "steer": 0,
+    "total_fees": 0
+   },
+   "p": 0.1171875
+  },
+  {
+   "groups": 9,
+   "deltas": {
+    "easy::fraud_analytics": 0,
+    "easy::general_analytics": 1,
+    "easy::not_applicable": 0,
+    "hard::average_fee": 6,
+    "hard::counterfactual_aci": 0,
+    "hard::fee_delta": -1,
+    "hard::fee_ids": 11,
+    "hard::general_analytics": 3,
+    "hard::total_fees": 0
+   },
+   "p": 0.1875
+  }
+ ],
+ "CD": [
+  {
+   "groups": 18,
+   "deltas": {
+    "fraud_analytics": 0,
+    "general_analytics": -1,
+    "not_applicable": 0,
+    "mean_credit": 0,
+    "mean_mcc": 3,
+    "mean_account": 9,
+    "counterfactual_aci": 0,
+    "rate_change": -1,
+    "mcc_change": 0,
+    "filter_ids": 6,
+    "payment_ids": 0,
+    "group": 0,
+    "MCC_argmax": 0,
+    "ACI_argmax": 0,
+    "scheme_stat": 4,
+    "affected": -2,
+    "steer": 0,
+    "total_fees": 0
+   },
+   "p": 0.1875
+  },
+  {
+   "groups": 9,
+   "deltas": {
+    "easy::fraud_analytics": 0,
+    "easy::general_analytics": -1,
+    "easy::not_applicable": 0,
+    "hard::average_fee": 12,
+    "hard::counterfactual_aci": 0,
+    "hard::fee_delta": -1,
+    "hard::fee_ids": 6,
+    "hard::general_analytics": 2,
+    "hard::total_fees": 0
+   },
+   "p": 0.3125
+  }
+ ]
+}

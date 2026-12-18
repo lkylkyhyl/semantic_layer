@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="utf-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="1280" height="720" viewBox="0 0 1280 720" font-family="&quot;黑体&quot;, sans-serif">
+<rect x="0" y="0" width="1280" height="720" fill="#FAFAFA" />
+<g id="shape-2" data-pptx-object="shape" data-pptx-frame="48 26 40 3" data-pptx-prst="rect" data-pptx-source-ref="slide:2" data-pptx-semantic-object="shape">
+<path d="M 48 26 L 88 26 L 88 29 L 48 29 Z" fill="#C84B31" stroke="none" data-pptx-part="geometry" />
+</g>
+<g id="shape-3" data-pptx-bounds="48 32 826.67 21.33">
+<text x="48" y="47" text-anchor="start" font-size="14" fill="#5B6472" font-weight="bold">03 / 工作一 / 实测数据</text>
+</g>
+<g id="shape-4" data-pptx-bounds="978.67 32 253.33 21.33">
+<text x="1232" y="47" text-anchor="end" font-size="14" fill="#5B6472">P04 / 10</text>
+</g>
+<g id="shape-5" data-pptx-bounds="48 48 1184 56">
+<text x="48" y="90" text-anchor="start" font-size="38" fill="#1B365D" font-weight="bold">三过程对比：准确率、耗时与 Token 开销</text>
+</g>
+<g id="shape-6" data-pptx-object="shape" data-pptx-frame="48 104.67 1184 1" data-pptx-prst="rect" data-pptx-source-ref="slide:6" data-pptx-semantic-object="shape">
+<path d="M 48 104.67 L 1232 104.67 L 1232 105.67 L 48 105.67 Z" fill="#D6DBE2" stroke="none" data-pptx-part="geometry" />
+</g>
+<g id="p04-dm-results-table" data-pptx-replace-with="table" data-pptx-fallback-sha256="be60661a63199432754a7dcfc2aa767bfd87373dd8453f964a5aa16d00e17fb3">
+<metadata type="application/json">{&quot;schema&quot;:&quot;ppt-master.semantic-table.v2&quot;,&quot;name&quot;:&quot;p04-dm-results-table&quot;,&quot;x&quot;:48,&quot;y&quot;:118,&quot;width&quot;:1184,&quot;height&quot;:332,&quot;header_rows&quot;:1,&quot;strict_grid&quot;:true,&quot;column_widths&quot;:[198,102,224,226,232,202],&quot;row_heights&quot;:[34,42,42,42,42,42,42,46],&quot;style&quot;:{&quot;font_family&quot;:&quot;黑体&quot;,&quot;font_size&quot;:12.6,&quot;header_font_size&quot;:13.0,&quot;header_fill&quot;:&quot;#1B365D&quot;,&quot;header_text&quot;:&quot;#FFFFFF&quot;,&quot;body_fill&quot;:&quot;#FFFFFF&quot;,&quot;band_fill&quot;:&quot;#F1F3F6&quot;,&quot;band_row&quot;:false,&quot;body_text&quot;:&quot;#1F2937&quot;,&quot;border_color&quot;:&quot;#D6DBE2&quot;,&quot;border_width&quot;:1,&quot;valign&quot;:&quot;middle&quot;,&quot;padding&quot;:{&quot;left&quot;:6,&quot;right&quot;:6,&quot;top&quot;:3,&quot;bottom&quot;:3},&quot;lang&quot;:&quot;zh-CN&quot;},&quot;columns&quot;:[{&quot;align&quot;:&quot;l&quot;,&quot;bold&quot;:true,&quot;text&quot;:&quot;过程 · 基准&quot;},{&quot;align&quot;:&quot;ctr&quot;,&quot;bold&quot;:true,&quot;text&quot;:&quot;规模(全/同)&quot;},{&quot;align&quot;:&quot;ctr&quot;,&quot;bold&quot;:true,&quot;text&quot;:&quot;基线 (Acc / 耗时 / Tok)&quot;},{&quot;align&quot;:&quot;ctr&quot;,&quot;bold&quot;:true,&quot;text&quot;:&quot;同步 DM (Acc / 耗时 / Tok)&quot;},{&quot;align&quot;:&quot;ctr&quot;,&quot;bold&quot;:true,&quot;text&quot;:&quot;异步 DM (Acc / 耗时 / Tok)&quot;},{&quot;align&quot;:&quot;ctr&quot;,&quot;bold&quot;:true,&quot;text&quot;:&quot;配对净变化 (同步 / 异步)&quot;}],&quot;rows&quot;:[[{&quot;align&quot;:&quot;l&quot;,&quot;fill&quot;:&quot;#FFFFFF&quot;,&quot;bold&quot;:true,&quot;text&quot;:&quot;检索 · DABstep B2&quot;},{&quot;align&quot;:&quot;ctr&quot;,&quot;fill&quot;:&quot;#FFFFFF&quot;,&quot;text&quot;:&quot;100 / 100&quot;},{&quot;align&quot;:&quot;ctr&quot;,&quot;fill&quot;:&quot;#FFFFFF&quot;,&quot;text&quot;:&quot;10.0% / 75.9s / 91.1k&quot;},{&quot;align&quot;:&quot;ctr&quot;,&quot;fill&quot;:&quot;#FFFFFF&quot;,&quot;bold&quot;:true,&quot;color&quot;:&quot;#1B365D&quot;,&quot;text&quot;:&quot;14.0% / 80.7s / 96.4k&quot;},{&quot;align&quot;:&quot;ctr&quot;,&quot;fill&quot;:&quot;#FFFFFF&quot;,&quot;text&quot;:&quot;13.0% / 76.2s / 108.9k&quot;},{&quot;align&quot;:&quot;ctr&quot;,&quot;fill&quot;:&quot;#FFFFFF&quot;,&quot;bold&quot;:true,&quot;color&quot;:&quot;#1B365D&quot;,&quot;text&quot;:&quot;+4 (+5/-1) / +3 (+4/-1)&quot;}],[{&quot;align&quot;:&quot;l&quot;,&quot;fill&quot;:&quot;#F1F3F6&quot;,&quot;bold&quot;:true,&quot;text&quot;:&quot;检索 · DocFinQA&quot;},{&quot;align&quot;:&quot;ctr&quot;,&quot;fill&quot;:&quot;#F1F3F6&quot;,&quot;text&quot;:&quot;350 / 100&quot;},{&quot;align&quot;:&quot;ctr&quot;,&quot;fill&quot;:&quot;#F1F3F6&quot;,&quot;text&quot;:&quot;38.9% / 51.0s / 77.7k&quot;},{&quot;align&quot;:&quot;ctr&quot;,&quot;fill&quot;:&quot;#F1F3F6&quot;,&quot;bold&quot;:true,&quot;color&quot;:&quot;#1B365D&quot;,&quot;text&quot;:&quot;43.0% / 51.4s / 75.2k&quot;},{&quot;align&quot;:&quot;ctr&quot;,&quot;fill&quot;:&quot;#F1F3F6&quot;,&quot;text&quot;:&quot;37.7% / 53.9s / 84.3k&quot;},{&quot;align&quot;:&quot;ctr&quot;,&quot;fill&quot;:&quot;#F1F3F6&quot;,&quot;bold&quot;:true,&quot;color&quot;:&quot;#1B365D&quot;,&quot;text&quot;:&quot;+1 (+7/-6) / −3 (+15/-18)&quot;}],[{&quot;align&quot;:&quot;l&quot;,&quot;fill&quot;:&quot;#FFFFFF&quot;,&quot;bold&quot;:true,&quot;text&quot;:&quot;检索 · FinanceBench&quot;},{&quot;align&quot;:&quot;ctr&quot;,&quot;fill&quot;:&quot;#FFFFFF&quot;,&quot;text&quot;:&quot;150 / 100&quot;},{&quot;align&quot;:&quot;ctr&quot;,&quot;fill&quot;:&quot;#FFFFFF&quot;,&quot;bold&quot;:true,&quot;text&quot;:&quot;34.7% / 25.0s / 70.0k&quot;},{&quot;align&quot;:&quot;ctr&quot;,&quot;fill&quot;:&quot;#FFFFFF&quot;,&quot;text&quot;:&quot;31.0% / 28.2s / 70.3k&quot;},{&quot;align&quot;:&quot;ctr&quot;,&quot;fill&quot;:&quot;#FFFFFF&quot;,&quot;text&quot;:&quot;32.7% / 28.9s / 94.3k&quot;},{&quot;align&quot;:&quot;ctr&quot;,&quot;fill&quot;:&quot;#FFFFFF&quot;,&quot;text&quot;:&quot;−1 (+0/-1) / −3 (+0/-3)&quot;}],[{&quot;align&quot;:&quot;l&quot;,&quot;fill&quot;:&quot;#F1F3F6&quot;,&quot;bold&quot;:true,&quot;text&quot;:&quot;检索 · FinMMDocR&quot;},{&quot;align&quot;:&quot;ctr&quot;,&quot;fill&quot;:&quot;#F1F3F6&quot;,&quot;text&quot;:&quot;600 / 100&quot;},{&quot;align&quot;:&quot;ctr&quot;,&quot;fill&quot;:&quot;#F1F3F6&quot;,&quot;text&quot;:&quot;33.0% / 36.3s / 76.2k&quot;},{&quot;align&quot;:&quot;ctr&quot;,&quot;fill&quot;:&quot;#F1F3F6&quot;,&quot;bold&quot;:true,&quot;color&quot;:&quot;#1B365D&quot;,&quot;text&quot;:&quot;31.0%* / 33.5s / 72.1k&quot;},{&quot;align&quot;:&quot;ctr&quot;,&quot;fill&quot;:&quot;#F1F3F6&quot;,&quot;text&quot;:&quot;32.0% / 39.3s / 85.4k&quot;},{&quot;align&quot;:&quot;ctr&quot;,&quot;fill&quot;:&quot;#F1F3F6&quot;,&quot;bold&quot;:true,&quot;color&quot;:&quot;#1B365D&quot;,&quot;text&quot;:&quot;+2 (+4/-2) / −2 (+30/-32)&quot;}],[{&quot;align&quot;:&quot;l&quot;,&quot;fill&quot;:&quot;#FFFFFF&quot;,&quot;bold&quot;:true,&quot;text&quot;:&quot;剪枝 · DABstep B2&quot;},{&quot;align&quot;:&quot;ctr&quot;,&quot;fill&quot;:&quot;#FFFFFF&quot;,&quot;text&quot;:&quot;100 / 100&quot;},{&quot;align&quot;:&quot;ctr&quot;,&quot;fill&quot;:&quot;#FFFFFF&quot;,&quot;text&quot;:&quot;9.0% / 67.6s / 88.3k&quot;},{&quot;align&quot;:&quot;ctr&quot;,&quot;fill&quot;:&quot;#FFFFFF&quot;,&quot;text&quot;:&quot;10.0% / 74.7s / 78.2k&quot;},{&quot;align&quot;:&quot;ctr&quot;,&quot;fill&quot;:&quot;#FFFFFF&quot;,&quot;text&quot;:&quot;10.0% / 73.7s / 78.3k&quot;},{&quot;align&quot;:&quot;ctr&quot;,&quot;fill&quot;:&quot;#FFFFFF&quot;,&quot;text&quot;:&quot;+1 / +1 (Tok −11.5%)&quot;}],[{&quot;align&quot;:&quot;l&quot;,&quot;fill&quot;:&quot;#F1F3F6&quot;,&quot;bold&quot;:true,&quot;text&quot;:&quot;剪枝 · DocFinQA&quot;},{&quot;align&quot;:&quot;ctr&quot;,&quot;fill&quot;:&quot;#F1F3F6&quot;,&quot;text&quot;:&quot;350 / 120&quot;},{&quot;align&quot;:&quot;ctr&quot;,&quot;fill&quot;:&quot;#F1F3F6&quot;,&quot;text&quot;:&quot;37.7% / 50.5s / 77.5k&quot;},{&quot;align&quot;:&quot;ctr&quot;,&quot;fill&quot;:&quot;#F1F3F6&quot;,&quot;text&quot;:&quot;40.8% / 50.1s / 72.7k&quot;},{&quot;align&quot;:&quot;ctr&quot;,&quot;fill&quot;:&quot;#F1F3F6&quot;,&quot;bold&quot;:true,&quot;color&quot;:&quot;#2E6F7E&quot;,&quot;text&quot;:&quot;38.9% / 49.6s / 66.8k&quot;},{&quot;align&quot;:&quot;ctr&quot;,&quot;fill&quot;:&quot;#F1F3F6&quot;,&quot;bold&quot;:true,&quot;color&quot;:&quot;#2E6F7E&quot;,&quot;text&quot;:&quot;+2 / +5 (Tok −13.8%)&quot;}],[{&quot;align&quot;:&quot;l&quot;,&quot;fill&quot;:&quot;#FFFFFF&quot;,&quot;bold&quot;:true,&quot;text&quot;:&quot;建图 · FinMMDocR QA&quot;},{&quot;align&quot;:&quot;ctr&quot;,&quot;fill&quot;:&quot;#FFFFFF&quot;,&quot;text&quot;:&quot;516 / 154&quot;},{&quot;align&quot;:&quot;ctr&quot;,&quot;fill&quot;:&quot;#FFFFFF&quot;,&quot;paragraphs&quot;:[&quot;36.6% (189/516)&quot;,&quot;均耗时 32.6s (G0)&quot;]},{&quot;align&quot;:&quot;ctr&quot;,&quot;fill&quot;:&quot;#FFFFFF&quot;,&quot;bold&quot;:true,&quot;color&quot;:&quot;#1B365D&quot;,&quot;paragraphs&quot;:[&quot;35.7%* (配对 37.9%)&quot;,&quot;均耗时 31.4s (G3)&quot;]},{&quot;align&quot;:&quot;ctr&quot;,&quot;fill&quot;:&quot;#FFFFFF&quot;,&quot;paragraphs&quot;:[&quot;36.8% (配对 38.2%)&quot;,&quot;均耗时 34.5s (G4)&quot;]},{&quot;align&quot;:&quot;ctr&quot;,&quot;fill&quot;:&quot;#FFFFFF&quot;,&quot;bold&quot;:true,&quot;color&quot;:&quot;#C84B31&quot;,&quot;text&quot;:&quot;+1 (+7/-6) / −5 (+16/-21)&quot;}]]}</metadata>
+<rect x="48" y="118" width="1184" height="34" fill="#1B365D" stroke="none" />
+<rect x="48" y="152" width="1184" height="42" fill="#FFFFFF" stroke="none" />
+<rect x="48" y="194" width="1184" height="42" fill="#F1F3F6" stroke="none" />
+<rect x="48" y="236" width="1184" height="42" fill="#FFFFFF" stroke="none" />
+<rect x="48" y="278" width="1184" height="42" fill="#F1F3F6" stroke="none" />
+<rect x="48" y="320" width="1184" height="42" fill="#FFFFFF" stroke="none" />
+<rect x="48" y="362" width="1184" height="42" fill="#F1F3F6" stroke="none" />
+<rect x="48" y="404" width="1184" height="46" fill="#FFFFFF" stroke="none" />
+<rect x="48" y="118" width="1184" height="332" fill="none" stroke="#D6DBE2" stroke-width="1" />
+<line x1="48" y1="152" x2="1232" y2="152" stroke="#D6DBE2" stroke-width="1" />
+<line x1="48" y1="194" x2="1232" y2="194" stroke="#D6DBE2" stroke-width="1" />
+<line x1="48" y1="236" x2="1232" y2="236" stroke="#D6DBE2" stroke-width="1" />
+<line x1="48" y1="278" x2="1232" y2="278" stroke="#D6DBE2" stroke-width="1" />
+<line x1="48" y1="320" x2="1232" y2="320" stroke="#D6DBE2" stroke-width="1" />
+<line x1="48" y1="362" x2="1232" y2="362" stroke="#D6DBE2" stroke-width="1" />
+<line x1="48" y1="404" x2="1232" y2="404" stroke="#D6DBE2" stroke-width="1" />
+<line x1="246" y1="118" x2="246" y2="450" stroke="#D6DBE2" stroke-width="1" />
+<line x1="348" y1="118" x2="348" y2="450" stroke="#D6DBE2" stroke-width="1" />
+<line x1="572" y1="118" x2="572" y2="450" stroke="#D6DBE2" stroke-width="1" />
+<line x1="798" y1="118" x2="798" y2="450" stroke="#D6DBE2" stroke-width="1" />
+<line x1="1030" y1="118" x2="1030" y2="450" stroke="#D6DBE2" stroke-width="1" />
+<text x="54" y="137.47" text-anchor="start" font-size="13" fill="#FFFFFF" font-weight="bold">过程 · 基准</text>
+<text x="297" y="137.47" text-anchor="middle" font-size="13" fill="#FFFFFF" font-weight="bold">规模(全/同)</text>
+<text x="460" y="137.47" text-anchor="middle" font-size="13" fill="#FFFFFF" font-weight="bold">基线 (Acc / 耗时 / Tok)</text>
+<text x="685" y="137.47" text-anchor="middle" font-size="13" fill="#FFFFFF" font-weight="bold">同步 DM (Acc / 耗时 / Tok)</text>
+<text x="914" y="137.47" text-anchor="middle" font-size="13" fill="#FFFFFF" font-weight="bold">异步 DM (Acc / 耗时 / Tok)</text>
+<text x="1131" y="137.47" text-anchor="middle" font-size="13" fill="#FFFFFF" font-weight="bold">配对净变化 (同步 / 异步)</text>
+<text x="54" y="175.39" text-anchor="start" font-size="12.6" fill="#1F2937" font-weight="bold">检索 · DABstep B2</text>
+<text x="297" y="175.39" text-anchor="middle" font-size="12.6" fill="#1F2937">100 / 100</text>
+<text x="460" y="175.39" text-anchor="middle" font-size="12.6" fill="#1F2937">10.0% / 75.9s / 91.1k</text>
+<text x="685" y="175.39" text-anchor="middle" font-size="12.6" fill="#1B365D" font-weight="bold">14.0% / 80.7s / 96.4k</text>
+<text x="914" y="175.39" text-anchor="middle" font-size="12.6" fill="#1F2937">13.0% / 76.2s / 108.9k</text>
+<text x="1131" y="175.39" text-anchor="middle" font-size="12.6" fill="#1B365D" font-weight="bold">+4 (+5/-1) / +3 (+4/-1)</text>
+<text x="54" y="217.39" text-anchor="start" font-size="12.6" fill="#1F2937" font-weight="bold">检索 · DocFinQA</text>
+<text x="297" y="217.39" text-anchor="middle" font-size="12.6" fill="#1F2937">350 / 100</text>
+<text x="460" y="217.39" text-anchor="middle" font-size="12.6" fill="#1F2937">38.9% / 51.0s / 77.7k</text>
+<text x="685" y="217.39" text-anchor="middle" font-size="12.6" fill="#1B365D" font-weight="bold">43.0% / 51.4s / 75.2k</text>
+<text x="914" y="217.39" text-anchor="middle" font-size="12.6" fill="#1F2937">37.7% / 53.9s / 84.3k</text>
+<text x="1131" y="217.39" text-anchor="middle" font-size="12.6" fill="#1B365D" font-weight="bold">+1 (+7/-6) / −3 (+15/-18)</text>
+<text x="54" y="259.39" text-anchor="start" font-size="12.6" fill="#1F2937" font-weight="bold">检索 · FinanceBench</text>
+<text x="297" y="259.39" text-anchor="middle" font-size="12.6" fill="#1F2937">150 / 100</text>
+<text x="460" y="259.39" text-anchor="middle" font-size="12.6" fill="#1F2937" font-weight="bold">34.7% / 25.0s / 70.0k</text>
+<text x="685" y="259.39" text-anchor="middle" font-size="12.6" fill="#1F2937">31.0% / 28.2s / 70.3k</text>
+<text x="914" y="259.39" text-anchor="middle" font-size="12.6" fill="#1F2937">32.7% / 28.9s / 94.3k</text>
+<text x="1131" y="259.39" text-anchor="middle" font-size="12.6" fill="#1F2937">−1 (+0/-1) / −3 (+0/-3)</text>
+<text x="54" y="301.39" text-anchor="start" font-size="12.6" fill="#1F2937" font-weight="bold">检索 · FinMMDocR</text>
+<text x="297" y="301.39" text-anchor="middle" font-size="12.6" fill="#1F2937">600 / 100</text>
+<text x="460" y="301.39" text-anchor="middle" font-size="12.6" fill="#1F2937">33.0% / 36.3s / 76.2k</text>
+<text x="685" y="301.39" text-anchor="middle" font-size="12.6" fill="#1B365D" font-weight="bold">31.0%* / 33.5s / 72.1k</text>
+<text x="914" y="301.39" text-anchor="middle" font-size="12.6" fill="#1F2937">32.0% / 39.3s / 85.4k</text>
+<text x="1131" y="301.39" text-anchor="middle" font-size="12.6" fill="#1B365D" font-weight="bold">+2 (+4/-2) / −2 (+30/-32)</text>
+<text x="54" y="343.39" text-anchor="start" font-size="12.6" fill="#1F2937" font-weight="bold">剪枝 · DABstep B2</text>
+<text x="297" y="343.39" text-anchor="middle" font-size="12.6" fill="#1F2937">100 / 100</text>
+<text x="460" y="343.39" text-anchor="middle" font-size="12.6" fill="#1F2937">9.0% / 67.6s / 88.3k</text>
+<text x="685" y="343.39" text-anchor="middle" font-size="12.6" fill="#1F2937">10.0% / 74.7s / 78.2k</text>
+<text x="914" y="343.39" text-anchor="middle" font-size="12.6" fill="#1F2937">10.0% / 73.7s / 78.3k</text>
+<text x="1131" y="343.39" text-anchor="middle" font-size="12.6" fill="#1F2937">+1 / +1 (Tok −11.5%)</text>
+<text x="54" y="385.39" text-anchor="start" font-size="12.6" fill="#1F2937" font-weight="bold">剪枝 · DocFinQA</text>
+<text x="297" y="385.39" text-anchor="middle" font-size="12.6" fill="#1F2937">350 / 120</text>
+<text x="460" y="385.39" text-anchor="middle" font-size="12.6" fill="#1F2937">37.7% / 50.5s / 77.5k</text>
+<text x="685" y="385.39" text-anchor="middle" font-size="12.6" fill="#1F2937">40.8% / 50.1s / 72.7k</text>
+<text x="914" y="385.39" text-anchor="middle" font-size="12.6" fill="#2E6F7E" font-weight="bold">38.9% / 49.6s / 66.8k</text>
+<text x="1131" y="385.39" text-anchor="middle" font-size="12.6" fill="#2E6F7E" font-weight="bold">+2 / +5 (Tok −13.8%)</text>
+<text x="54" y="429.39" text-anchor="start" font-size="12.6" fill="#1F2937" font-weight="bold">建图 · FinMMDocR QA</text>
+<text x="297" y="429.39" text-anchor="middle" font-size="12.6" fill="#1F2937">516 / 154</text>
+<text x="460" y="421.08" text-anchor="middle" font-size="12.6" fill="#1F2937">36.6% (189/516)</text>
+<text x="460" y="437.71" text-anchor="middle" font-size="12.6" fill="#1F2937">均耗时 32.6s (G0)</text>
+<text x="685" y="421.08" text-anchor="middle" font-size="12.6" fill="#1B365D" font-weight="bold">35.7%* (配对 37.9%)</text>
+<text x="685" y="437.71" text-anchor="middle" font-size="12.6" fill="#1B365D" font-weight="bold">均耗时 31.4s (G3)</text>
+<text x="914" y="421.08" text-anchor="middle" font-size="12.6" fill="#1F2937">36.8% (配对 38.2%)</text>
+<text x="914" y="437.71" text-anchor="middle" font-size="12.6" fill="#1F2937">均耗时 34.5s (G4)</text>
+<text x="1131" y="429.39" text-anchor="middle" font-size="12.6" fill="#C84B31" font-weight="bold">+1 (+7/-6) / −5 (+16/-21)</text>
+</g>
+<g id="p04-left" data-pptx-bounds="48 464 576 178">
+<rect x="48" y="464" width="576" height="178" fill="#F1F3F6" stroke="none" />
+<rect x="48" y="464" width="4" height="178" fill="#1B365D" />
+<text x="66" y="490.52" text-anchor="start" font-size="16.5" fill="#1B365D" font-weight="bold">建图 Stage 3A 离线建图指标与相对纯检索 R0 的增益</text>
+<text x="66" y="514.82" text-anchor="start" font-size="14" fill="#1F2937"><tspan font-weight="bold" fill="#1F2937">• Stage 3A 建图耗时 / 验卡率（400 文档）：</tspan><tspan>基线 G0 为 24.49s / 24.7%（0</tspan></text>
+<text x="66" y="535.02" text-anchor="start" font-size="14" fill="#1F2937">丢弃）；同步 G3 提速至 22.08s（−9.8%）/ 66.2%；异步 G4 为 23.94s（−</text>
+<text x="66" y="555.22" text-anchor="start" font-size="14" fill="#1F2937">2.2%）/ 67.8%，但抢跑丢弃 1,326,891 tok。</text>
+<text x="66" y="580.92" text-anchor="start" font-size="14" fill="#1F2937"><tspan font-weight="bold" fill="#1F2937">• 离线建图本身有效：</tspan><tspan>对比无建图纯检索基线 R0，同题配对下结构化建图最</tspan></text>
+<text x="66" y="601.12" text-anchor="start" font-size="14" fill="#1F2937">高提升 +5.27 pp（p=0.0026），在线 QA 提速 3.1–4.9s；但叠加零样本 DM 后</text>
+<text x="66" y="621.32" text-anchor="start" font-size="14" fill="#1F2937">增量很小。</text>
+</g>
+<g id="p04-right" data-pptx-bounds="656 464 576 178">
+<rect x="656" y="464" width="576" height="178" fill="#F1F3F6" stroke="none" />
+<rect x="656" y="464" width="4" height="178" fill="#2E6F7E" />
+<text x="674" y="490.52" text-anchor="start" font-size="16.5" fill="#2E6F7E" font-weight="bold">核心对比规律：同步与异步按过程特性分化</text>
+<text x="674" y="514.82" text-anchor="start" font-size="14" fill="#1F2937"><tspan font-weight="bold" fill="#1F2937">• 检索与建图偏向同步：</tspan><tspan>强状态依赖过程中，同步 R3/G3 在 5 项中有 4 项取</tspan></text>
+<text x="674" y="535.02" text-anchor="start" font-size="14" fill="#1F2937">得正净变化（+4/+1/+2/+1），异步 R4/G4 普遍多耗 token 且净题数落后</text>
+<text x="674" y="555.22" text-anchor="start" font-size="14" fill="#1F2937">（DocFinQA −3、FinMMDocR −2、建图 −5）。</text>
+<text x="674" y="580.92" text-anchor="start" font-size="14" fill="#1F2937"><tspan font-weight="bold" fill="#1F2937">• 超长文剪枝异步最优：</tspan><tspan>DocFinQA 350 题上异步 C5 同步实现准确率提升</tspan></text>
+<text x="674" y="601.12" text-anchor="start" font-size="14" fill="#1F2937">（38.9% vs 37.7%，净 +5）、耗时降低（49.6s vs 50.5s）与输入 token 减少</text>
+<text x="674" y="621.32" text-anchor="start" font-size="14" fill="#1F2937">13.8%（66.8k vs 77.5k）。</text>
+</g>
+<rect x="48" y="657.33" width="1184" height="1" fill="#D6DBE2" />
+<g id="footer-note" data-pptx-bounds="48 664 1184 30"><text x="48" y="683" text-anchor="start" font-size="13" fill="#5B6472">注：准确率按各臂全分母展示；* 同步子集同题自动判分配对为 FinMMDocR R3 35.2% vs R0 33.0%（+2），建图 G3 37.9% vs G0 37.1%（+1），G4 配对 38.2% vs 39.2%（−5）。</text></g>
+</svg>
