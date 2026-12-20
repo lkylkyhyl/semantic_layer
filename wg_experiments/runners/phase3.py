@@ -226,8 +226,20 @@ def freeze(args,target,arm,unit,schema_hash=None):
     directory = args.out_dir/arm/"builds"/unit.replace("/","-")
     job = dict(target=target,arm=arm,unit=unit,directory=str(directory),schema_hash=schema_hash,
                workers=args.workers,base_url=args.base_url,versions=args.versions)
+    # Disabled neural services: preserve an existing build's empty model-name
+    # environment. The worker still checks revision, physical manifest, full
+    # signature, degradation and the entire release chain before any resume.
+    env = os.environ.copy()
+    marker = directory/"build.json"
+    if env.get("WG_NEURAL","0")=="0" and marker.is_file():
+        previous = json.loads(marker.read_bytes())
+        unconfigured = fingerprint(args.versions["build_revision"],target,unit,arm,
+                                   previous["manifest"],("0","",""))
+        if previous["signature"]==unconfigured and not any(previous.get("neural_usage",{}).values()):
+            env.pop("WG_EMBED_MODEL",None)
+            env.pop("WG_RERANK_MODEL",None)
     subprocess.run([sys.executable,"-B","-m","wg_experiments.runners.phase3"],cwd=ROOT,
-                   input=json.dumps(job),text=True,check=True)
+                   input=json.dumps(job),text=True,check=True,env=env)
     info = json.loads((directory/"build.json").read_text())
     return info,_verify(directory,info)
 

@@ -103,7 +103,7 @@ class Relation:
     def __post_init__(self):
         self.synthetic = frozenset(h.name for h in self.members[0].headers if
             (not h.raw.strip() and not any(p.strip() for p in h.path))
-            or re.fullmatch(r"column\d+","".join(tokens(h.name)))) if self.members else frozenset()
+            or re.fullmatch(r"column\d{3,}","".join(tokens(h.name)))) if self.members else frozenset()
 
     @property
     def suppressed(self):

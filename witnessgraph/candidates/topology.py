@@ -258,6 +258,8 @@ def _inheritance_candidates(relations,joins):
         if not j.declared or j.left==j.right:
             continue
         child,parent = relations[j.left],relations[j.right]
+        if not child.ddl or not parent.ddl:
+            continue
         if (child.physical(child.ddl.primary_key)!=j.source_cols or
                 parent.physical(parent.ddl.primary_key)!=tuple(y for _,y in j.pairs)):
             continue
@@ -290,18 +292,21 @@ def _inheritance_candidates(relations,joins):
 
 
 def _hierarchy(pool,rel,key,j,target,eligible):
-    if (not rel.ddl or not j.declared or rel is target or not target.ddl
-            or set(rel.physical(rel.ddl.primary_key))!={x for x,_ in j.pairs}
-            or set(target.physical(target.ddl.primary_key))!={y for _,y in j.pairs}):
+    if not rel.ddl or not j.declared or rel is target or not target.ddl:
+        return
+    src,dst = rel.physical(rel.ddl.primary_key),target.physical(target.ddl.primary_key)
+    if set(src)!={x for x,_ in j.pairs} or set(dst)!={y for _,y in j.pairs}:
         return
     name = key+":layout"
-    options = ("LOCAL","SAME_CONCEPT","PK_INHERITANCE")
+    options = ("LOCAL","SAME_CONCEPT")
+    if len(src)==len(dst)==len(j.pairs) and dict(zip(src,dst))==dict(j.pairs):
+        options += ("PK_INHERITANCE",)
     evidence = j.evidence
     ratings = {}
     if any(f.target==target.ddl.name and rel.physical(f.columns)!=j.source_cols for f in rel.ddl.foreign_keys):
         # A second participant cannot be silently converted to the same subject.
         options = ("LOCAL",)
-    elif j.id in eligible:
+    elif "PK_INHERITANCE" in options and j.id in eligible:
         anchors = (*eligible[j.id],target.context.root)
         ctx = min((r.context for r in pool.relations if r.context.root in anchors),key=lambda c:_RANK[c.completeness])
         ev = ctx.evidence("DECLARED_SUBSET_ROLES",dict(child=rel.context.root,parent=target.context.root,
@@ -605,14 +610,16 @@ def _layout_dependencies(pool,key,relations):
         pool.factors.append(tabulate(pool.domains,(key,slot),legal))
 
 
-def member_key_verified(rel,col):
+def member_key_verified(rel,col,*,key_only=False):
     """Equality of all payload cells, including order, is sufficient for replicas."""
     if len(rel.members)==1:
         return rel.index.unique_pli((col,))
     head = rel.members[0].scan()
-    if not all(t.scan().equals(head) for t in rel.members[1:]):
+    if not len(head) or head[col].null_count or pc.count_distinct(head[col]).as_py()!=len(head):
         return False
-    return bool(len(head) and not head[col].null_count and pc.count_distinct(head[col]).as_py()==len(head))
+    if key_only:
+        return all(t.scan()[col].equals(head[col]) for t in rel.members[1:])
+    return all(t.scan().equals(head) for t in rel.members[1:])
 
 
 def _stars(relations,joins):
@@ -620,6 +627,7 @@ def _stars(relations,joins):
     from .keys import identifier_role
 
     centers = defaultdict(set)
+    divergent = set()
     by_id = {r.id:r for r in relations}
     for r in relations:
         parts = tokens(re.sub(r"\s*\(\d+\)$","",r.name))
@@ -629,27 +637,47 @@ def _stars(relations,joins):
         for c in r.columns:
             role = identifier_role(c)
             if (not role or role.qualifier or not role.stem or c in r.synthetic or
-                    _words("_".join(role.stem))!=name or not member_key_verified(r,c)):
+                    _words("_".join(role.stem))!=name):
                 continue
             if r.ddl and r.ddl.primary_key and r.physical(r.ddl.primary_key)!=(c,):
                 continue
+            if not member_key_verified(r,c):
+                if len(r.members)==1 or not member_key_verified(r,c,key_only=True):
+                    continue
+                divergent.add((r.id,_words(c)))
             centers[_words(c)].add(r.id)
     potential = defaultdict(dict)
     for j in joins:
-        if j.declared or j.kind!="STRICT_FK" or len(j.pairs)!=1 or j.left==j.right or j.right_layout:
+        if (j.declared or j.kind!="STRICT_FK" or len(j.pairs)!=1 or j.left==j.right
+                or j.left_layout or j.right_layout):
             continue
         x,y = j.pairs[0]
         role = _words(x)
-        if _words(y)!=role or centers.get(role)!={j.left}:
+        if _words(y)!=role or len(centers.get(role,()))!=1:
             continue
-        satellite = by_id[j.right]
-        if (not member_key_verified(satellite,y) or not set(satellite.columns)-{y}
+        hub, = centers[role]
+        # A single center is the referenced key. Identical replicas are
+        # unique only within each member, so only the outward FK is valid.
+        if len(by_id[hub].members)==1:
+            if j.right!=hub:
+                continue
+            satellite,col = by_id[j.left],x
+        else:
+            if j.left!=hub:
+                continue
+            satellite,col = by_id[j.right],y
+        if (not member_key_verified(satellite,col) or not set(satellite.columns)-{col}
                 or j.stats.nulls or j.matched_distinct<2):
             continue
-        potential[j.left,role][j.right] = j
+        potential[hub,role][satellite.id] = j
     stars,blocked = {},set()
     for (hub,role),peers in potential.items():
         if len(peers)<2:
+            continue
+        # Matching keys with divergent payloads cannot certify a replica
+        # star, nor do they justify a clique between its satellites.
+        blocked.update((rid,other,role) for rid in peers for other in peers if rid!=other)
+        if (hub,role) in divergent:
             continue
         center = by_id[hub]
         for rid,j in peers.items():
@@ -657,15 +685,15 @@ def _stars(relations,joins):
             if any(satellite.index.data.equals(by_id[other].index.data) for other in peers if rid!=other):
                 continue
             ctx = min((center.context,satellite.context),key=lambda c:_RANK[c.completeness])
-            ev = ctx.evidence("HUB_SATELLITE",dict(hub=center.context.root,key=j.source_cols,
+            x,y = j.pairs[0]
+            ev = ctx.evidence("HUB_SATELLITE",dict(hub=center.context.root,key=(x if j.left==hub else y,),
                 members=[t.locator for t in center.members],satellite=satellite.context.root,
                 member_key_verified=True,member_rows=[t.rows for t in center.members]),
                 anchors=(center.context.root,satellite.context.root))
             stars[j.id] = replace(j,evidence=(ev,*j.evidence))
-            satellite.diagnostics.setdefault("filtered_roles",{}).setdefault((j.pairs[0][1],),{})[
-                hub,j.pairs[0][0]] = ("HUB_SATELLITE_REVERSE",)
-            blocked.add((rid,hub,role))
-            blocked.update((rid,other,role) for other in peers if other!=rid)
+            by_id[j.right].diagnostics.setdefault("filtered_roles",{}).setdefault((y,),{})[
+                j.left,x] = ("HUB_SATELLITE_REVERSE",)
+            blocked.add((j.right,j.left,role))
     filtered = [stars.get(j.id,j) for j in joins if j.declared or len(j.pairs)!=1 or
                 (j.left,j.right,_words(j.source_cols[0])) not in blocked]
     return filtered,set(stars)

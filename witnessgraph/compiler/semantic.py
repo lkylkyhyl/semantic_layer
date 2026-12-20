@@ -776,7 +776,7 @@ def burr_views(graph,model,coverage,reasons):
                         # The ordered key occurrences must encode identical suffixes.
                         src = re.findall("@@(.*?)@@",classes[parent]["id"])
                         dst = re.findall("@@(.*?)@@",classes[target]["id"])
-                        if not src or list(zip(src,dst,strict=True))!=pairs:
+                        if not src or len(src)!=len(dst) or len(src)!=len(pairs) or dict(zip(src,dst))!=dict(pairs):
                             raise ValueError("incompatible inherited URI")
                         classes[parent].setdefault("subClassOf",[]).append(ancestor)
                         inherited.update(pairs)

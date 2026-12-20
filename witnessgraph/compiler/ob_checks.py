@@ -344,12 +344,17 @@ def _check_layout(con,name,ext,binding,n):
     require(n==t.rows*len(positions),"period multiplicity changed")
     columns = [h.safe for h in t.headers]
     keep = [quote(c) for i,c in enumerate(columns) if i not in positions]
+    occupied = {c[0].casefold() for c in con.execute("DESCRIBE "+parent).fetchall()}
+    row = "__wg_rn"
+    while row in occupied:
+        row += "_"
+    numbered = f"WITH numbered AS MATERIALIZED (SELECT *,row_number() OVER () AS {quote(row)} FROM {parent}) "
     expected = []
     for label,i in zip(plan["label_text"],positions,strict=True):
         literal = "'"+label.replace("'","''")+"'"
-        projection = [literal,str(i),quote(columns[i]),"row_number() OVER ()",*keep]
-        expected.append(f"SELECT {','.join(projection)} FROM {parent}")
-    require(check_multiset(con,"("+" UNION ALL ".join(expected)+")",core),"period cells changed")
+        projection = [literal,str(i),quote(columns[i]),quote(row),*keep]
+        expected.append(f"SELECT {','.join(projection)} FROM numbered")
+    require(check_multiset(con,"("+numbered+" UNION ALL ".join(expected)+")",core),"period cells changed")
     value = con.execute("DESCRIBE "+core).fetchall()[2][0]
     blanks = _scalar(con,f"SELECT count(*) FROM {core} WHERE CAST({quote(value)} AS VARCHAR)=''")
     return dict(rows=n,periods=len(positions),blanks=blanks,raw_rows=size)

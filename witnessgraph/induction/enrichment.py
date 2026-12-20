@@ -18,7 +18,12 @@ from .replay import replay
 
 class Enrichment:
     def __init__(self, base, docs, programs, observations, conflicts, sensitivities):
-        self.pool = replace(base,domains=dict(base.domains),choices=dict(base.choices),
+        traces = {k:replace(t,excluded=dict(t.excluded),comparisons=list(t.comparisons),
+                            attempted=list(t.attempted),passed=list(t.passed),
+                            new_evidence=list(t.new_evidence),stages=list(t.stages))
+                  for k,t in base.traces.items()}
+        choices = {k:replace(c,values=dict(c.values)) for k,c in base.choices.items()}
+        self.pool = replace(base,domains=dict(base.domains),choices=choices,traces=traces,
                             factors=list(base.factors),checks=list(base.checks),contested=dict(base.contested))
         self.docs, self.programs, self.observations = docs, programs, dict(observations)
         self._observed_choices = {}
