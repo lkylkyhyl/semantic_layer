@@ -15,6 +15,7 @@ from .enrichment import Enrichment
 from .policies import POLICY_SHA256
 from .reconcile import definition_conflicts, lower_doc
 from .replay import compare_definitions, replay
+from .review import finish_review, review_telemetry
 from .schemas import bind, error_location
 from .tasks import presentation, structural
 
@@ -104,6 +105,8 @@ def induce(direct,full,mode,client,workers):
     workers = max(1,min(workers,getattr(client,"workers",workers)))
     epoch0 = _base(0)
     epoch0["elapsed_s"] = sum(full.timings.values())
+    epoch0["review_trace"] = review_telemetry(full.pool)
+    epoch0["shadow"] = full.shadow_telemetry
     Gates(full.graph,full.registry).native()
     epochs = [Epoch(0,full.graph,epoch0)]
     objects = {o.id:o for o in full.graph.objects}
@@ -212,6 +215,9 @@ def induce(direct,full,mode,client,workers):
                 previous,pool,solutions = graph,layer.pool,solved
         else:
             info["fallback"] = "no valid model proposals"
+        if level==2:
+            finish_review(pool,solutions)
+            info["review_trace"] = review_telemetry(pool)
         _finish(info,start)
         epochs.append(Epoch(level,previous,info))
     usage = {k:sum(e.telemetry["llm_usage"][k] for e in epochs) for k in COUNTERS}

@@ -6,6 +6,8 @@ from pathlib import PurePosixPath
 import re
 
 from ..canonical import canonical_json
+from ..config import COUNT_LIMIT
+from ..candidates.keys import identifier
 from ..candidates.hierarchy import extend, groups as abstract_groups
 from ..candidates.measures import aggregate, numeric_value
 from ..ir import EvidenceState, ExposurePolicy, SourceRef, View
@@ -167,15 +169,119 @@ def _enum_clause(values):
             f"(typeof(value) <> 'VARCHAR' AND CAST(value AS VARCHAR) IN ({typed}))")
 
 
-def ob_views(graph,bindings,doc,coverage,reasons):
+def _layout_dataset(name,parent,physical,binding,plan):
+    """Emit one fixed-coordinate query. Keep the original dataset addressable."""
+    from .ob import extension,field
+    t = binding.members[0]
+    ext = _eob(physical)
+    raw = name+"_raw"
+    parse = dict(ext["parse"])
+    ordinal = "column_ordinal"
+    if plan["kind"]=="TRANSPOSE":
+        attributes = plan["attributes"]
+        cols = [safe_name(a) for a in attributes]
+        while ordinal in cols:
+            ordinal += "_"
+        names = [f"c{i}" for i in range(len(t.headers))]
+        parse = dict(header=False,delimiter=t.reader.delimiter,names=names,encoding=t.reader.encoding,
+                     skiprows=t.block.start,nrows=t.rows+1,read_as_text=True,keep_default_na=False)
+        fragments = []
+        for i,source in enumerate(names[1:],1):
+            expressions = [f"max({source}) FILTER (WHERE c0={_literal(a)}) AS {quote(c)}"
+                           for a,c in zip(attributes,cols,strict=True)]
+            fragments.append(f"SELECT {','.join(expressions)}, {i} AS {quote(ordinal)} FROM raw.{quote(raw)}")
+        # Balance the tree even for the widest permitted layout.
+        while len(fragments)>1:
+            fragments = ["("+" UNION ALL ".join(fragments[i:i+2])+")" for i in range(0,len(fragments),2)]
+        source = "SELECT * FROM "+fragments[0]+" AS transposed"
+        fields = [field(c,c) for c in cols]+[field(ordinal,ordinal,"Integer")]
+        keys = dict(primary_key=[cols[0]])
+    else:
+        positions = [g[0] for g in plan["groups"]]
+        cols = [h.safe for h in t.headers]
+        keep = [c for i,c in enumerate(cols) if i not in positions]
+        occupied = set(keep)
+        def fresh(s):
+            while s in occupied:
+                s += "_"
+            occupied.add(s)
+            return s
+        period,ordinal,value,row = map(fresh,(safe_name(plan["period_type"]),ordinal,"value","row_ordinal"))
+        tuples = [f"({_literal(label)},{i},w.{quote(cols[i])})"
+                  for label,i in zip(plan["label_text"],positions,strict=True)]
+        attrs = "".join(",w."+quote(c) for c in keep)
+        source = (f"SELECT p.label AS {quote(period)},p.pos AS {quote(ordinal)},p.cell AS {quote(value)},"
+                  f"w.{quote(row)}{attrs} FROM (SELECT *,row_number() OVER () AS {quote(row)} "
+                  f"FROM core.{quote(parent)}) w CROSS JOIN LATERAL (VALUES {','.join(tuples)}) p(label,pos,cell)")
+        fields = [field(period,period),field(ordinal,ordinal,"Integer"),field(value,value),
+                  field(row,row,"Integer"),*(field(c,c) for c in keep)]
+        keys = dict(unique_keys=[[row,ordinal]])
+    meta = dict(source_kind=ext["source_kind"],raw=dict(path=binding.path,table=raw),parse=parse,
+                logical_layout=plan,physical_dataset=parent)
+    return dict(name=name,source=source,fields=fields,custom_extensions=extension(**meta),**keys)
+
+
+def member_partitions(graph):
+    """Members with identical neighborhoods can share one rectangular binding."""
+    from collections import defaultdict
+    index = ProgramIndex(graph)
+    signatures = defaultdict(set)
+    for sid,files in index.files.items():
+        for loc in files:
+            signatures[loc].add((sid,))
+    for view in index.views:
+        if view.kind!="relationship" or not (support:=index.fact(view,"MEMBER_SUPPORT")):
+            continue
+        for item in support["matrix"]:
+            if item["supported"]:
+                a,b = tuple(item["left"]),tuple(item["right"])
+                signatures[a].add((view.id,0,b))
+                signatures[b].add((view.id,1,a))
+    return {key:frozenset(value) for key,value in signatures.items()}
+
+
+def ob_views(graph,bindings,doc,coverage,reasons,ledger,critical):
     from .ob import expression,extension,relationship
     index = ProgramIndex(graph)
     sm,on,mp = doc["semantic_model"],doc["ontology"],doc["mapping"]
     datasets = {ds["name"]:ds for ds in sm["datasets"]}
     names = {t.locator:n for n,b in bindings.items() for t in b.members}
+    for v in graph.objects:
+        if isinstance(v,View) and v.kind=="physical":
+            members = index.files[index.objects[v.q].args[0]]
+            n = sum(p in names for p in members)
+            coverage[v.id] = Loss.EXACT if n==len(members) else Loss.STRUCTURAL_LOSS if n else Loss.UNSUPPORTED
+            if n!=len(members):
+                reasons[v.id] = "PARTIAL_FAMILY" if n else "SOURCE_UNAVAILABLE"
+
+    logical = {}
+    for view in index.views:
+        if view.kind not in ("UNPIVOT_PERIOD_GROUP","TRANSPOSE_TABLE"):
+            continue
+        expr = index.objects[view.q]
+        plan = json.loads(index.objects[expr.args[1]].value_json)
+        files = index.files[view.sources[0]]
+        if plan["kind"] not in ("PERIOD","TRANSPOSE") or len(files)!=1 or files[0] not in names:
+            continue
+        parent = names[files[0]]
+        name = _unique(parent+"_"+plan["kind"].lower(),set(datasets))
+        ds = _layout_dataset(name,parent,datasets[parent],bindings[parent],plan)
+        bindings[name] = bindings[parent]
+        datasets[name] = ds
+        sm["datasets"].append(ds)
+        logical[view.id] = name
+        index.files[view.id] = files
+        for f in ds["fields"]:
+            concept = name+"__"+f["name"]
+            on["ontology"].append(dict(concept=concept,type="ValueType"))
+            mp["concept_mappings"].append(dict(concept=concept,object_mappings=[dict(expression=name+"."+f["name"])]))
     def physical(sid):
+        if sid in logical:
+            return [logical[sid]]
         return sorted({names[p] for p in index.files[sid] if p in names})
     def field(name,col):
+        if col.owner in logical:
+            return datasets[name]["fields"][col.ordinal]["name"]
         return bindings[name].members[0].headers[col.ordinal].safe
     concepts = {c["concept"]:c for c in on["ontology"]}
     mappings = {c["concept"]:c for c in mp["concept_mappings"]}
@@ -290,6 +396,14 @@ def ob_views(graph,bindings,doc,coverage,reasons):
     # its columns a unique key of the physical dataset.
     groups, pending, signatures = {}, [], {}
     for v in index.views:
+        if v.id in logical:
+            name = logical[v.id]
+            ds = datasets[name]
+            if v.kind=="TRANSPOSE_TABLE":
+                entities[name] = entity(name,ds["primary_key"],name,attributes=ds["fields"])
+            coverage[v.id] = Loss.EXACT
+            critical.append(v.id)
+            continue
         if v.kind not in ("entity","ENTITY_PROJECTION"):
             pending.append(v)
             continue
@@ -297,7 +411,7 @@ def ob_views(graph,bindings,doc,coverage,reasons):
         for name in scope:
             groups.setdefault(name,{})[v.kind] = v
         if not scope:
-            coverage[v.id],reasons[v.id] = Loss.UNSUPPORTED,"source unavailable"
+            coverage[v.id],reasons[v.id] = Loss.UNSUPPORTED,"SOURCE_UNAVAILABLE"
     for name,group in groups.items():
         base,projection = group.get("entity"),group.get("ENTITY_PROJECTION")
         ds = datasets[name]
@@ -321,7 +435,7 @@ def ob_views(graph,bindings,doc,coverage,reasons):
             entities[name] = entity(name,cols,index.name(base,name),meta,ds["fields"])
             coverage[base.id] = Loss.RENAMED if cols else Loss.STRUCTURAL_LOSS
             if not cols:
-                reasons[base.id] = "occurrence grain only, no business identity asserted"
+                reasons[base.id] = "MISSING_BUSINESS_IDENTITY"
         if projection:
             if not base or base.k and base.k!=projection.k:
                 cols = [field(name,index.column(k)) for k in projection.k]
@@ -347,32 +461,68 @@ def ob_views(graph,bindings,doc,coverage,reasons):
     # Pass 2. Resolve endpoints only after every table has an ontology subject.
     conditions = list(_eob(mp).get("conditional_mappings",()))
     match_checks = []
+    identities = {}
     for v in pending:
         scope = physical(v.sources[0])
         meta = index.annotations[v.id]
-        state,reason = Loss.UNSUPPORTED,"source or identity unavailable"
+        state = Loss.UNSUPPORTED
+        reason = "SOURCE_UNAVAILABLE" if not scope else "UNSUPPORTED_VIEW_KIND"
         if v.kind=="relationship":
             pairs = index.pairs(v)
             card = index.selected(v,"cardinality")
             inclusion = index.inclusion(v)
             links = []
             left,right = physical(pairs[0][0].owner),physical(pairs[0][1].owner)
+            left_full = all(p in names for p in index.files[pairs[0][0].owner])
+            right_full = all(p in names for p in index.files[pairs[0][1].owner])
+            if left_full and right_full:
+                critical.append(v.id)
+            reason = ("MISSING_LEFT_BINDING" if not left else "MISSING_RIGHT_BINDING" if not right
+                      else "IDENTITY_JOIN")
+            targets = []
+            ledger[v.id] = dict(kind=v.kind,candidate=index.selected(v,"join_key"),
+                sources=v.sources,members=[index.files[f.owner] for f in pairs[0]],
+                ordinals=[(x.ordinal,y.ordinal) for x,y in pairs],targets=targets,
+                native_matches=index.match_count(v),orphans=inclusion.get("orphans"),
+                max_fanout=inclusion.get("max_fanout"),reference_kind=inclusion.get("kind"),
+                completeness=[index.objects[s].completeness for s in v.sources])
+            matrix = index.fact(v,"MEMBER_SUPPORT")
+            support = {(tuple(r["left"]),tuple(r["right"])):r["pairs"] for r in matrix["matrix"]
+                       if r["supported"]} if matrix else None
+            if matrix:
+                ledger[v.id].update(matrix=matrix["matrix"])
+            expanded = set()
             for a,b in product(left,right):
+                if support is not None:
+                    rectangle = {(l.locator,r.locator) for l in bindings[a].members for r in bindings[b].members}
+                    if not rectangle.intersection(support):
+                        continue
+                    if not rectangle<=support.keys() or expanded.intersection(rectangle):
+                        raise ValueError("member support is not a disjoint rectangle")
+                    expanded.update(rectangle)
                 cols = [(field(a,x),field(b,y)) for x,y in pairs]
                 if a==b and all(x==y for x,y in cols):
                     continue
                 rels = sm.setdefault("relationships",[])
                 label = _unique(index.name(v,f"link_{len(rels)}"),relationships)
                 rels.append(relationship(label,a,b,cols,card))
-                if inclusion.get("kind")=="PARTIAL_REF":
+                if inclusion.get("kind") in ("PARTIAL_REF","NULLABLE_LOOKUP"):
                     # Counts on a split family cover its union. Mark every
                     # path, without claiming each fragment has the same IND.
-                    ref = dict(reference_kind="PARTIAL_REF")
+                    ref = dict(reference_kind=inclusion["kind"])
+                    if inclusion["kind"]=="NULLABLE_LOOKUP":
+                        ref.update(target_nulls=inclusion["target_nulls"],source_nulls=inclusion["source_nulls"],
+                                   scope="non_null")
                     if len(left)==len(right)==1:
                         ref.update(coverage=inclusion["coverage"],orphans=inclusion["orphans"])
                     else:
                         ref.update(family_coverage=inclusion["coverage"],family_orphans=inclusion["orphans"])
                     rels[-1]["custom_extensions"] = extension(**_eob(rels[-1]),**ref)
+                if (len(cols)==1 and inclusion.get("kind")=="STRICT_FK" and not inclusion.get("orphans")
+                        and identifier(pairs[0][0].name) and identifier(pairs[0][1].name)
+                        and inclusion.get("matched_distinct",0)>=2
+                        and inclusion["matched_distinct"]<inclusion["matched_rows"]):
+                    identities.setdefault(a,set()).add(cols[0][0])
                 if a in entities and b in entities:
                     src,mapping = entities[a]
                     dest,_ = entities[b]
@@ -390,18 +540,19 @@ def ob_views(graph,bindings,doc,coverage,reasons):
                         mapping.setdefault("link_mappings",[]).append(
                             dict(object_mapping=mapping["object_mappings"][0],children=[child]))
                 links.append(rels[-1]["name"])
+                targets.append(dict(name=label,left=a,right=b,columns=cols))
                 state = Loss.EXACT
-            left_full = all(p in names for p in index.files[pairs[0][0].owner])
-            right_full = all(p in names for p in index.files[pairs[0][1].owner])
+            if support is not None and left_full and right_full and expanded!=support.keys():
+                raise ValueError("incomplete member support")
             expected = index.match_count(v)
             if links and expected is not None:
                 match_checks.append((tuple(links),expected if left_full and right_full else (0,expected)))
                 if not (left_full and right_full):
-                    state,reason = Loss.STRUCTURAL_LOSS,"partial family projection; omitted member excluded from match total"
+                    state,reason = Loss.STRUCTURAL_LOSS,"PARTIAL_FAMILY"
         for name in scope:
             if v.kind in ("GUARDED_CONSTANT","GUARDED_SUBTYPE"):
                 if not index.supported_guard(v):
-                    reason = "no verified role or branch discriminator"
+                    reason = "MISSING_GUARD_EVIDENCE"
                     continue
                 col,value = index.guard(v)
                 token = field(name,col)
@@ -442,6 +593,8 @@ def ob_views(graph,bindings,doc,coverage,reasons):
     join_columns = {(r[side],col) for r in sm.get("relationships",()) for side in ("from","to")
                     for col in r[side+"_columns"]}
     for name,ds in datasets.items():
+        if name in logical.values():
+            continue
         members = bindings[name].members
         checked = [t.tags.get("numeric_measures",{}) for t in members if t.rows]
         measures = {c:spec for c,spec in checked[0].items()
@@ -468,10 +621,24 @@ def ob_views(graph,bindings,doc,coverage,reasons):
             emitted += 1
             if emitted==4:
                 break
-        if not emitted and name in signatures and signatures[name][1]["role"]=="timed occurrence":
-            first = metric_ref(name,ds["fields"][0]["name"])
-            sql = f"COUNT(COALESCE(CAST({first} AS VARCHAR), ''))"
-            metrics.append(dict(name=_unique("row_count_"+name,metric_names),expression=expression(sql)))
+        signature = signatures.get(name,(None,{}))[1]
+        if signature.get("role")=="timed occurrence":
+            # The verified occurrence grain counts duplicates. Prefer a
+            # non-null grain field, then an explicitly totalized binding.
+            fields = {h.name:h.safe for h in members[0].headers}
+            bound = next((fields[k] for k in signature["grain"] if k in fields),ds["fields"][0]["name"])
+            first = metric_ref(name,bound)
+            counts = [("row_count_"+name,f"COUNT(COALESCE(CAST({first} AS VARCHAR), ''))")]
+            for col in signature["measures"]:
+                if col in fields and any(col in m.tags.get("nullable_measures",()) for m in members):
+                    token = fields[col]
+                    counts.append((f"non_null_{name}_{token}",f"COUNT({metric_ref(name,token)})"))
+            # Distinct participants are measures of an observed fact. A
+            # scheduling or association row alone justifies only its row count.
+            for token in sorted(identities.get(name,()) if emitted else ()):
+                counts.append((f"distinct_{name}_{token}",f"COUNT(DISTINCT {metric_ref(name,token)})"))
+            for label,sql in counts[:COUNT_LIMIT]:
+                metrics.append(dict(name=_unique(label,metric_names),expression=expression(sql)))
     if metrics:
         sm["metrics"] = metrics
     _unmapped(graph,coverage,reasons)
@@ -525,6 +692,19 @@ def burr_views(graph,model,coverage,reasons):
     inferred = {}
     joins = {tuple(x.get("join",())):x for x in rels}
     guarded, layouts, collapsed = set(), set(), {}
+    inherited,boolean_fields = {},set()
+    for view in index.views:
+        if view.kind!="entity":
+            continue
+        for key in view.evidence:
+            obs = index.objects[key]
+            if obs.test!="BOOLEAN_FAMILY":
+                continue
+            plan = json.loads(obs.claim)
+            label = "predicate:"+obs.id
+            coverage[label] = Loss.SEMANTIC_LOSS
+            reasons[label] = dict(reason="STATIC_IRI_UNVERIFIED",template=plan)
+            boolean_fields.update(attr(index.objects[f]).casefold() for f in obs.anchors)
 
     def same_row(view,parent,tag,plan):
         columns = {index.column(key).name:index.column(key) for _,key in view.roles}
@@ -592,7 +772,14 @@ def burr_views(graph,model,coverage,reasons):
                     ancestor = classes[target]["class"]
                     if (layout=="PK_INHERITANCE" and classes[parent]["class"]!=ancestor
                             and ancestor not in classes[parent].get("subClassOf",())):
+                        # Both maps use the same URI pattern skeleton.
+                        # The ordered key occurrences must encode identical suffixes.
+                        src = re.findall("@@(.*?)@@",classes[parent]["id"])
+                        dst = re.findall("@@(.*?)@@",classes[target]["id"])
+                        if not src or list(zip(src,dst,strict=True))!=pairs:
+                            raise ValueError("incompatible inherited URI")
                         classes[parent].setdefault("subClassOf",[]).append(ancestor)
+                        inherited.update(pairs)
                 elif eq not in joins:
                     rels.append(bridge(tag,index.name(v,"ref_"+"_".join(a.split(".")[1] for a,_ in pairs)),
                                        parent,target,pairs,binding=v.binding))
@@ -633,7 +820,8 @@ def burr_views(graph,model,coverage,reasons):
                     keys = re.findall("@@(.*?)@@",classes[parent]["id"])
                     model["classes"].append(class_map(tag,index.name(v,safe_name(f.name+"_"+text),val),keys,
                                                       conditions=cond,parents=[classes[parent]["class"]]))
-                guarded.add(col.casefold())
+                if col.casefold() not in boolean_fields:
+                    guarded.add(col.casefold())
                 state = Loss.RENAMED
             else:
                 reason = "guard lacks role evidence, an exact literal or a valid subject identity"
@@ -677,6 +865,10 @@ def burr_views(graph,model,coverage,reasons):
         col = prop["column"]
         owner,field = col.split(".")
         role = publication_role(declarations.get(owner,{}),owner,field,references.get(col),decisions.get(col))
+        if col in inherited:
+            dest,k = inherited[col].split(".")
+            if publication_role(declarations.get(dest,{}),dest,k,None)=="SURROGATE":
+                role = "SURROGATE"
         if prop["belongsToClassMap"] not in classes or col.casefold() in guarded:
             coverage[col],reasons[col] = Loss.STRUCTURAL_LOSS,"column represented by a guard or association"
         elif role=="SURROGATE":

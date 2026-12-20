@@ -1,11 +1,11 @@
 """WG-SPEC-1.3-Core frozen configuration. Units are bytes, seconds and CSV records."""
 from fractions import Fraction
 
-WG_SPEC_VERSION = "WG-SPEC-1.0"
+WG_SPEC_VERSION = "WG-SPEC-1.3-Core"
 SCHEMA_VERSION = "contract-ir-1"
-GRAMMAR_VERSION = "finite-1"
+GRAMMAR_VERSION = "finite-1.3"
 SOLVER_VERSION = "cegis-1"
-VERIFICATION_VERSION = "adaptive-1"
+VERIFICATION_VERSION = "adaptive-1.3"
 NORMALIZATION_VERSION = "lossless-1"
 REVISION = "/".join((WG_SPEC_VERSION, SCHEMA_VERSION, SOLVER_VERSION, GRAMMAR_VERSION,
                      VERIFICATION_VERSION, NORMALIZATION_VERSION))

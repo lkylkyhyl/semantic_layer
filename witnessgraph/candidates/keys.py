@@ -1,6 +1,7 @@
 """P1 key opportunities. A UCC describes the observed bag, never its business namespace."""
 from dataclasses import dataclass, field, replace
 from itertools import combinations
+from functools import lru_cache
 from math import prod
 import re
 
@@ -16,6 +17,7 @@ from ..registry import _RANK
 from ..verify.structural import minimal_ucc, ucc
 
 
+@lru_cache(maxsize=32768)
 def tokens(name):
     words = re.sub(r"(?<=[a-z0-9])(?=[A-Z])","_",name)
     return tuple(re.findall(r"[^\W_]+",words.casefold()))
@@ -23,7 +25,7 @@ def tokens(name):
 
 def identifier(name):
     parts = tokens(name)
-    return bool(parts and (parts[-1] in {"id","key","code","identifier","number","ref","reference","uuid"}
+    return bool(parts and (parts[-1] in {"id","key","code","identifier","number","ref","reference","uuid","sk","bk"}
                            or parts[-1].endswith("id") and len(parts[-1])>=3))
 
 
@@ -94,6 +96,14 @@ class Relation:
     pruned: dict = field(default_factory=dict)
     attributes: dict = field(default_factory=dict)
     logical: Key | None = None
+    shadow: list = field(default_factory=list)
+    diagnostics: dict = field(default_factory=dict)
+    synthetic: frozenset = field(init=False)
+
+    def __post_init__(self):
+        self.synthetic = frozenset(h.name for h in self.members[0].headers if
+            (not h.raw.strip() and not any(p.strip() for p in h.path))
+            or re.fullmatch(r"column\d+","".join(tokens(h.name)))) if self.members else frozenset()
 
     @property
     def suppressed(self):
@@ -168,6 +178,16 @@ def discover_keys(index, *, context=None, declared=(), suppress=(), profiles=Non
     stats,codes = _profile(index,ordered)
     if profiles is not None:
         profiles.update(stats)
+    # Null-bearing unique projections are a separate lookup domain. A
+    # collision in the non-nullable projection cannot prune this domain.
+    for k in [k for k in ordered if k in stats and stats[k]["nulls"]][:KEY_FIELDS]:
+        if (index.rows==stats[k]["nulls"] or any(a.columns==(k,) for a in result)
+                or not ucc(index,(k,),primary=False)):
+            continue
+        freq = index.frequencies((k,))
+        ev = context.evidence("NULLABLE_UCC",dict(column=k,nulls=freq.nulls,distinct=freq.ndv),
+                              support=(freq.ndv,index.rows))
+        result.append(Key((k,),"NULLABLE_LOOKUP",True,(ev,),nullable=True))
     cols = [k for k in stats if not stats[k]["nulls"] and (stats[k]["ndv"]>1 or index.rows==1)]
     cols.sort(key=lambda k:(not identifier(k),not stats[k]["integer"],-stats[k]["ndv"],k))
     pruned.update(UNSUPPORTED_TYPE=len(allowed)-len(stats),PRUNED_WIDTH=max(0,len(cols)-KEY_FIELDS))
@@ -211,7 +231,7 @@ def discover_keys(index, *, context=None, declared=(), suppress=(), profiles=Non
 
 # Logical subjects describe the entity mentioned by a row. They are never
 # inserted in Relation.keys, which is the finite domain of physical join keys.
-_MARKERS = {"id","identifier","key","uuid","guid","code","uid"}
+_MARKERS = {"id","identifier","key","uuid","guid","code","uid","sk","bk"}
 _QUALIFIERS = {"master","object","entity","record"}
 _DIRECTIONS = {"parent","child","from","to","source","target","origin","destination",
                "predecessor","successor","left","right","start","end"}
@@ -270,7 +290,7 @@ def logical_roles(rel):
     """Recover repeated role IDs only when their co-described entity is consistent."""
     from ..verify.structural import fd, STRICT_NULL
 
-    roles = [r for c in rel.columns if c not in rel.suppressed and (r:=identifier_role(c))]
+    roles = [r for c in rel.columns if c not in rel.synthetic and c not in rel.suppressed and (r:=identifier_role(c))]
     result = []
     for role in roles:
         c = role.column

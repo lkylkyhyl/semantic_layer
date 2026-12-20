@@ -269,8 +269,42 @@ def normalize(model):
                 obj["condition"] = atoms(obj["condition"])
             out[kind].append(obj)
     require(out["classes"], "empty mapping")
+    from graphlib import TopologicalSorter
+    ancestry = TopologicalSorter()
+    for c in out["classes"]:
+        parents = c.get("subClassOf",())
+        # Standalone mappings may reference an external ontology superclass.
+        ancestry.add(c["class"],*parents)
+    ancestry.prepare()
     _endpoints(out)
     return out
+
+
+def static_iri_probe(roundtrip):
+    """Probe the public adapter with two constant identities and two independent guards.
+
+    The injected prediction reader returns JSON/D2RQ/RDF identities and the
+    evaluator's comparison, plus the results of applying the parsed guards.
+    A successful serialization alone cannot enable an entity projection.
+    """
+    names = ("a","b")
+    iris = tuple("/fixed/"+k for k in names)
+    guards = tuple(f"s.{k} = 1" for k in names)
+    model = dict(classes=[class_map("s","Subject",["s.n"])]+[
+        dict(name=k,**{"class":"Role"},id=iri) for k,iri in zip(names,iris)],
+        object_properties=[dict(mapping_id="edge_"+k,property="has_role",belongsToClassMap="s",
+            refersToClassMap=k,condition=[g]) for k,g in zip(names,guards)],
+        data_properties=[],translation_tables=[])
+    samples = ((1,1,0),(2,0,1),(3,None,None),(4,0,0))
+    observations = roundtrip(model,samples)
+    def observed(key):
+        return tuple(observations.get(key,()))
+    checks = dict(fixed_iris=observed("rdf")==iris,
+                  conditional_references=observed("conditions")==guards and observed("targets")==names,
+                  roundtrip=all(observed(key)==iris for key in ("json","d2rq","rdf")),
+                  distinguishable=observations.get("equal") is False,
+                  truth_table=observed("matches")==((1,iris[0]),(2,iris[1])))
+    return dict(checks=checks,passed=all(checks.values()))
 
 
 class BurrCompiler(TargetCompiler):
@@ -282,7 +316,8 @@ class BurrCompiler(TargetCompiler):
         self.semantic = semantic
 
     def capabilities(self):
-        return {"composite_id": True, "join": "equi", "condition": "atomic conjunction", "datatype": XSD}
+        return {"composite_id": True, "join": "equi", "condition": "atomic conjunction", "datatype": XSD,
+                "guarded_entity":False}
 
     def project(self, native_snapshot):
         if self.schema is not None:
@@ -298,6 +333,9 @@ class BurrCompiler(TargetCompiler):
         if self.semantic:
             from .semantic import burr_views
             burr_views(native_snapshot,model,coverage,reasons)
+            concepts = {c["class"] for c in model["classes"]}
+            require(all(set(c.get("subClassOf",()))<=concepts for c in model["classes"]),
+                    "missing parent class")
         normalized = normalize(model)
         if native_snapshot is not None and self.schema is None:
             _, tables = native_tables(native_snapshot)

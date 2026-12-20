@@ -5,7 +5,7 @@ from functools import reduce
 
 from ..canonical import canonical_json, digest
 from ..ir import (Atom, Backbone, ConflictClause, ConflictWitness, DecisionSlot, EvidenceState as E,
-                  ExposurePolicy as X, Expr, ParamPolicy as P, SourceBindingKind as B, View, make)
+                  ExposurePolicy as X, Expr, FieldRef, ParamPolicy as P, SourceBindingKind as B, View, make)
 from ..runtime.typecheck import family
 from .attributes import distinct_items, linked_facts
 from .hierarchy import signature
@@ -23,11 +23,12 @@ class Programs:
         self.slots = {}
         self.chosen = {}
         self.columns = {}
+        self.layouts = {}
         self._decisions(solution)
         self.outgoing = defaultdict(list)
         for key in pool.links:
             j = self.chosen[key]
-            if j and (j.declared or j.kind=="STRICT_FK"):
+            if j and not j.left_layout and not j.right_layout and (j.declared or j.kind=="STRICT_FK"):
                 self.outgoing[j.left].append(j)
 
     def add(self,obj,*,root=False):
@@ -121,6 +122,10 @@ class Programs:
                 ctx = rel.context.at_anchors(self.ids,anchors)
                 evidence.append(ctx.evidence("FIELD_SEMANTICS",dict(field=field,items=items),
                                              anchors=tuple(anchors)))
+        if key and key.kind!="LOGICAL":
+            for prefix,items in self.pool.boolean_families.get(rel.id,{}).items():
+                evidence.append(rel.context.evidence("BOOLEAN_FAMILY",dict(prefix=prefix,items=items),
+                    anchors=tuple(rel.fields[c].id for _,c in items)))
         if role := signature(rel,key,self.outgoing[rel.id],self.relations,self.ids):
             evidence.append(role)
         for ev in evidence:
@@ -149,9 +154,24 @@ class Programs:
         bindings = (("entity_bundle",sid),)
         if bundle.layout:
             plan = self.atom(rel,bundle.layout.program)
-            q = self.expr("UNPIVOT",(rel.view.q,plan))
+            transpose = bundle.mode=="TRANSPOSE_TABLE"
+            q = self.expr("TRANSPOSE" if transpose else "UNPIVOT",(rel.view.q,plan))
             ordinal = self.expr("REF",(self.atom(rel,"column_ordinal","RID"),),"RID")
-            self.view(rel,bundle.mode,q,grain=(*rel.view.g,ordinal),bindings=bindings,evidence=bundle.evidence)
+            grain = (ordinal,) if transpose else (*rel.view.g,ordinal)
+            owner = self.view(rel,bundle.mode,q,grain=grain,bindings=bindings,evidence=bundle.evidence)
+            self.layouts[rel.id,bundle.id] = self.ids[owner]
+            if transpose:
+                names = bundle.layout.attributes
+                lineage = tuple(f.id for f in rel.fields.values())
+            elif bundle.layout.kind=="PERIOD":
+                names = (bundle.layout.period_type,)
+                lineage = tuple(rel.fields[rel.columns[g[0]]].id for g in bundle.layout.groups)
+            else:
+                return
+            for i,name in enumerate(names):
+                field = make(FieldRef,owner=owner,ordinal=i,raw=name,name=name,dtype="string",unit=None,
+                             nullable=False,lineage=lineage)
+                self.columns[owner,name] = self.expr("COL",(owner,self.add(field)),field.dtype)
         elif bundle.mode=="SAME_ROW_RELATION":
             self.view(rel,bundle.mode,rel.view.q,roles=roles,binding=B.SAME_ROW,
                       bindings=bindings,evidence=bundle.evidence)
@@ -160,12 +180,18 @@ class Programs:
             q = self.expr("PROJECT",(rel.view.q,plan))
             self.view(rel,bundle.mode,q,keys=tuple(v for _,v in roles),bindings=bindings,evidence=bundle.evidence)
 
+    def endpoints(self,j):
+        return (self.layouts.get((j.left,j.left_layout),self.relations[j.left].view),
+                self.layouts.get((j.right,j.right_layout),self.relations[j.right].view))
+
     def join(self,j,base=None,link=None):
         left,right = self.relations[j.left],self.relations[j.right]
-        eqs = [self.expr("EQ",(self.col(left,a),self.col(right,b)),"BOOL") for a,b in j.pairs]
+        src,dst = self.endpoints(j)
+        eqs = [self.expr("EQ",(self.columns[src.id if j.left_layout else left.id,a],
+                               self.columns[dst.id if j.right_layout else right.id,b]),"BOOL") for a,b in j.pairs]
         pred = reduce(lambda x,y:self.expr("AND",(x,y),"BOOL"),eqs)
         slots = self.enrichment.bindings(self,link) if self.enrichment and link else ()
-        return self.expr("JOIN",(self.atom(left,"INNER"),base or left.view.q,right.view.q,pred),slots=slots)
+        return self.expr("JOIN",(self.atom(left,"INNER"),base or src.q,dst.q,pred),slots=slots)
 
     def links(self):
         for label,(a,b) in self.pool.alignments.items():
@@ -184,9 +210,10 @@ class Programs:
             slots = [("join_key",self.slots[key]),("cardinality",self.slots[card])]
             if key+":layout" in self.slots:
                 slots.append(("entity_layout",self.slots[key+":layout"]))
-            grain = tuple(dict.fromkeys(left.view.g+right.view.g))
+            src,dst = self.endpoints(j)
+            grain = tuple(dict.fromkeys(src.g+dst.g))
             self.view(left,"relationship",self.join(j,link=key),grain=grain,bindings=slots,
-                      roles=(("src",left.view.id),("dst",right.view.id)),binding=j.binding,
+                      roles=(("src",src.id),("dst",dst.id)),binding=j.binding,
                       sources=tuple(dict.fromkeys((left.context.root,right.context.root))),evidence=j.evidence)
         for label,keys in self.pool.topology.items():
             if self.pool.choices[label].kind!="association" or self.ids[self.slots[label]].selected=="UNRESOLVED":

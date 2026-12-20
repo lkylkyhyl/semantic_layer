@@ -1,13 +1,16 @@
 """Ossie serialization and anchored physical projection."""
 from dataclasses import replace
 from pathlib import Path
+from tempfile import TemporaryDirectory
 import re
 
 import yaml
 
 from .base import Loss, Projection, TargetCompiler, native_tables
-from .ob_checks import _eob, check_documents, check_execution, quote
+from .ob_checks import PrefixMismatch, _eob, check_documents, check_execution, quote
 from ..canonical import canonical_json
+from ..ir import View
+from ..recovery.delimited import certified_eof_prefix, read_delimited
 from ..recovery.datatypes import csv_types
 from ..recovery.detect import safe_name
 from ..recovery.folding import PhysicalBinding, PhysicalFileFamily, compile_physical_family, fold_families
@@ -94,6 +97,9 @@ def _parse(binding):
                 # position and drop empty records in the target source expression.
                 parse["nrows"] = (int(t.row_ids[-1].as_py())+1-b.body
                                   if t.row_ids is not None and t.rows else t.rows)
+                if t.tags.get("eof"):
+                    # pandas skips physically blank lines, but retains delimiter-only rows.
+                    parse["nrows"] -= t.tags.get("skipped_empty_lines",0)
                 if t.tags.get("read_header_row"):
                     # pandas checks column count before applying names. Keep
                     # a full-width record for that check, then remove it.
@@ -127,6 +133,8 @@ def _dataset(name, binding, keys, inferred=None):
     if aliases:
         ext["column_anchors"] = aliases
     source = "raw." + table
+    if proof := t.tags.get("eof"):
+        ext.update(completeness="PARTIAL_EOF",accepted_rows=t.rows,rejected_rows=1,**proof)
     if parse.get("all_varchar"):
         # The native CSV reader maps an empty cell to SQL NULL. Restore
         # lexical empties without declaring a synthetic missing-value token
@@ -138,7 +146,7 @@ def _dataset(name, binding, keys, inferred=None):
         present = " OR ".join(f"{quote(x)} <> ''" for x in raw)
         base = f"({source})" if t.tags.get("read_header_row") else "raw."+quote(table)
         source = f"SELECT * FROM {base} WHERE {present}"
-        if len(binding.members)==1:
+        if len(binding.members)==1 and not t.tags.get("eof"):
             source += f" LIMIT {t.rows}"
     elif kind=="xlsx" and t.row_ids is not None:
         present = " OR ".join(f"{quote(x)} IS NOT NULL" for x in raw)
@@ -172,7 +180,7 @@ class OBCompiler(TargetCompiler):
     target = "ob"
 
     def __init__(self, official, recoveries, *, unit="model", keys=None, relations=(), conditional=(),
-                 concepts=(), mappings=(), metrics=(), samples=None, families=None, semantic=False, before_load=None):
+                 concepts=(), mappings=(), metrics=(), samples=None, families=None, semantic=False, before_load=None, traces=None):
         if not re.fullmatch(r"[\w.-]+", unit):
             raise ValueError("bad unit name")
         self.official, self.recoveries, self.unit = official, recoveries, unit
@@ -185,6 +193,9 @@ class OBCompiler(TargetCompiler):
         self.bindings = {}
         self._csv_types = {}
         self.before_load = before_load
+        self.traces = traces or {}
+        self._withdrawn = set()
+        self.ledger = {}
 
     def capabilities(self):
         return dict(version=VERSION, datatypes=sorted(DATATYPES), cardinality=CARDINALITY, sql_depth=4)
@@ -201,17 +212,34 @@ class OBCompiler(TargetCompiler):
                     if schemas.get(t.locator) != (tuple((h.raw, h.name) for h in t.headers), t.rows):
                         raise ValueError("reader differs from native graph")
         tables, data, coverage, reasons = [], {}, {}, {}
-        planned = []
+        partitions = {}
+        if self.semantic:
+            from .semantic import member_partitions
+            partitions = member_partitions(native_snapshot)
+        planned, critical = [], []
+        self._snapshot = native_snapshot
+        self.ledger = {}
+        expected = {}
+        if self.semantic:
+            expected = {v.id:v for v in native_snapshot.objects if isinstance(v,View)}
+            planned.extend(expected)
+            planned.extend(k for k in native_snapshot.roots if k.startswith("Expr:"))
         for path, r in self.recoveries.items():
             planned.append(path)
             usable = [t for t in r.tables if t.headers and (t.source.kind != "json" or t.tags["layout"] == "dictionary")]
-            if not usable or r.counts.rejected:
+            certified = certified_eof_prefix(r) and path not in self._withdrawn
+            if not usable or r.counts.rejected and not certified:
                 coverage[path] = Loss.UNSUPPORTED
-                reasons[path] = r.status if not r.tables else "incomplete or unsupported layout"
+                reasons[path] = ("EOF_READBACK_MISMATCH" if path in self._withdrawn else
+                                 r.status if not r.tables else "REJECTED_RECORDS" if r.counts.rejected
+                                 else "UNSUPPORTED_READER")
                 continue
             coverage[path] = Loss.EXACT
             for t in usable:
-                tags = dict(t.tags,bounded=bool(len(r.tables)>1 or r.counts.footers),blank_rows=t.row_ids is not None)
+                tags = dict(t.tags,bounded=bool(certified or len(r.tables)>1 or r.counts.footers),
+                            blank_rows=t.row_ids is not None)
+                if certified:
+                    tags["eof"] = r.metadata["eof"]
                 tables.append(replace(t,tags=tags,data=None))
                 data[t.locator] = t
         if self.families is None:
@@ -230,12 +258,15 @@ class OBCompiler(TargetCompiler):
             # can select its DISTINCT interpretation without losing either role.
             groups, together = [], []
             for t in family.members:
-                if safe_name(Path(t.source.path).stem) in named:
+                if t.tags.get("eof") or safe_name(Path(t.source.path).stem) in named:
                     groups.append((t,))
                 else:
                     together.append(t)
             if together:
-                groups.append(tuple(together))
+                by_support = {}
+                for t in together:
+                    by_support.setdefault(partitions.get(t.locator),[]).append(t)
+                groups.extend(tuple(g) for g in by_support.values())
             parts = [b for group in groups for b in compile_physical_family(
                 PhysicalFileFamily(group,family.template),self.official.root,self.official.resolve)]
             if len(parts)>1:
@@ -289,10 +320,15 @@ class OBCompiler(TargetCompiler):
                         metrics=self.metrics)
         if self.semantic:
             from .semantic import ob_views
-            self.match_checks = ob_views(native_snapshot,self.bindings,doc,coverage,reasons)
-            planned = list(coverage)
+            self.match_checks = ob_views(native_snapshot,self.bindings,doc,coverage,reasons,self.ledger,critical)
+            if set(planned)!=coverage.keys() or any(coverage[k] not in (Loss.EXACT,Loss.RENAMED) for k in critical):
+                raise ValueError(f"incomplete ExpectedViews projection {set(planned)^coverage.keys()}")
+            for key,v in expected.items():
+                row = self.ledger.setdefault(key,dict(kind=v.kind))
+                row.update(terminal=coverage[key].value,reason=reasons.get(key))
         check_documents(doc,DATATYPES)
-        return Projection(doc,coverage,tuple(planned),reasons=reasons)
+        self._projection = Projection(doc,coverage,tuple(planned),tuple(critical),reasons)
+        return self._projection
 
     def bind_existing(self, doc):
         """Bind a fixed prediction to exactly the supplied inventory. Never invent or alter a path."""
@@ -331,7 +367,49 @@ class OBCompiler(TargetCompiler):
         return {kind: yaml.load((staging_dir / f"{self.unit}.{kind}.yaml").read_bytes(),Loader=_LOADER)
                 for kind in ("semantic_model", "ontology", "mapping")}
 
+    def _prefixes(self, con, folder):
+        # The caller may discard Arrow buffers before the target reader runs.
+        # Spool only certified prefixes. Subsequent epochs replay the same source.
+        result = {}
+        for name,binding in self.bindings.items():
+            t = binding.members[0]
+            if not t.tags.get("eof"):
+                continue
+            r = self.recoveries[t.source.path]
+            if r.tables[0].data is None:
+                from ..registry import SourceRegistry
+                registry = SourceRegistry(self.official.root)
+                ref = registry.register(t.source.path,completeness=t.source.completeness)
+                if ref!=r.source:
+                    raise ValueError("prefix source changed")
+                r = read_delimited(registry,ref,con=con)
+            if not certified_eof_prefix(r) or r.metadata["eof"]!=t.tags["eof"]:
+                raise ValueError("stale EOF certificate")
+            file = Path(folder)/f"prefix_{len(result)}.parquet"
+            con.from_arrow(r.tables[0].scan()).write_parquet(str(file))
+            result[name] = "read_parquet('"+str(file).replace("'","''")+"')"
+        return result
+
     def validate(self, staging_dir):
+        try:
+            with TemporaryDirectory(dir=staging_dir) as folder:
+                return self._validate(staging_dir,folder)
+        except PrefixMismatch as exc:
+            name = exc.args[0]
+            plan = self._projection
+            if self._validated!=plan.documents:
+                raise ValueError("bounded projection changed before validation") from exc
+            self._withdrawn.add(self.bindings[name].members[0].source.path)
+            revised = self.project(self._snapshot)
+            if not revised.documents["semantic_model"]["datasets"]:
+                raise
+            plan.documents,plan.coverage,plan.planned = revised.documents,revised.coverage,revised.planned
+            plan.critical,plan.reasons = revised.critical,revised.reasons
+            self._projection = plan
+            self.serialize(plan,staging_dir)
+            return self.validate(staging_dir)
+
+    def _validate(self, staging_dir, folder):
         doc = self._validated = self.readback(staging_dir)
         check_documents(doc, DATATYPES)
         for ds in doc["semantic_model"]["datasets"]:
@@ -348,14 +426,17 @@ class OBCompiler(TargetCompiler):
                 raise ValueError("LakeIndex membership mismatch")
         db = self.official.database(staging_dir)
         try:
+            prefixes = self._prefixes(db.con,folder)
             if self.before_load is not None:
                 self.before_load()
                 self.before_load = None
             status = db.load()
             errors = {k: v for k, v in status.items() if v != "ok"}
+            if errors and errors.keys()<=prefixes.keys() and not db.field_err:
+                raise PrefixMismatch(next(iter(errors)))
             if errors or db.field_err or set(status) != set(indexed):
                 raise ValueError(f"reader errors {errors} {list(db.field_err.items())[:3]}")
-            details = check_execution(db.con, doc, self.bindings, self.official, self.samples)
+            details = check_execution(db.con, doc, self.bindings, self.official, self.samples,prefixes)
             for names,expected in self.match_checks:
                 actual = sum(details["matches"][name] for name in names)
                 if isinstance(expected,tuple):
@@ -366,6 +447,23 @@ class OBCompiler(TargetCompiler):
             if self.semantic and {name for names,_ in self.match_checks for name in names}!=details["matches"].keys():
                 raise ValueError("relationship missing native count evidence")
             details["native_match_checks"] = len(self.match_checks)
+            for row in self.ledger.values():
+                if "targets" in row:
+                    row["readback"] = {x["name"]:details["matches"][x["name"]] for x in row["targets"]}
+            details["expected_views"] = self.ledger
+            published = {row["candidate"]:row["terminal"] for row in self.ledger.values()
+                         if row.get("readback")}
+            for trace in self.traces.values():
+                if trace.new_assignment in published:
+                    trace.publication_result = published[trace.new_assignment]
+                    if "Changed" in trace.stages and "Published" not in trace.stages:
+                        trace.stages.append("Published")
+                elif trace.signature[-1].startswith("join_key"):
+                    trace.publication_result = "OFF" if trace.new_assignment=="OFF" else "NOT_PUBLISHED"
+            if self.traces:
+                from dataclasses import asdict
+                details["review_trace"] = [asdict(t) for t in self.traces.values()
+                                           if t.signature[-1].startswith("join_key")]
         finally:
             db.con.close()
         return dict(report, passed=True, wg_duckdb_validation="PASSED", **details)

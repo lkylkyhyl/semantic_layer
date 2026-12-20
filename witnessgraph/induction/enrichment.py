@@ -149,7 +149,15 @@ class Enrichment:
                 # the review planner earns a new evidence coordinate.
                 witness = task.distinction[1]
                 choice = self.pool.choices[patch.slot]
-                if witness in evidence and witness not in choice.evidence:
+                trace = self.pool.traces.get(patch.slot)
+                if (witness in evidence and witness not in choice.evidence
+                        and not (trace and witness.id in trace.new_evidence)):
+                    if trace:
+                        test = "T4" if witness.scope=="DOCUMENT" else witness.test
+                        trace.attempt(test)
+                        trace.passed.append(test)
+                        trace.new_evidence.append(witness.id)
+                        trace.stages.append("Discriminated")
                     values = dict(choice.values)
                     if choice.kind=="join_key":
                         j = values[patch.value]

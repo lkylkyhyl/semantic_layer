@@ -302,9 +302,63 @@ def _check_requires(con, on, mp, samples):
     return len(bound)
 
 
-def check_execution(con, doc, bindings, official, samples):
+class PrefixMismatch(ValueError):
+    """An otherwise valid reader did not reproduce its certified input."""
+
+
+def check_multiset(con, native, target):
+    # Signed multiplicities implement BOTH bag differences in one grouping.
+    # Use ordinal aliases so that no physical heading can collide with the sign.
+    cols = con.execute("DESCRIBE SELECT * FROM "+native).fetchall()
+    other = con.execute("DESCRIBE SELECT * FROM "+target).fetchall()
+    if [c[1] for c in cols]!=[c[1] for c in other]:
+        return False
+    keys = ",".join(f"k{i}" for i in range(len(cols)))
+    query = f"""SELECT 1 FROM (
+        SELECT *,1 AS delta FROM {native}
+        UNION ALL SELECT *,-1 FROM {target}
+    ) AS bag({keys},weight) GROUP BY {keys} HAVING sum(weight)<>0 LIMIT 1"""
+    return con.execute(query).fetchone() is None
+
+
+def _check_layout(con,name,ext,binding,n):
+    plan = ext["logical_layout"]
+    raw,core = "raw."+quote(ext["raw"]["table"]),"core."+quote(name)
+    t, = binding.members
+    size = _scalar(con,f"SELECT count(*) FROM {raw}")
+    if plan["kind"]=="TRANSPOSE":
+        require(size==t.rows+1 and n==len(t.headers)-1,"transpose dimensions changed")
+        attrs = plan["attributes"]
+        # Each attribute is selected exactly once. Compare all coordinates
+        # including the original header of this bounded matrix.
+        data = con.execute(f"SELECT * FROM {raw}").fetchall()
+        by_name = {r[0]:r[1:] for r in data}
+        require(len(by_name)==size and set(by_name)==set(attrs),"missing or duplicate attribute")
+        require(list(by_name[attrs[0]])==plan["keys"],"transposed keys changed")
+        rows = con.execute(f"SELECT * FROM {core} ORDER BY {len(attrs)+1}").fetchall()
+        require(all(row==tuple(by_name[a][i] for a in attrs)+(i+1,) for i,row in enumerate(rows)),
+                "transpose coordinate mismatch")
+        return dict(rows=n,cells=n*len(attrs),raw_rows=size)
+    parent = "core."+quote(ext["physical_dataset"])
+    positions = [item[0] for item in plan["groups"]]
+    require(n==t.rows*len(positions),"period multiplicity changed")
+    columns = [h.safe for h in t.headers]
+    keep = [quote(c) for i,c in enumerate(columns) if i not in positions]
+    expected = []
+    for label,i in zip(plan["label_text"],positions,strict=True):
+        literal = "'"+label.replace("'","''")+"'"
+        projection = [literal,str(i),quote(columns[i]),"row_number() OVER ()",*keep]
+        expected.append(f"SELECT {','.join(projection)} FROM {parent}")
+    require(check_multiset(con,"("+" UNION ALL ".join(expected)+")",core),"period cells changed")
+    value = con.execute("DESCRIBE "+core).fetchall()[2][0]
+    blanks = _scalar(con,f"SELECT count(*) FROM {core} WHERE CAST({quote(value)} AS VARCHAR)=''")
+    return dict(rows=n,periods=len(positions),blanks=blanks,raw_rows=size)
+
+
+def check_execution(con, doc, bindings, official, samples, prefixes=None):
     sm, on, mp = (doc[k] for k in ("semantic_model", "ontology", "mapping"))
     rows, verified = {}, set()
+    prefix_rows,layouts = {},{}
     def unique(table,cols,nulls):
         key = table,tuple(sorted(cols))
         if (key,False) not in verified and (key,nulls) not in verified:
@@ -319,7 +373,16 @@ def check_execution(con, doc, bindings, official, samples):
         require(cols == [f["name"] for f in ds["fields"]], "field projection changed")
         n = _scalar(con, "SELECT count(*) FROM " + table)
         rows[name] = n
-        if len(binding.members) > 1:
+        if name in (prefixes or {}):
+            if n!=binding.members[0].rows or not check_multiset(con,prefixes[name],table):
+                raise PrefixMismatch(name)
+            prefix_rows[name] = n
+        ext = _eob(ds)
+        if ext.get("logical_layout"):
+            layouts[name] = _check_layout(con,name,ext,binding,n)
+            count = layouts[name]["raw_rows"]-1 if ext["logical_layout"]["kind"]=="TRANSPOSE" else rows[ext["physical_dataset"]]
+            actual = {binding.members[0].source.path:count}
+        elif len(binding.members) > 1:
             paths = {PurePosixPath(k).name: k for k in binding.contributions}
             require(len(paths)==len(binding.members),"ambiguous member basename")
             actual = dict.fromkeys(paths.values(),0)
@@ -328,8 +391,8 @@ def check_execution(con, doc, bindings, official, samples):
         else:
             actual = {binding.members[0].source.path: n}
         binding.verify(official.root, official.resolve, actual)
-        require(n == sum(actual.values()), "projected row count mismatch")
-        ext = _eob(ds)
+        if name not in layouts:
+            require(n == sum(actual.values()), "projected row count mismatch")
         if ds.get("primary_key"):
             unique(table, ds["primary_key"], False)
         if ext.get("grain_unique"):
@@ -346,10 +409,15 @@ def check_execution(con, doc, bindings, official, samples):
             pred = _aliases(pred,r)
         sql = f"SELECT count(*) FROM core.{quote(left)} l JOIN core.{quote(right)} r ON {pred}"
         matches[r["name"]] = _scalar(con, sql)
-        if ext.get("reference_kind")=="PARTIAL_REF" and "coverage" in ext:
+        if ext.get("reference_kind") in ("PARTIAL_REF","NULLABLE_LOOKUP") and "coverage" in ext:
             where = " AND ".join(quote(c)+" IS NOT NULL" for c in r["from_columns"])
             total = _scalar(con, f"SELECT count(*) FROM core.{quote(left)} WHERE {where}")
             matched = matches[r["name"]]
+            if ext["reference_kind"]=="NULLABLE_LOOKUP":
+                present = " AND ".join(quote(c)+" IS NOT NULL" for c in r["to_columns"])
+                nonnull = _scalar(con,f"SELECT count(*) FROM core.{quote(right)} WHERE {present}")
+                require(rows[left]-total==ext["source_nulls"] and rows[right]-nonnull==ext["target_nulls"],
+                        "nullable lookup scope changed")
             require(total and total-matched==ext.get("orphans") and matched/total==ext["coverage"],
                     "partial reference coverage changed during projection")
         for ds, cols, card in zip((left,right), (r["from_columns"],r["to_columns"]), ext["cardinality"].split("_to_")):
@@ -373,5 +441,5 @@ def check_execution(con, doc, bindings, official, samples):
         value,equivalent = con.execute(sql).fetchone()
         require(equivalent, "metric changed under identifier quoting")
         metrics[metric["name"]] = value
-    return dict(rows=rows, matches=matches, requires=_check_requires(con, on, mp, samples),
+    return dict(rows=rows, eof_equivalent=prefix_rows, layouts=layouts, matches=matches, requires=_check_requires(con, on, mp, samples),
                 conditional_rows=conditions, metrics=metrics)

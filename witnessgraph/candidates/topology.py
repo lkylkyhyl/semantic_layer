@@ -1,6 +1,6 @@
 """Finite structural alternatives, their dependencies, and scoped physical obligations."""
 from collections import defaultdict
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from fractions import Fraction
 import re
 
@@ -9,7 +9,7 @@ import pyarrow as pa
 import pyarrow.compute as pc
 
 from ..canonical import canonical_json, digest
-from ..config import DISCRIMINATOR_NDV, IDENTITY_CANDIDATES, JOIN_CANDIDATES
+from ..config import BOOLEAN_FAMILY_MIN, DISCRIMINATOR_NDV, IDENTITY_CANDIDATES, JOIN_CANDIDATES
 from ..ir import Completeness as C, EvidenceState as E
 from ..recovery.folding import LogicalSourceView, PhysicalFileFamily, canonical_events
 from ..runtime.typecheck import family as type_family
@@ -62,6 +62,9 @@ class Pool:
     # Statistically indistinguishable alternatives. Keep them in the
     # solver for counterfactuals even when none can yet be published.
     contested: dict = field(default_factory=dict)
+    traces: dict = field(default_factory=dict)
+    boolean_families: dict = field(default_factory=dict)
+    independent: set = field(default_factory=set)
 
     def add(self,name,kind,rel,values,ratings,evidence=(),declared=False):
         if name in self.domains or not values:
@@ -233,7 +236,7 @@ def _bridge(pool,rel,endpoints,referenced):
     names = tuple(k for k,_ in endpoints)
     roles = {a for _,j in endpoints for a,_ in j.pairs}
     payload = set(rel.columns)-roles
-    covered = any(set(k.columns)<=roles for k in rel.keys if k.valid is not False)
+    covered = any(set(k.columns)<=roles for k in rel.keys if k.valid is not False and not k.nullable)
     modes = ["REIFY","UNRESOLVED"]
     if len(endpoints)==2 and not payload and covered and not referenced:
         modes.insert(0,"COLLAPSE")
@@ -247,14 +250,65 @@ def _bridge(pool,rel,endpoints,referenced):
             ZERO if m=="UNRESOLVED" or j!="OFF" else None))
 
 
-def _hierarchy(pool,rel,key,j,target):
+def _inheritance_candidates(relations,joins):
+    """Require multiple proper child roles and independently declared, acyclic identity edges."""
+    peers = defaultdict(list)
+    graph = defaultdict(set)
+    for j in joins:
+        if not j.declared or j.left==j.right:
+            continue
+        child,parent = relations[j.left],relations[j.right]
+        if (child.physical(child.ddl.primary_key)!=j.source_cols or
+                parent.physical(parent.ddl.primary_key)!=tuple(y for _,y in j.pairs)):
+            continue
+        graph[j.left].add(j.right)
+        payload = set(child.columns)-set(parent.columns)-set(j.source_cols)
+        others = [fk for fk in child.ddl.foreign_keys if child.physical(fk.columns)!=j.source_cols]
+        if (not payload or any(fk.target==parent.ddl.name for fk in others)
+                or not payload.difference(*(child.physical(fk.columns) for fk in others))
+                or j.kind!="STRICT_FK" or j.stats.nulls or not 0<j.matched_distinct<j.target_ndv
+                or child.index.rows!=j.matched_distinct):
+            continue
+        peers[j.right].append(j)
+    def reaches(start,end):
+        seen,stack = set(),[start]
+        while stack:
+            node = stack.pop()
+            if node==end:
+                return True
+            if node not in seen:
+                stack.extend(graph.get(node,()))
+                seen.add(node)
+        return False
+    eligible = {}
+    for parent,items in peers.items():
+        valid = [j for j in items if graph[j.left]=={parent} and not reaches(parent,j.left)]
+        if len({relations[j.left].name for j in valid})>=2:
+            for j in valid:
+                eligible[j.id] = tuple(relations[s.left].context.root for s in valid)
+    return eligible
+
+
+def _hierarchy(pool,rel,key,j,target,eligible):
     if (not rel.ddl or not j.declared or rel is target or not target.ddl
             or set(rel.physical(rel.ddl.primary_key))!={x for x,_ in j.pairs}
             or set(target.physical(target.ddl.primary_key))!={y for _,y in j.pairs}):
         return
     name = key+":layout"
     options = ("LOCAL","SAME_CONCEPT","PK_INHERITANCE")
-    pool.add(name,"entity_layout",rel,dict.fromkeys(options,key),{"LOCAL":score(utility=1)},j.evidence)
+    evidence = j.evidence
+    ratings = {}
+    if any(f.target==target.ddl.name and rel.physical(f.columns)!=j.source_cols for f in rel.ddl.foreign_keys):
+        # A second participant cannot be silently converted to the same subject.
+        options = ("LOCAL",)
+    elif j.id in eligible:
+        anchors = (*eligible[j.id],target.context.root)
+        ctx = min((r.context for r in pool.relations if r.context.root in anchors),key=lambda c:_RANK[c.completeness])
+        ev = ctx.evidence("DECLARED_SUBSET_ROLES",dict(child=rel.context.root,parent=target.context.root,
+            siblings=eligible[j.id],support=j.matched_distinct,parent_keys=j.target_ndv),anchors=anchors)
+        evidence = (*evidence,ev)
+        ratings["PK_INHERITANCE"] = score(s=1)
+    pool.add(name,"entity_layout",rel,dict.fromkeys(options,key),ratings,evidence)
     pool.topology[name] = (key,)
     pool.factors.append(tabulate(pool.domains,(name,key),lambda m,v:ZERO if m=="LOCAL" or v!="OFF" else None))
 
@@ -394,9 +448,43 @@ def _measure_fields(rel,discriminators):
         if member.rows:
             verified, = rel.index.con.from_arrow(data.select(list(candidates))).aggregate(checks).fetchall()
             member.tags["numeric_measures"] = {c:candidates[c] for c,ok in zip(candidates,verified) if ok}
+            member.tags["nullable_measures"] = tuple(c for c in member.tags["numeric_measures"]
+                if data[c].null_count and not candidates[c][2])
+
+
+def boolean_families(rel):
+    """Repeated predicate with distinct object parameters and an exact two-sided truth domain."""
+    if not any(k.valid and not k.nullable and (k.declared or all(map(identifier,k.columns))) for k in rel.keys):
+        return {}
+    groups = defaultdict(list)
+    for col in rel.columns:
+        parts = tokens(col)
+        if (len(parts)<2 or col in rel.synthetic or rel.profiles.get(col,{}).get("ndv",0)>4
+                or not rel.index.rows):
+            continue
+        raw = rel.index.data[col]
+        if pa.types.is_nested(raw.type):
+            continue
+        values = pc.unique(pc.drop_null(raw))
+        if len(values)>4:
+            continue
+        domain = {str(v).casefold() for v in values.to_pylist()}
+        if domain not in ({"0","1"},{"true","false"},{"t","f"},{"y","n"},{"yes","no"}):
+            continue
+        for i in range(1,len(parts)):
+            groups[parts[:i]].append((parts[i:],col))
+    families,covered = {},set()
+    for prefix,items in sorted(groups.items(),key=lambda p:(-len(p[0]),p[0])):
+        items = [(obj,c) for obj,c in items if c not in covered]
+        if len({obj for obj,_ in items})>=BOOLEAN_FAMILY_MIN:
+            families[prefix] = tuple(items)
+            covered.update(c for _,c in items)
+    return families
 
 
 def _structures(pool,rel,references):
+    if families:=boolean_families(rel):
+        pool.boolean_families[rel.id] = families
     guards = list(discriminators(rel))
     _measure_fields(rel,{col for col,_,_ in guards})
     if any(type_family(f)=="NUMERIC" for f in rel.fields.values()) or "number" in rel.members[0].types:
@@ -408,7 +496,9 @@ def _structures(pool,rel,references):
         values = {"SINGLE":None,**{b.id:b for b in rel.bundles}}
         ratings = {}
         for b in rel.bundles:
-            if any(e.test=="LOGICAL_ENDPOINTS" for e in b.evidence):
+            if b.mode=="TRANSPOSE_TABLE":
+                ratings[b.id] = score(mdl=-1)
+            elif any(e.test=="LOGICAL_ENDPOINTS" for e in b.evidence):
                 ratings[b.id] = score(s=int(bool(rel.index.rows)),utility=2)
             else:
                 ratings[b.id] = score(s=int(b.mode!="ENTITY_PROJECTION" or b.gain>0),mdl=b.gain)
@@ -492,7 +582,122 @@ def _alignments(pool,relations):
                     ZERO if m=="DISTINCT" or v!="UNRESOLVED" else None))
 
 
+def _layout_dependencies(pool,key,relations):
+    # SINGLE and ordinary semantic bundles use the original physical layout.
+    # A single finite slot makes the three interpretations mutually exclusive.
+    options = pool.choices[key].values
+    for rid in sorted({r for j in options.values() if j for r in (j.left,j.right)}):
+        slot = rid+":bundle"
+        if slot not in pool.domains:
+            continue
+        transpose = {b.id for b in relations[rid].bundles if b.mode=="TRANSPOSE_TABLE"}
+        requirements = {v:(j.left_layout if j.left==rid else j.right_layout)
+                        for v,j in options.items() if j and rid in (j.left,j.right)}
+        if not transpose and not any(requirements.values()):
+            continue
+        def legal(value,layout):
+            if value not in requirements:
+                return ZERO
+            required = requirements[value]
+            if required:
+                return ZERO if required==layout else None
+            return None if layout in transpose else ZERO
+        pool.factors.append(tabulate(pool.domains,(key,slot),legal))
+
+
+def member_key_verified(rel,col):
+    """Equality of all payload cells, including order, is sufficient for replicas."""
+    if len(rel.members)==1:
+        return rel.index.unique_pli((col,))
+    head = rel.members[0].scan()
+    if not all(t.scan().equals(head) for t in rel.members[1:]):
+        return False
+    return bool(len(head) and not head[col].null_count and pc.count_distinct(head[col]).as_py()==len(head))
+
+
+def _stars(relations,joins):
+    from .joins import _words
+    from .keys import identifier_role
+
+    centers = defaultdict(set)
+    by_id = {r.id:r for r in relations}
+    for r in relations:
+        parts = tokens(re.sub(r"\s*\(\d+\)$","",r.name))
+        if parts[:1] in (("dim",),("tbl",)):
+            parts = parts[1:]
+        name = _words("_".join(parts))
+        for c in r.columns:
+            role = identifier_role(c)
+            if (not role or role.qualifier or not role.stem or c in r.synthetic or
+                    _words("_".join(role.stem))!=name or not member_key_verified(r,c)):
+                continue
+            if r.ddl and r.ddl.primary_key and r.physical(r.ddl.primary_key)!=(c,):
+                continue
+            centers[_words(c)].add(r.id)
+    potential = defaultdict(dict)
+    for j in joins:
+        if j.declared or j.kind!="STRICT_FK" or len(j.pairs)!=1 or j.left==j.right or j.right_layout:
+            continue
+        x,y = j.pairs[0]
+        role = _words(x)
+        if _words(y)!=role or centers.get(role)!={j.left}:
+            continue
+        satellite = by_id[j.right]
+        if (not member_key_verified(satellite,y) or not set(satellite.columns)-{y}
+                or j.stats.nulls or j.matched_distinct<2):
+            continue
+        potential[j.left,role][j.right] = j
+    stars,blocked = {},set()
+    for (hub,role),peers in potential.items():
+        if len(peers)<2:
+            continue
+        center = by_id[hub]
+        for rid,j in peers.items():
+            satellite = by_id[rid]
+            if any(satellite.index.data.equals(by_id[other].index.data) for other in peers if rid!=other):
+                continue
+            ctx = min((center.context,satellite.context),key=lambda c:_RANK[c.completeness])
+            ev = ctx.evidence("HUB_SATELLITE",dict(hub=center.context.root,key=j.source_cols,
+                members=[t.locator for t in center.members],satellite=satellite.context.root,
+                member_key_verified=True,member_rows=[t.rows for t in center.members]),
+                anchors=(center.context.root,satellite.context.root))
+            stars[j.id] = replace(j,evidence=(ev,*j.evidence))
+            satellite.diagnostics.setdefault("filtered_roles",{}).setdefault((j.pairs[0][1],),{})[
+                hub,j.pairs[0][0]] = ("HUB_SATELLITE_REVERSE",)
+            blocked.add((rid,hub,role))
+            blocked.update((rid,other,role) for other in peers if other!=rid)
+    filtered = [stars.get(j.id,j) for j in joins if j.declared or len(j.pairs)!=1 or
+                (j.left,j.right,_words(j.source_cols[0])) not in blocked]
+    return filtered,set(stars)
+
+
+def _independent_lookups(items,by_id,paths):
+    """Separate nonredundant functions with distinct, exact source payload evidence."""
+    if len(items)<2 or len(items)>JOIN_CANDIDATES or len(items[0].pairs)!=1:
+        return
+    from ..induction.review import _corroboration
+    proven,fields = [],set()
+    for j in items:
+        if (j.kind!="STRICT_FK" or j.declared or j.matched_distinct<5 or j.left_layout or j.right_layout
+                or any((j.right,k.right) in paths or (k.right,j.right) in paths for k in items if j!=k)):
+            return
+        src,dst = by_id[j.left],by_id[j.right]
+        found = [(x,y,n) for x,y,m,n in _corroboration(src,dst,j) if m==n==j.stats.left_rows]
+        if len(found)!=1 or found[0][0] in fields:
+            return
+        x,y,n = found[0]
+        if any(src.index.data[x].equals(src.index.data[z]) for z in fields):
+            return
+        fields.add(x)
+        ctx = min((src.context,dst.context),key=lambda c:_RANK[c.completeness])
+        ev = ctx.evidence("INDEPENDENT_LOOKUP",dict(payload=(x,y),pairs=j.pairs,rows=n),
+                          anchors=(src.fields[x].id,dst.fields[y].id))
+        proven.append(replace(j,evidence=(ev,*j.evidence)))
+    return proven
+
+
 def generate(relations,joins):
+    joins,stars = _stars(relations,joins)
     pool = Pool(tuple(relations),tuple(joins))
     by_id = {r.id:r for r in relations}
     grouped = defaultdict(list)
@@ -503,9 +708,24 @@ def generate(relations,joins):
         role = j.left,frozenset(j.source_cols)
         if j.declared:
             grouped[j.left,j.id].append(j)
+        elif j.id in stars:
+            grouped[j.left,j.source_cols,j.right].append(j)
         elif role not in declared:
             grouped[role].append(j)
-    groups = [_competition(group) for group in grouped.values()]
+    paths = {(j.left,j.right) for j in joins if j.kind=="STRICT_FK"}
+    adjacent = defaultdict(set)
+    for a,b in paths:
+        adjacent[a].add(b)
+    paths |= {(a,c) for a,b in paths for c in adjacent.get(b,())}
+    groups = []
+    for group in grouped.values():
+        functions = _independent_lookups(group,by_id,paths)
+        if functions:
+            groups.extend(([item],False) for item in functions)
+            pool.independent.update(item.id for item in functions)
+        else:
+            groups.append(_competition(group))
+    pool.independent.update(stars)
     referenced = defaultdict(set)
     for items,unresolved in groups:
         j = items[0]
@@ -517,13 +737,29 @@ def generate(relations,joins):
     _alignments(pool,relations)
     outgoing = defaultdict(list)
     targets = {j.right for j in joins if j.declared}
+    eligible = _inheritance_candidates(by_id,joins)
     for items,unresolved in groups:
         item = items[0]
         rel = by_id[item.left]
         key = _link(pool,rel,items,unresolved)
-        if item.declared or not unresolved and item.kind=="STRICT_FK":
+        _layout_dependencies(pool,key,by_id)
+        if (item.id not in pool.independent and not item.left_layout and not item.right_layout
+                and item.kind!="NULLABLE_LOOKUP" and
+                (item.declared or not unresolved and item.kind=="STRICT_FK")):
             outgoing[item.left].append((key,item))
-        _hierarchy(pool,rel,key,item,by_id[item.right])
+        _hierarchy(pool,rel,key,item,by_id[item.right],eligible)
+    for rel in relations:
+        for bundle in rel.bundles:
+            if bundle.mode!="TRANSPOSE_TABLE":
+                continue
+            slot = rel.id+":bundle"
+            links = {key:{v for v,j in pool.choices[key].values.items() if j and j.right_layout==bundle.id}
+                     for key in pool.links}
+            links = {k:ids for k,ids in links.items() if ids}
+            def anchored(h,slot=slot,layout=bundle.id,links=links):
+                if h[slot]==layout and not any(h[k] in ids for k,ids in links.items()):
+                    return "external anchor","none selected"
+            pool.obligation(rel,(slot,*links),slot+":anchor","P2",anchored)
     for name,endpoints in outgoing.items():
         rel = by_id[name]
         declared = [(k,v) for k,v in endpoints if v.declared]
@@ -531,6 +767,6 @@ def generate(relations,joins):
             endpoints = declared
         independent = {v.source_cols for k,v in endpoints}
         if len(independent)>=2 and (declared or any(
-                set(k.columns)<={a for cols in independent for a in cols} for k in rel.keys)):
+                not k.nullable and set(k.columns)<={a for cols in independent for a in cols} for k in rel.keys)):
             _bridge(pool,rel,endpoints,name in targets)
     return pool

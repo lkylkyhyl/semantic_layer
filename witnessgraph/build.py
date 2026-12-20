@@ -21,7 +21,7 @@ from .direct import DirectMapping, build_direct, declaration
 from .ir import FieldRef, View
 from .recovery import recover
 from .recovery.folding import fold_families
-from .recovery.layouts import unpivot_candidates
+from .recovery.layouts import transpose_candidate, unpivot_candidates
 from .runtime.snapshot import SnapshotStore
 from .solver.cegis import WitnessCEGIS, Status
 from .verify.indexes import ColumnarIndex
@@ -36,6 +36,11 @@ class BuildResult(DirectMapping):
     epochs: tuple = ()
     snapshots: tuple = ()
     llm_usage: dict | None = None
+
+    @property
+    def shadow_telemetry(self):
+        return tuple(dict(right=r.id,**entry) for r in self.pool.relations
+                     for entry in r.shadow) if self.pool else ()
 
     @property
     def epoch_telemetry(self):
@@ -98,6 +103,8 @@ def _full(dm,con):
             rel.index._dict.clear()
             rel.bundles = discover_bundles(rel)
             rel.attributes = observe_attributes(rel)
+            if len(rel.members)==1 and not rel.ddl:
+                rel.diagnostics["transpose"] = transpose_candidate(rel.members[0])
         times["keys_bundles"] = perf_counter()-start
         start = perf_counter()
         joins = discover_joins(relations)
@@ -111,6 +118,11 @@ def _full(dm,con):
     start = perf_counter()
     solver = WitnessCEGIS(pool.domains,pool.factors,pool.verifier())
     solution = solver.solve()
+    from .induction.review import deterministic_review, finish_review
+    if solution.status==Status.OPTIMAL_VERIFIED and deterministic_review(pool,solution):
+        solution = WitnessCEGIS(pool.domains,pool.factors,pool.verifier()).solve()
+    if solution.status==Status.OPTIMAL_VERIFIED:
+        finish_review(pool,solution)
     times["joint"] = perf_counter()-start
     if solution.status!=Status.OPTIMAL_VERIFIED:
         raise TimeoutError(f"unverified candidate program: {solution.status}")
@@ -172,7 +184,7 @@ def release_snapshot(build_result,run_dir,compilers,**kwargs):
 
 def compile_ob(build_result,official):
     return OBCompiler(official,build_result.recovered,semantic=build_result.mode!="l0_dm",
-                      before_load=build_result.discard_data)
+                      before_load=build_result.discard_data,traces=getattr(build_result.pool,"traces",None))
 
 
 def compile_burr(build_result,adapter):
