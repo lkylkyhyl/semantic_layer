@@ -149,6 +149,45 @@ def blueprints(docs,read):
             calendar = dict(source=path,year=year.name,ordinal=ordinal.name,encoding="year + one-based day of year")
             steps.append(dict(grain="source row",action=f"Calendar month from Jan 1 of "
                               f"{year.name} + ({ordinal.name} - 1) days."))
+            for dim in sorted(related.values(), key=lambda r: r.name):
+                if dim.context.root in (owner.context.root, fact.context.root):
+                    continue
+                shared_k = [c for c in fact.columns if c in dim.fields and family(docs.logical[fact.fields[c].id][0])=="STRING"]
+                dim_cols = sorted(u.name for u in used.values() if u.owner==dim.context.root and u.name not in shared_k)
+                if len(shared_k)==1 and dim_cols:
+                    jk = shared_k[0]
+                    used[fact.fields[jk].id] = fact.fields[jk]
+                    used[dim.fields[jk].id] = dim.fields[jk]
+                    steps.append(dict(grain="lookup join",
+                                      action=f"Join {path} to {dim.members[0].source.path} on {jk} for {', '.join(dim_cols)}."))
+            for bf in filters:
+                if family(docs.logical[bf.id][0])!="BOOL":
+                    continue
+                if any(p.owner!=bf.owner for _,p in docs.by_name.get(words(bf.name),())):
+                    continue
+                b_txt = " ".join(c.text for c,ev in docs.by_field[bf.id] if docs.primary.get(ev.id)==bf)
+                if not re.search(r"\b(?:same|equal|identical|match(?:es|ing)?)\b", b_txt, re.I):
+                    continue
+                c_words = set(words(b_txt).split())
+                by_noun = defaultdict(list)
+                for fc in fact.fields.values():
+                    toks = words(fc.name).split()
+                    if len(toks)>=2:
+                        by_noun[toks[-1]].append((fc, set(toks[:-1])))
+                for noun, cands in sorted(by_noun.items()):
+                    if noun not in c_words or len(cands)<2:
+                        continue
+                    matched_fc = [
+                        fc for fc, quals in cands
+                        if any(q in c_words or (len(q)>=4 and any(len(cw)>=4 and q[:4]==cw[:4] for cw in c_words))
+                               for q in quals)
+                    ]
+                    if len(matched_fc)==2:
+                        c1, c2 = matched_fc
+                        used[c1.id], used[c2.id] = c1, c2
+                        steps.append(dict(grain="derived filter",
+                                          action=f"Derive {bf.name} = ({c1.name} == {c2.name}) on {path}."))
+                        break
             measures,flags = [],[]
             for f in fact.fields.values():
                 if f in (year,ordinal):
@@ -187,9 +226,23 @@ def blueprints(docs,read):
         elif periods:
             steps.append(dict(grain="source period",action="Aggregate before rule expansion. Confirm the calendar and keys."))
         if intervals:
-            steps.append(dict(grain="rule field",action="Parse bands, keep literals, verify open/closed bounds."))
+            has_pct = any(enc.get("kind")=="percentage" for enc in intervals.values())
+            scale_note = " Percentage bands compare against ratio*100 (or divide band bounds by 100); k=1e3, m=1e6." if has_pct else ""
+            steps.append(dict(grain="rule field",
+                              action="Parse numeric/scaled bands and keep exact string literals; check bounds." + scale_note))
         if filters:
-            steps.append(dict(grain="source row × rule",action="AND filters. Keep row and rule IDs."))
+            from .policies import wildcard as _wildcard
+            has_null_wc = any(_wildcard(tuple(e for _,e in docs.by_field[f.id]),"null_policy") for f in filters)
+            has_empty_wc = any(docs.empty_conditions(f)["vacuous_rows"]>0 and not docs.empty_conditions(f)["empty_veto"]
+                               for f in filters if collection(f))
+            wc_parts = []
+            if has_null_wc:
+                wc_parts.append("NULL")
+            if has_empty_wc:
+                wc_parts.append("empty []")
+            wc_note = f" Rule {' or '.join(wc_parts)} is WILDCARD (matches all);" if wc_parts else ""
+            steps.append(dict(grain="source row × rule",
+                              action="AND all filters." + wc_note + " Non-empty list checks membership; scalar checks equality/band. Keep row and rule IDs."))
         for c,e,formula in equations:
             steps.append(dict(grain="matched pair",action=formula,cite=_ref(c)))
         if filters:

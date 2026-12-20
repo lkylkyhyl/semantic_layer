@@ -576,12 +576,16 @@ def discover_joins(relations):
                     consider(left,right,pairs,"VALUE",collision)
 
     neural_cal = {}
+    pending_d2_joins = []
     import os as _os
+    _decision_on = _os.environ.get("WG_DECISION") == "1"
     if _os.environ.get("WG_NEURAL") == "1":
         from ..induction.client import propose_calibrated_neural_joins
         strong_keys = {k for k,(_,_,_,r,_) in proposals.items() if not (r <= {"VALUE","GENERIC"})} | seen
         for left,right,pairs,cal_p,z_val in propose_calibrated_neural_joins(
-                relations,strong_keys,_compatible_columns):
+                relations,strong_keys,_compatible_columns,
+                per_lake_budget=28 if _decision_on else 18,
+                min_cal_p=0.45 if _decision_on else 0.52):
             x,y = pairs[0]
             if identifier(y) and (aggregate(x) or set(_parts(x)) & _NON_ENTITY):
                 continue
@@ -652,7 +656,14 @@ def discover_joins(relations):
             witness = _member_support(left,right,candidate,member_freq)
             if witness:
                 candidate = replace(candidate,evidence=(witness,*candidate.evidence))
-        out.append(replace(candidate,reasons=tuple(sorted(reasons)),risks=tuple(sorted(risks))))
+        cand_final = replace(candidate,reasons=tuple(sorted(reasons)),risks=tuple(sorted(risks)))
+        if _decision_on and "NEURAL_CAC" in reasons and reasons <= {"NEURAL_CAC","VALUE","GENERIC"}:
+            pending_d2_joins.append((left,right,cand_final,neural_cal.get(key,(0.5,0.0))[0]))
+        else:
+            out.append(cand_final)
+    if pending_d2_joins:
+        from ..induction.client import verify_neural_joins_decision2
+        out.extend(verify_neural_joins_decision2(pending_d2_joins))
     # Replay shorter counterexamples only after all independent nominations.
     for candidate in tuple(out):
         if candidate.declared or len(candidate.pairs)==1:

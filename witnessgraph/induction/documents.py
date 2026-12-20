@@ -251,7 +251,14 @@ class Documents:
         subject = self.primary.get(program.origin.id)
         if subject:
             references = {o.args[1] for o in program.objects if getattr(o,"op",None)=="COL"}
-            if subject.owner not in program.view.sources or (collection(subject) and subject.id not in references):
+            peer_filter = (
+                not collection(subject)
+                and bool(references)
+                and subject.id in self.filters
+                and all(self.objects[fid].owner != subject.owner for fid in references)
+                and len({self.objects[fid].owner for fid in references}) == 1
+            )
+            if (subject.owner not in program.view.sources and not peer_filter) or (collection(subject) and subject.id not in references):
                 raise ValueError("definition outside document subject")
             for fid in references:
                 if fid!=subject.id and words(self.objects[fid].name)==words(subject.name):

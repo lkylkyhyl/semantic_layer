@@ -42,14 +42,21 @@ def _base(index):
                 llm_usage=dict.fromkeys(COUNTERS,0)|dict(endpoint_used=None),**dict.fromkeys(REJECTIONS,0))
 
 
-def _proposals(tasks,client,workers,telemetry):
+def _proposals(tasks,client,workers,telemetry,*,docs=None):
     start = _usage(client)
     call = getattr(client,"propose",client)
+    can_validate = bool(getattr(client,"supports_validator",False))
     telemetry["tasks"] = dict(Counter(t.registry.task for t in tasks))
     def run(task):
         try:
             req = task.registry.request()
-            response = call(req)
+            if can_validate and docs is not None and getattr(task,"document",None):
+                def _check(res,_t=task):
+                    prog = lower_doc(_t.registry,res,name=_t.document.concept,logical=_t.logical)
+                    docs.reconcile(prog)
+                response = call(req,validator=_check)
+            else:
+                response = call(req)
             if response == INVALID_PROPOSAL:
                 return None,(getattr(client,"rejection",None) or "schema_invalid",INVALID_PROPOSAL)
             # Re-bind even a mock or an already validated transport against the original table.
@@ -138,7 +145,7 @@ def induce(direct,full,mode,client,workers):
         info["attribute_items"] = dict(candidates=sum(len(c.facts)+bool(c.codes)+bool(c.unit_symbol) for t in tasks
             for c in (t.attributes or {}).values()),proposed=0,accepted=0,rejected=0)
         current = {}
-        for task,response in _proposals(tasks,client,workers,info):
+        for task,response in _proposals(tasks,client,workers,info,docs=docs):
             category = "lowering_errors"
             try:
                 if task.document:

@@ -160,15 +160,28 @@ class QwenClient:
                     self._down.add(base)
         raise ConnectionError("no eligible completion endpoint")
 
-    def propose(self, req):
+    supports_validator = True
+
+    def propose(self, req, *, validator=None):
         start = monotonic()
         self._outcome.rejection = None
         try:
             validate_request(req)
             task = req["task"]
+            if self.transport is _http and os.environ.get("WG_DECISION") == "1" and task != "DocClauseToAST":
+                d2_res = _propose_with_decision2(self, req, start + self.timeout)
+                if d2_res is not None:
+                    bind(req, d2_res)
+                    if "abstain" in d2_res:
+                        self._count(abstains=1)
+                    return d2_res
             messages = render(req)
-            for attempt in range(2):
+            max_attempts = 4 if (task == "DocClauseToAST" and self.transport is _http) else 2
+            last_bound = None
+            for attempt in range(max_attempts):
                 if not fits(task, messages):
+                    if last_bound is not None:
+                        return last_bound
                     raise ValueError("/input: token budget exceeded")
                 if attempt:
                     self._count(repairs=1)
@@ -178,11 +191,23 @@ class QwenClient:
                         raise ValueError("/: output exceeded token cap")
                     result = extract_json(raw)
                     bind(req, result)
+                    last_bound = result
                     if "abstain" in result:
                         self._count(abstains=1)
+                        return result
+                    if validator is not None:
+                        try:
+                            validator(result)
+                        except (ValueError, KeyError, TypeError, IndexError, ArithmeticError, AttributeError) as v_exc:
+                            if attempt + 1 == max_attempts:
+                                return last_bound
+                            messages = repair(messages, raw, f"semantic check: {str(v_exc)[:140]}", task)
+                            continue
                     return result
                 except (ValidationError, ValueError) as exc:
-                    if attempt:
+                    if attempt + 1 == max_attempts:
+                        if last_bound is not None:
+                            return last_bound
                         raise
                     messages = repair(messages, raw, error_location(exc), task)
         except Exception as exc:
@@ -224,6 +249,10 @@ _NEURAL_STATS = {
     "t4_slots_scored": 0,
     "t4_decisive": 0,
     "t4_voi_queued": 0,
+    "d2_calls": 0,
+    "d2_questions": 0,
+    "d2_join_verified": 0,
+    "d2_join_rejected": 0,
     "errors": 0,
     "cal_pairs": [],
 }
@@ -438,6 +467,7 @@ def propose_calibrated_neural_joins(
     *,
     max_cols=1600,
     per_lake_budget=18,
+    min_cal_p=0.52,
     pool=None,
 ):
     """Asymmetric Qwen3-Embedding-0.6B retrieval + CAC cross-encoder reranking & scan budget gate."""
@@ -567,7 +597,7 @@ def propose_calibrated_neural_joins(
     for idx, (left, right, pairs, sim_val, _, _) in enumerate(novel_candidates):
         cal_p = float(p_cal[idx])
         z_val = float(z_cal[idx])
-        if cal_p >= 0.52:
+        if cal_p >= min_cal_p:
             scored.append((cal_p + 0.15 * sim_val, cal_p, z_val, left, right, pairs))
 
     scored.sort(key=lambda item: -item[0])
@@ -658,3 +688,217 @@ def score_contested_rivals_cac(relations_by_id, slot_Specs, *, pool=None):
     with _NEURAL_LOCK:
         _NEURAL_STATS["t4_slots_scored"] += len(out)
     return out
+
+
+DECISION_PORT = 8003
+DECISION_MODEL = "gemini-decision-2"
+
+
+def _call_decision2(input_text, questions, *, timeout=45):
+    url = f"{_PROTO}:{DECISION_PORT}/v1/decisions"
+    payload = {
+        "model": os.environ.get("WG_DECISION_MODEL", DECISION_MODEL),
+        "input": input_text,
+        "questions": questions,
+    }
+    doc = _http(url, payload, max(5.0, min(45.0, float(timeout))))
+    answers = doc.get("answers")
+    if not isinstance(answers, dict):
+        raise ValueError("invalid decision2 response")
+    in_tok = int((doc.get("usage") or {}).get("total_input_tokens", 0))
+    with _NEURAL_LOCK:
+        _NEURAL_STATS["d2_calls"] += 1
+        _NEURAL_STATS["d2_questions"] += len(questions)
+    return answers, in_tok
+
+
+def _propose_with_decision2(client, req, deadline):
+    from .prompts import _GOALS
+    from .schemas import ITEM_PROTOCOL
+    task = req["task"]
+    timeout = _remaining(deadline)
+    if req.get("protocol") == ITEM_PROTOCOL:
+        sym_map = {row[0]: f"{row[2]} ({row[3]})" for row in req["symbols"]}
+        assertions = []
+        for eid, ekind, etext in req["evidence"]:
+            if not etext.startswith("["):
+                continue
+            try:
+                parsed = loads(etext)
+            except Exception:
+                continue
+            if not (isinstance(parsed, list) and len(parsed) == 2 and isinstance(parsed[1], dict)):
+                continue
+            s_key, vis = parsed
+            if "codes" in vis:
+                return None
+            for k in ("unit", "enum", "na_values", "value_labels", "compare"):
+                if k in vis:
+                    assertions.append((eid, ekind, [s_key, k, eid], f"Column {sym_map.get(s_key, s_key)} property {k}={canonical_json(vis[k])[:180]}"))
+            if "unit_symbol" in vis and "unit" not in vis:
+                u_sym = vis["unit_symbol"]
+                assertions.append((eid, ekind, [s_key, "unit", eid, u_sym], f"Column {sym_map.get(s_key, s_key)} physical unit symbol '{u_sym}'"))
+        if not assertions:
+            return {"items": []}
+        header_lines = [f"{r[0]} [{r[1]}]: {r[2][:220]}" for r in req["evidence"][:3]]
+        ctx_text = "Schema & Evidence:\n" + "\n".join(header_lines)
+        accepted_rows = []
+        for b0 in range(0, len(assertions), 16):
+            batch = assertions[b0:b0 + 16]
+            q_dict = {}
+            for idx, (_, ekind, _, desc) in enumerate(batch):
+                q_dict[f"q{idx}"] = {
+                    "type": "choice",
+                    "instructions": (
+                        f"Verify whether this grounded column metadata item is genuinely valid: {desc}"
+                    ),
+                    "criteria": {
+                        "YES": "Valid, domain-accurate metadata property supported by the column name and evidence.",
+                        "NO": "Noisy, coincidental, raw-echo, or misleading metadata assertion.",
+                    },
+                }
+            try:
+                ans, in_tok = _call_decision2(ctx_text, q_dict, timeout=timeout)
+            except Exception:
+                with _NEURAL_LOCK:
+                    _NEURAL_STATS["errors"] += 1
+                return None
+            client._count(calls=1, prompt_tokens=in_tok)
+            with client._lock:
+                client.endpoint_used = f"{_PROTO}:{DECISION_PORT}/v1"
+            for idx, (_, ekind, item_tuple, _) in enumerate(batch):
+                probs = (ans.get(f"q{idx}") or {}).get("probabilities") or {}
+                p_yes = float(probs.get("YES", 0.0))
+                thresh = 0.35 if ekind in ("DDL", "DOC") else 0.46
+                if p_yes >= thresh:
+                    accepted_rows.append(item_tuple)
+        return {"items": accepted_rows}
+
+    sym_lines = [f"{r[0]} ({r[1]}): {r[2]} — {r[3]} [src={r[4]}]" for r in req["symbols"][:40]]
+    ev_lines = [f"{r[0]} [{r[1]}]: {r[2][:600]}" for r in req["evidence"][:16]]
+    ctx_text = (
+        f"Task: {task}\nGoal: {_GOALS.get(task, '')}\n"
+        f"Symbols:\n" + "\n".join(sym_lines) + "\n"
+        f"Evidence:\n" + "\n".join(ev_lines)
+    )[:8000]
+    criteria = {opt[0]: f"[{opt[1]}] {opt[3]}" for opt in req["options"]}
+    criteria["ABSTAIN"] = "Evidence is insufficient, tied without semantic distinction, or contradictory."
+    questions = {
+        "pick": {
+            "type": "choice",
+            "instructions": (
+                f"{_GOALS.get(task, 'Select the best supported option.')} "
+                "Prefer conservative physical truth unless structural decomposition or subtype guards have clear semantic support."
+            ),
+            "criteria": criteria,
+        }
+    }
+    try:
+        ans, in_tok = _call_decision2(ctx_text, questions, timeout=timeout)
+    except Exception:
+        with _NEURAL_LOCK:
+            _NEURAL_STATS["errors"] += 1
+        return None
+    client._count(calls=1, prompt_tokens=in_tok)
+    with client._lock:
+        client.endpoint_used = f"{_PROTO}:{DECISION_PORT}/v1"
+
+    probs = (ans.get("pick") or {}).get("probabilities") or {}
+    p_abstain = float(probs.get("ABSTAIN", 0.0))
+    ranked = sorted(req["options"], key=lambda r: (-float(probs.get(r[0], 0.0)), r[0]))
+    best_id, best_kind, best_syms, best_desc = ranked[0]
+    best_p = float(probs.get(best_id, 0.0))
+    has_doc = any(ev[1] == "DOC" for ev in req["evidence"])
+
+    chosen_id, chosen_syms = best_id, best_syms
+    if task == "ConditionalRoleJudgment":
+        role_opt = next((r for r in req["options"] if r[1] == "ROLE"), None)
+        sub_opt = next((r for r in ranked if r[1] == "SUBTYPE"), None)
+        if "GUARDED_CONSTANT" in best_desc and not has_doc and best_p < 0.90:
+            if sub_opt and float(probs.get(sub_opt[0], 0.0)) >= 0.58:
+                chosen_id, chosen_syms = sub_opt[0], sub_opt[2]
+            elif role_opt:
+                chosen_id, chosen_syms = role_opt[0], role_opt[2]
+        elif best_kind in ("GUARD", "SUBTYPE") and not has_doc and best_p < 0.58 and role_opt:
+            chosen_id, chosen_syms = role_opt[0], role_opt[2]
+    elif task == "EntityBundleLabeling":
+        single_opt = next((r for r in ranked if r[1] == "SINGLE"), None)
+        if best_kind == "BUNDLE" and not has_doc and best_p < 0.72 and single_opt:
+            chosen_id, chosen_syms = single_opt[0], single_opt[2]
+        elif all(r[1] in ("SINGLE", "DISTINCT") for r in req["options"]):
+            if p_abstain > best_p and single_opt and best_p >= 0.20:
+                chosen_id, chosen_syms = single_opt[0], single_opt[2]
+    else:
+        if p_abstain > best_p + 0.10 or best_p < 0.34:
+            return {"abstain": "AMBIGUOUS"}
+
+    if task in ("ConditionalRoleJudgment", "EntityBundleLabeling") and chosen_id == best_id:
+        if p_abstain > best_p + 0.18 and best_p < 0.25:
+            return {"abstain": "AMBIGUOUS"}
+
+    cites = []
+    if task == "L2ConflictArbitration" and req["evidence"]:
+        cites.append(req["evidence"][0][0])
+    sym_ev = [sym[4] for sym in req["symbols"] if sym[0] in set(chosen_syms)]
+    for eid in sym_ev:
+        if eid not in cites:
+            cites.append(eid)
+    for eid, ekind, _ in req["evidence"]:
+        if eid not in cites and ekind in ("DOC", "WITNESS", "DDL", "HEADER", "STAT"):
+            cites.append(eid)
+    if not cites and req["evidence"]:
+        cites.append(req["evidence"][0][0])
+    cites = cites[:4]
+    alts = [r[0] for r in ranked if r[0] != chosen_id and float(probs.get(r[0], 0.0)) >= 0.12][:3]
+    return {"pick": chosen_id, "cite": cites, "alt": alts}
+
+
+def verify_neural_joins_decision2(pending_items):
+    if not pending_items:
+        return []
+    kept = []
+    for b0 in range(0, len(pending_items), 12):
+        batch = pending_items[b0:b0 + 12]
+        lines = []
+        questions = {}
+        for idx, (left, right, cand, cal_p) in enumerate(batch):
+            x, y = cand.pairs[0]
+            s_card = build_column_card(left, x, is_key=False)
+            t_card = build_column_card(right, y, is_key=True)
+            st = cand.stats
+            stat_txt = (
+                f"kind={cand.kind}, row_inclusion={float(st.ind_row):.3f}, "
+                f"key_coverage={float(st.ind_key):.3f}, matched_distinct={cand.matched_distinct}, "
+                f"target_ndv={cand.target_ndv}, max_fanout={st.max_fanout}, cac_prob={cal_p:.3f}"
+            )
+            lines.append(f"[Candidate J{idx}]\n  Source FK: {s_card}\n  Target PK: {t_card}\n  Data Inclusion: {stat_txt}")
+            questions[f"j{idx}"] = {
+                "type": "choice",
+                "instructions": (
+                    f"Evaluate Candidate J{idx} ({left.name}.{x} -> {right.name}.{y}). "
+                    "Is the source column a genuine foreign-key reference to the target entity primary key, "
+                    "rather than an accidental domain overlap of unrelated integer IDs, counts, or generic codes?"
+                ),
+                "criteria": {
+                    "YES": "Genuine semantic foreign-key relationship referencing the same entity identifier domain.",
+                    "NO": "Coincidental value overlap, unrelated entity namespace, measure/count column, or incompatible semantics.",
+                },
+            }
+        try:
+            ans, _ = _call_decision2("\n\n".join(lines), questions, timeout=45)
+        except Exception:
+            with _NEURAL_LOCK:
+                _NEURAL_STATS["errors"] += 1
+            kept.extend(cand for _, _, cand, cal_p in batch if cal_p >= 0.62)
+            continue
+        for idx, (_, _, cand, cal_p) in enumerate(batch):
+            probs = (ans.get(f"j{idx}") or {}).get("probabilities") or {}
+            p_yes = float(probs.get("YES", 0.0))
+            if p_yes >= 0.44 or (cal_p >= 0.92 and p_yes >= 0.32):
+                kept.append(cand)
+                with _NEURAL_LOCK:
+                    _NEURAL_STATS["d2_join_verified"] += 1
+            else:
+                with _NEURAL_LOCK:
+                    _NEURAL_STATS["d2_join_rejected"] += 1
+    return kept

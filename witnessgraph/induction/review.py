@@ -235,7 +235,9 @@ def reviews(pool, solution, objects, docs=None):
             reg.add_option("PATCH",refs,text,patch)
         yield Task("structure:"+key,reg,key,distinction=finding)
         count += 1
-        if count==MAX_REVIEWS:
+        import os as _os_rev
+        _cap_rev = 24 if _os_rev.environ.get("WG_DECISION") == "1" else MAX_REVIEWS
+        if count==_cap_rev:
             break
 
 
@@ -651,7 +653,7 @@ def deterministic_review(pool,solution):
                 changed = True
                 with _NEURAL_LOCK:
                     _NEURAL_STATS["t4_decisive"] += 1
-            elif info["p1"] >= 0.40 and info["dz"] >= 0.12:
+            elif (info["p1"] >= 0.40 and info["dz"] >= 0.12) or (_os.environ.get("WG_DECISION") == "1" and info["p1"] >= 0.22):
                 src.diagnostics.setdefault("t4_voi", {})[k] = (win_id, ev, info["voi"])
                 trace.first_failed_gate = "POSITIVE_VOI_EPOCH2"
                 with _NEURAL_LOCK:

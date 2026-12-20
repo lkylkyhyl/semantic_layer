@@ -17,6 +17,7 @@ PYTHON = BASE/".venv/bin/python"
 ARMS = ("wg_l0_full","wg_27b_auto","wg_27b_strict")
 PORTS = (18188,18166,18080)
 NEURAL_PORTS = (8001,8002)
+DECISION_PORTS = (8003,)
 
 
 def _workspace(path):
@@ -64,7 +65,8 @@ def options(target):
     if not 1<=args.workers<=4 or len(set(args.arms))!=len(args.arms):
         parser.error("Use one to four workers and distinct arms")
     neural_on = os.environ.get("WG_NEURAL")=="1"
-    sandbox(ports=(*(PORTS if target=="dab" or set(args.arms)!={"wg_l0_full"} else ()),*(NEURAL_PORTS if neural_on else ())),null_sink=True)
+    decision_on = os.environ.get("WG_DECISION")=="1"
+    sandbox(ports=(*(PORTS if target=="dab" or set(args.arms)!={"wg_l0_full"} else ()),*(NEURAL_PORTS if neural_on else ()),*(DECISION_PORTS if decision_on else ())),null_sink=True)
     _environment()
     from witnessgraph.induction.client import endpoints
     endpoints(args.base_url)
@@ -170,7 +172,8 @@ def _worker(job):
     # No task, scenario, gold path, or scoring code is passed to the builder process.
     arm,unit,target = (job[k] for k in ("arm","unit","target"))
     neural_on = os.environ.get("WG_NEURAL")=="1"
-    sandbox(ports=(*( () if arm=="wg_l0_full" else PORTS ), *(NEURAL_PORTS if neural_on else ())))
+    decision_on = os.environ.get("WG_DECISION")=="1"
+    sandbox(ports=(*( () if arm=="wg_l0_full" else PORTS ), *(NEURAL_PORTS if neural_on else ()), *(DECISION_PORTS if decision_on else ())))
     _environment()
     from witnessgraph.build import build, compile_ob, compile_burr, compile_dab
     from ..validation.official import OfficialOB, catalog
@@ -181,7 +184,7 @@ def _worker(job):
     if target=="burr" and registry.sources["schema.sql"].sha256!=job["schema_hash"]:
         raise ValueError("packaged schema revision changed")
     provenance = job["versions"]
-    neural_tag = (os.environ.get("WG_NEURAL","0"),os.environ.get("WG_EMBED_MODEL",""),os.environ.get("WG_RERANK_MODEL",""))
+    neural_tag = (os.environ.get("WG_NEURAL","0"),os.environ.get("WG_EMBED_MODEL",""),os.environ.get("WG_RERANK_MODEL",""),*(("d2",) if decision_on else ()))
     signature = fingerprint(provenance["build_revision"],target,unit,arm,registry.manifest_hash,neural_tag)
     marker = directory/"build.json"
     if marker.is_file():
@@ -248,7 +251,7 @@ def build_stats(infos):
     from witnessgraph.induction.client import COUNTERS
     usage = {k:sum(i["llm_usage"].get(k,0) for i in infos) for k in COUNTERS}
     usage["endpoints"] = sorted({i["llm_usage"]["endpoint_used"] for i in infos if i["llm_usage"]["endpoint_used"]})
-    n_keys = ("lakes","cols_encoded","candidates_retrieved","pairs_reranked","neg_anchors","gated_to_measure","verified_by_measure","rejected_by_measure","t4_slots_scored","t4_decisive","t4_voi_queued","errors")
+    n_keys = ("lakes","cols_encoded","candidates_retrieved","pairs_reranked","neg_anchors","gated_to_measure","verified_by_measure","rejected_by_measure","t4_slots_scored","t4_decisive","t4_voi_queued","d2_calls","d2_questions","d2_join_verified","d2_join_rejected","errors")
     n_tot = {k:sum((i.get("neural_usage") or {}).get(k,0) for i in infos) for k in n_keys}
     n_obs = sum((i.get("neural_usage") or {}).get("n_cal_obs",0) for i in infos)
     if n_obs:
