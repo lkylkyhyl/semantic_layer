@@ -88,3 +88,18 @@ def test_neural_nomination_recovers_valid_synonym_fk(tmp_path, monkeypatch):
         if b.pool.choices[k].values[b.solver.assignment[k]] is not None
     ]
     assert any(j.pairs == (("acq_ref", "bank_pk"),) and "NEURAL_CAC" in j.reasons for j in selected)
+
+
+def test_virtual_layout_join_review_guard():
+    from types import SimpleNamespace
+    from witnessgraph.induction.review import _join_evidence
+
+    left = SimpleNamespace(id="r_left", name="wide_stats", fields={}, context=SimpleNamespace(completeness="COMPLETE"))
+    right = SimpleNamespace(id="r_right", name="dim_year", fields={}, context=SimpleNamespace(completeness="COMPLETE"))
+    j1 = SimpleNamespace(id="j1", right="r_right", pairs=(("year", "Year"),), kind="STRICT_FK",
+                         range_collision=False, left_layout="bundle_period_1", right_layout=None)
+    j2 = SimpleNamespace(id="j2", right="r_right", pairs=(("year", "CalendarYear"),), kind="STRICT_FK",
+                         range_collision=False, left_layout="bundle_period_1", right_layout=None)
+    choice = SimpleNamespace(owner="r_left", values={"j1": j1, "j2": j2, "OFF": None})
+    docs = SimpleNamespace(by_field={}, clauses=[SimpleNamespace(text="year references dim_year")])
+    assert _join_evidence({"r_left": left, "r_right": right}, choice, ("j1", "j2"), docs) is None

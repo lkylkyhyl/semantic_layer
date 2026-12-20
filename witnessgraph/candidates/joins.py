@@ -583,14 +583,13 @@ def discover_joins(relations):
         for left,right,pairs,cal_p,z_val in propose_calibrated_neural_joins(
                 relations,strong_keys,_compatible_columns):
             x,y = pairs[0]
-            if _conflict(left,x,right,y):
-                continue
             if identifier(y) and (aggregate(x) or set(_parts(x)) & _NON_ENTITY):
                 continue
-            if identifier(y) and not identifier(x):
-                rd = _integer_domain(right,y)
-                if rd and rd[2]:
-                    continue
+            ld,rd = _integer_domain(left,x),_integer_domain(right,y)
+            if _single_key(left,x) and ld and ld[2] and rd and rd[2] and _conflict(left,x,right,y):
+                continue
+            if identifier(y) and not identifier(x) and not _grain(x) and rd and rd[2] and cal_p < 0.82:
+                continue
             if len(_grain(x))>1 and _grain(y) and _grain(x)!=_grain(y):
                 continue
             if _words(x)==_words(y) and _words(y) in _GENERIC:

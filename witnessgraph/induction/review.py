@@ -49,6 +49,8 @@ def _matching_attributes(left, right, x, y):
 
 def _corroboration(left, right, j, *, graded=False):
     if (len(j.pairs)!=1 or not j.target_unique or j.matched_distinct<3
+            or j.left_layout or j.right_layout
+            or j.pairs[0][0] not in left.fields or j.pairs[0][1] not in right.fields
             or sum(t.rows for rel in (left,right) for t in rel.members)>MAX_COMPARE_ROWS):
         return
     x,y = j.pairs[0]
@@ -94,13 +96,15 @@ def _join_evidence(relations, choice, candidates, docs, *, graded=False, trace=N
         return
     left = relations[choice.owner]
     rivals = [choice.values[v] for v in candidates]
-    if any(j.kind=="UNVERIFIED" or j.range_collision for j in rivals):
+    if any(j.kind=="UNVERIFIED" or j.range_collision or j.left_layout or j.right_layout for j in rivals):
         return
     citations, checks = {},{}
     for j in rivals:
         right = relations[j.right]
         if docs:
             for x,y in j.pairs:
+                if x not in left.fields:
+                    continue
                 for clause,ev in docs.by_field[left.fields[x].id]:
                     explicit = r"\b(?:references?|foreign key (?:to|of)|points to) "+re.escape(words(right.name))
                     if _affirmative(clause) and re.search(explicit+r"\b", words(clause.text)):
@@ -141,7 +145,7 @@ def _join_evidence(relations, choice, candidates, docs, *, graded=False, trace=N
 def _document_identity(rel, choice, docs):
     candidates = {}
     for value,key in choice.values.items():
-        if key and key.valid and len(key.columns)==1:
+        if key and key.valid and len(key.columns)==1 and key.columns[0] in rel.fields:
             field = rel.fields[key.columns[0]]
             for clause,ev in docs.by_field[field.id]:
                 if (_affirmative(clause) and
@@ -493,21 +497,27 @@ def _tests(trace,choice,relations,verified,partitions):
         return
     x = rivals[0].source_cols[0]
     proposals = []
-    if rivals[0].matched_distinct>=REVIEW_KEYS[0]:
+    removed = set()
+    if rivals[0].matched_distinct>=REVIEW_KEYS[0] and verified.get(src.id):
+        trace.attempt("T2")
+        for j in rivals:
+            if proof:=_redundant(src,j,relations,verified):
+                removed.add(j.id)
+                yield "T2",j.id,proof
+    remaining = [j for j in rivals if j.id not in removed]
+    if not remaining:
+        return
+    # Elimination is not a positive witness. T1 still needs a counterexample.
+    if len(remaining)>=2 and remaining[0].matched_distinct>=REVIEW_KEYS[0]:
         trace.attempt("T1")
-        finding = _join_evidence(relations,choice,trace.feasible_rivals,None,graded=True,trace=trace)
+        finding = _join_evidence(relations,choice,[j.id for j in remaining],None,graded=True,trace=trace)
         if finding:
             proposals.append(("T1",*finding))
-        if verified.get(src.id):
-            trace.attempt("T2")
-            for j in rivals:
-                if proof:=_redundant(src,j,relations,verified):
-                    yield "T2",j.id,proof
     from ..candidates.joins import _parts, _grain
     ignored = {"id","sk","key","code","category","dim","fact","table","data","ref","index"}
-    terms = [set(_parts(relations[j.right].name))|set(_parts(j.pairs[0][1])) for j in rivals]
+    terms = [set(_parts(relations[j.right].name))|set(_parts(j.pairs[0][1])) for j in remaining]
     qualifiers = (set(_parts(src.name))|set(_parts(x)))-ignored-set.intersection(*terms)
-    for j,target_terms in zip(rivals,terms):
+    for j,target_terms in zip(remaining,terms):
         right = relations[j.right]
         y = j.pairs[0][1]
         if j.kind!="STRICT_FK" or not j.target_unique:
@@ -552,11 +562,7 @@ def deterministic_review(pool,solution):
             # Sample-local hypotheses keep their existing citation review.
             trace.first_failed_gate = "SAMPLE_REVIEW"
             continue
-        findings = list(_tests(trace,choice,relations,verified,partitions))
-        removed = {v for test,v,_ in findings if test=="T2"}
-        for test,value,detail in findings:
-            if test!="T2" and value in removed:
-                continue
+        for test,value,detail in _tests(trace,choice,relations,verified,partitions):
             j = choice.values[value]
             if test=="T1":
                 ev = detail
@@ -574,15 +580,16 @@ def deterministic_review(pool,solution):
             if test not in trace.passed:
                 trace.passed.append(test)
             trace.new_evidence.append(ev.id)
-            choice.evidence = (*choice.evidence,ev)
+            values = dict(choice.values)
             changed = True
             if test=="T2":
                 trace.excluded[value] = detail
                 pool.factors.append(Factor((k,),{(v,):ZERO for v in choice.values if v!=value},ev.id))
             else:
-                choice.values[value] = replace(j,evidence=(ev,*j.evidence))
+                values[value] = replace(j,evidence=(ev,*j.evidence))
                 pool.contested.pop(k,None)
                 pool.factors.append(Factor((k,),{(v,):score(s=int(v==value)) for v in choice.values},ev.id))
+            choice = pool.choices[k] = replace(choice,values=values,evidence=(*choice.evidence,ev))
         if trace.new_evidence:
             trace.stages.append("Discriminated")
         else:
@@ -636,8 +643,9 @@ def deterministic_review(pool,solution):
                 trace.first_failed_gate = None
                 if "Discriminated" not in trace.stages:
                     trace.stages.append("Discriminated")
-                choice.evidence = (*choice.evidence, ev)
-                choice.values[win_id] = replace(j_win, evidence=(ev, *j_win.evidence))
+                values = dict(choice.values)
+                values[win_id] = replace(j_win, evidence=(ev, *j_win.evidence))
+                pool.choices[k] = replace(choice, values=values, evidence=(*choice.evidence, ev))
                 pool.contested.pop(k, None)
                 pool.factors.append(Factor((k,), {(v,): score(s=int(v == win_id)) for v in choice.values}, ev.id))
                 changed = True

@@ -516,6 +516,29 @@ def propose_calibrated_neural_joins(
             elif 0.08 <= sim_val <= 0.36 and len(neg_anchors) < 32:
                 neg_anchors.append((s_card, t_card))
 
+    if len(neg_anchors) < 12:
+        novel_set = {(c[4], c[5]) for c in novel_candidates}
+        low_pairs = []
+        for t_pos, (t_ridx, right, k_col, t_card) in enumerate(tgt_items):
+            for s_idx, (s_ridx, left, x_col, s_card) in enumerate(src_items):
+                if s_ridx == t_ridx or (s_card, t_card) in novel_set:
+                    continue
+                key = (left.id, right.id, ((x_col, k_col),))
+                if key in strong_keys:
+                    continue
+                incompat = not compat_fn(left, x_col, right, k_col)
+                sim_v = float(sim_matrix[s_idx, t_pos])
+                if incompat or sim_v < 0.45:
+                    low_pairs.append((sim_v, incompat, s_card, t_card))
+        low_pairs.sort(key=lambda item: (not item[1], item[0]))
+        seen_neg = set(neg_anchors)
+        for _, _, sc, tc in low_pairs:
+            if (sc, tc) not in seen_neg:
+                neg_anchors.append((sc, tc))
+                seen_neg.add((sc, tc))
+            if len(neg_anchors) >= 16:
+                break
+
     with _NEURAL_LOCK:
         _NEURAL_STATS["lakes"] += 1
         _NEURAL_STATS["cols_encoded"] += len(src_items) + len(tgt_items)
