@@ -79,7 +79,7 @@ def _unique(rel,names):
     return any(k.declared and k.valid is not False and set(k.columns)<=set(names) for k in rel.keys)
 
 
-def measure(left,right,pairs,*,declared=False,match="SIMPLE",reference=True):
+def measure(left,right,pairs,*,declared=False,match="SIMPLE",reference=True,fallback_alignment=0):
     pairs = tuple(pairs)
     a,b = tuple(zip(*pairs,strict=True))
     if left.id==right.id and a==b:
@@ -125,6 +125,8 @@ def measure(left,right,pairs,*,declared=False,match="SIMPLE",reference=True):
     ctx = replace(left.context,completeness=level)
     claim = (right.context.root,pairs,match)
     alignment = max(_match(x,y,right.name,left.id==right.id) for x,y in pairs)
+    if not alignment and len(pairs)==1 and not declared:
+        alignment = _contained_role(a[0],b[0],right) or fallback_alignment
     support = (stats.left_rows-stats.zero,stats.left_rows-stats.nulls) if stats else None
     # A partial-null tuple refutes FULL on the referencing side alone.
     if partial:
@@ -178,6 +180,12 @@ def _words(name):
     return "".join(_parts(name))
 
 
+@lru_cache(maxsize=16384)
+def _compound(name):
+    word = "".join(tokens(name))
+    return word if word.endswith(("ss","us","is","ies")) else word.removesuffix("s")
+
+
 def _contains(parts,needle):
     width = len(needle)
     return bool(width and any(parts[i:i+width]==needle for i in range(len(parts)-width+1)))
@@ -206,14 +214,13 @@ def _contained_role(x,y,right):
 @lru_cache(maxsize=32768)
 def _match(source,target,table,self_ref):
     x,y,t = _words(source),_words(target),_words(table)
-    if (not x or not y or self_ref and x==y or
-            any(re.fullmatch(r"column\d+",s) for s in (x,y))):
+    if not x or not y or any(re.fullmatch(r"column\d{3,}",s) for s in (x,y)):
         return 0
-    if x==y:
-        if x in _GENERIC|{"name","value","number"}:
+    if x==y or _compound(source)==_compound(target):
+        if self_ref or y in _GENERIC|{"name","value","number"}:
             return 0
         exact = tokens(source)==tokens(target)
-        return (9 if exact else 8) if x in (t+"id",t+"code",t+"key",t+"sk",t+"bk") else (6 if exact else 5)
+        return (9 if exact else 8) if y in (t+"id",t+"code",t+"key",t+"sk",t+"bk") else (6 if exact else 5)
     if _grain(source) and _grain(target) and _grain(source)!=_grain(target):
         return 0
     if y in ("id","key","code","name","number","pid","uid") or identifier(target):
@@ -234,6 +241,8 @@ def _match(source,target,table,self_ref):
                 continue
             if _contains(parts,stem) or re.sub(r"\d+$","",x)==word:
                 return 8 if word==t else 5
+        if len(y)>3 and x.endswith(y) and identifier(target) and not set(parts)&(_NON_ENTITY|_TIME):
+            return 5
     return 0
 
 
@@ -249,12 +258,19 @@ def _stem(col,table):
     return frozenset()
 
 
+def _single_key(rel,col):
+    return any(k.columns==(col,) and k.valid and not k.nullable for k in rel.keys)
+
+
 def _conflict(left,x,right,y):
+    if _words(x)==_words(y) and _words(x) in {"name","value","number"}:
+        return _words(x)!="name" or _single_key(left,x)
+    if _compound(x)==_compound(y) and _compound(x) not in _GENERIC|{"name","value","number"}:
+        return False
     a,b = _stem(x,left.name),_stem(y,right.name)
     if _grain(x) and _grain(y) and _grain(x)!=_grain(y):
         return True
-    if (_words(x)==_words(y) and _words(x) in {"name","value","number"} or
-            identifier(y) and (aggregate(x) or set(_parts(x)) & (_NON_ENTITY|_TIME))):
+    if identifier(y) and (aggregate(x) or set(_parts(x)) & (_NON_ENTITY|_TIME)):
         return True
     return bool(a and b and a.isdisjoint(b))
 
@@ -266,46 +282,41 @@ def _namespace(left,x,right,y):
     if (a==b or (a and b and a[-1]==b[-1] and a[-1] in common and len(a[-1])>2
                     and not a[-1].isnumeric())):
         return "ENTITY_NAMESPACE"
-    if not left.index.rows or not right.index.rows:
-        return
-    for col in left.columns:
-        if (col in (x,y) or col not in right.fields or col in left.synthetic|right.synthetic
-                or not set(_parts(col)) & {"name","description","label","title","email"}):
-            continue
-        src,dst = left.index.data[x],right.index.data[y]
-        lhs,rhs = left.index.data[col],right.index.data[col]
-        if lhs.type!=rhs.type or src.type!=dst.type:
-            continue
-        idx = pc.index_in(src,value_set=dst,skip_nulls=True)
-        mask = pc.is_valid(idx)
-        values = pc.filter(lhs,mask)
-        if (not values.null_count and pc.count_distinct(values).as_py()>=3 and
-                values.equals(pc.take(rhs,pc.filter(idx,mask)))):
+    for values,taken in _matched_descriptors(left,x,right,y):
+        if not values.null_count and pc.count_distinct(values).as_py()>=3 and values.equals(taken):
             return "DESCRIPTOR_NAMESPACE"
 
 
-def _descriptor_contradiction(left,x,right,y):
-    """Veto neural generic-ID promotion if a shared descriptor column explicitly disagrees."""
+def _matched_descriptors(left,x,right,y):
     if not left.index.rows or not right.index.rows:
-        return False
+        return
+    def unpack(values):
+        return pc.dictionary_decode(values) if pa.types.is_dictionary(values.type) else values
+    idx = None
     for col in left.columns:
         if (col in (x,y) or col not in right.fields or col in left.synthetic|right.synthetic
-                or not set(_parts(col)) & {"name","description","label","title","email"}):
+                or not set(_parts(col)) & {"name","description","label","title","email"}
+                or not _compatible_columns(left,col,right,col)):
             continue
-        src,dst = left.index.data[x],right.index.data[y]
-        lhs,rhs = left.index.data[col],right.index.data[col]
-        if lhs.type!=rhs.type or src.type!=dst.type:
-            continue
-        idx = pc.index_in(src,value_set=dst,skip_nulls=True)
-        mask = pc.is_valid(idx)
-        values = pc.filter(lhs,mask)
-        taken = pc.take(rhs,pc.filter(idx,mask))
-        both_ok = pc.and_(pc.is_valid(values),pc.is_valid(taken))
-        n_comp = pc.sum(both_ok).as_py() or 0
-        if n_comp>=3:
-            matches = pc.sum(pc.filter(pc.equal(values,taken),both_ok)).as_py() or 0
-            if matches==0:
-                return True
+        if idx is None:
+            idx = pc.index_in(unpack(left.index.data[x]),value_set=unpack(right.index.data[y]),skip_nulls=True)
+            mask = pc.is_valid(idx)
+            idx = pc.filter(idx,mask)
+        yield unpack(pc.filter(left.index.data[col],mask)),unpack(pc.take(right.index.data[col],idx))
+
+
+def _descriptor_contradiction(left,x,right,y):
+    """Only populated, varying descriptions on matched keys can contradict a namespace."""
+    def present(values):
+        if pa.types.is_string(values.type) or pa.types.is_large_string(values.type):
+            return pc.not_equal(pc.utf8_trim_whitespace(values),"")
+        return pc.is_valid(values)
+    for lhs,rhs in _matched_descriptors(left,x,right,y):
+        comparable = pc.and_(present(lhs),present(rhs))
+        a,b = pc.filter(lhs,comparable),pc.filter(rhs,comparable)
+        if (pc.count_distinct(a).as_py()>=3 and pc.count_distinct(b).as_py()>=3
+                and 2*pc.sum(pc.equal(a,b)).as_py()<len(a)):
+            return True
     return False
 
 
@@ -572,8 +583,14 @@ def discover_joins(relations):
         for left,right,pairs,cal_p,z_val in propose_calibrated_neural_joins(
                 relations,strong_keys,_compatible_columns):
             x,y = pairs[0]
+            if _conflict(left,x,right,y):
+                continue
             if identifier(y) and (aggregate(x) or set(_parts(x)) & _NON_ENTITY):
                 continue
+            if identifier(y) and not identifier(x):
+                rd = _integer_domain(right,y)
+                if rd and rd[2]:
+                    continue
             if len(_grain(x))>1 and _grain(y) and _grain(x)!=_grain(y):
                 continue
             if _words(x)==_words(y) and _words(y) in _GENERIC:
@@ -590,26 +607,34 @@ def discover_joins(relations):
         if weak:
             if _conflict(left,x,right,y):
                 risks.add("role_conflict")
-            if generic or risks:
-                anchor = _namespace(left,x,right,y)
-                if anchor:
-                    reasons.add(anchor)
-                if generic:
-                    domains = _integer_domain(left,x),_integer_domain(right,y)
-                    if not anchor or all(d and d[2] for d in domains):
+            if generic and not risks:
+                ld,rd = _integer_domain(left,x),_integer_domain(right,y)
+                if all(d and d[2] for d in (ld,rd)) or _descriptor_contradiction(left,x,right,y):
+                    risks.add("local_namespace")
+                elif _single_key(left,x) or _words(x)=="index" or (ld and ld[2]) or "VALUE" not in reasons:
+                    if anchor:=_namespace(left,x,right,y):
+                        reasons.add(anchor)
+                    else:
                         risks.add("local_namespace")
-                if not anchor or "local_namespace" in risks:
-                    filtered = left.diagnostics.setdefault("filtered_roles",{})
-                    filtered.setdefault((x,),{})[right.id,y] = tuple(sorted(risks))
-                    for reason in risks:
-                        left.pruned[reason] = left.pruned.get(reason,0)+1
-                    continue
-        candidate = measure(left,right,pairs)
+            if risks:
+                filtered = left.diagnostics.setdefault("filtered_roles",{})
+                filtered.setdefault((x,),{})[right.id,y] = tuple(sorted(risks))
+                for reason in risks:
+                    left.pruned[reason] = left.pruned.get(reason,0)+1
+                continue
+        fallback = (6 if neural_cal[key][0]>=0.78 else 5) if key in neural_cal else 0
+        candidate = measure(left,right,pairs,fallback_alignment=fallback)
         if not candidate:
+            if key in neural_cal:
+                from ..induction.client import record_neural_verification
+                record_neural_verification(neural_cal[key][0], False)
             continue
         seen.add(key)
         stats = candidate.stats
         if stats is None or not stats.pairs or stats.ind_row<Fraction(1,2):
+            if key in neural_cal:
+                from ..induction.client import record_neural_verification
+                record_neural_verification(neural_cal[key][0], False)
             left.pruned["LOW_INCLUSION"] = left.pruned.get("LOW_INCLUSION",0)+1
             continue
         if key in neural_cal:
@@ -619,17 +644,11 @@ def discover_joins(relations):
                 candidate.kind!="UNVERIFIED" and not candidate.range_collision,
             )
         if weak and (candidate.kind=="UNVERIFIED" or
-                     candidate.matched_distinct<MIN_MATCHED_KEYS and "VALUE" in reasons and not generic):
+                     candidate.matched_distinct<MIN_MATCHED_KEYS and "VALUE" in reasons):
             continue
         if "NEURAL_CAC" in reasons and reasons <= {"NEURAL_CAC","VALUE","GENERIC"}:
             if candidate.kind=="UNVERIFIED" or candidate.range_collision:
                 continue
-        if len(pairs)==1 and not candidate.alignment:
-            priority = _contained_role(x,y,right)
-            if not priority and key in neural_cal:
-                priority = 6 if neural_cal[key][0]>=0.78 else 5
-            if priority:
-                candidate = replace(candidate,alignment=priority)
         if candidate.kind!="UNVERIFIED":
             witness = _member_support(left,right,candidate,member_freq)
             if witness:

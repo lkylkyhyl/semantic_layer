@@ -289,7 +289,7 @@ class BatchVLLMPoolClient:
         self.concurrency = concurrency
         self.transport = transport or _neural_http
         self.embed_model = os.environ.get("WG_EMBED_MODEL", "Qwen3-Embedding-0.6B")
-        self.rerank_model = os.environ.get("WG_RERANK_MODEL", "bge-reranker-v2-m3")
+        self.rerank_model = os.environ.get("WG_RERANK_MODEL", "Qwen3-Reranker-4B")
         self.embed_url = _PROTO + ":8001/v1/embeddings"
         self.score_url = _PROTO + ":8002/score"
 
@@ -329,11 +329,13 @@ class BatchVLLMPoolClient:
     def format_rerank_pair(self, src_card, tgt_card):
         if "qwen3-reranker" in self.rerank_model.casefold():
             q = (
-                "<Instruct>: Given a foreign-key candidate column and a target key column "
-                "with table schema and sample values, judge whether the source column "
-                "references the target key column.\n<Query>: " + src_card
+                "<|im_start|>system\nJudge whether the Document meets the requirements based on the Query "
+                "and the Instruct provided. Note that the answer can only be \"yes\" or \"no\".<|im_end|>\n"
+                "<|im_start|>user\n<Instruct>: Given a database source column and a target unique key column "
+                "with table schema and sample values, determine whether the source column is a foreign key "
+                "referencing the target unique key column.\n\n<Query>: " + src_card
             )
-            d = "<Document>: " + tgt_card
+            d = "\n\n<Document>: " + tgt_card + "<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n"
             return q, d
         return (
             "Foreign key source column -> " + src_card,
@@ -441,11 +443,21 @@ def propose_calibrated_neural_joins(
     """Asymmetric Qwen3-Embedding-0.6B retrieval + CAC cross-encoder reranking & scan budget gate."""
     if len(relations) < 2:
         return ()
+    if any(getattr(r, "ddl", None) and getattr(r.ddl, "foreign_keys", ()) for r in relations):
+        return ()
     src_items = []
     tgt_items = []
     for r_idx, rel in enumerate(relations):
         if getattr(rel, "index", None) is None:
             continue
+        real_cols = [c for c in rel.columns if c not in rel.suppressed and c not in getattr(rel, "synthetic", ())]
+        if len(real_cols) == 1 and not rel.ddl:
+            try:
+                t_str = str(rel.index.data[real_cols[0]].type).casefold()
+                if any(k in t_str for k in ("int", "float", "double", "decimal")):
+                    continue
+            except Exception:
+                pass
         key_cols = {k.columns[0] for k in rel.keys if k.valid and len(k.columns) == 1}
         for col in rel.columns:
             if col in rel.suppressed or col in getattr(rel, "synthetic", ()):
@@ -526,7 +538,7 @@ def propose_calibrated_neural_joins(
 
     cand_probs = all_probs[:len(novel_candidates)]
     neg_probs = all_probs[len(novel_candidates):]
-    p_cal, z_cal = calibrate_logits_cac(cand_probs, neg_probs, shift=1.85)
+    p_cal, z_cal = calibrate_logits_cac(cand_probs, neg_probs, shift=2.25)
 
     scored = []
     for idx, (left, right, pairs, sim_val, _, _) in enumerate(novel_candidates):
