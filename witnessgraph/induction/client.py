@@ -168,7 +168,8 @@ class QwenClient:
         try:
             validate_request(req)
             task = req["task"]
-            if self.transport is _http and os.environ.get("WG_DECISION") == "1" and task != "DocClauseToAST":
+            if (self.transport is _http and os.environ.get("WG_DECISION") == "1"
+                    and (task in ("ConditionalRoleJudgment", "L2ConflictArbitration") or req.get("protocol") == "column-items-v1")):
                 d2_res = _propose_with_decision2(self, req, start + self.timeout)
                 if d2_res is not None:
                     bind(req, d2_res)
