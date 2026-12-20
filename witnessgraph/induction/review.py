@@ -176,11 +176,14 @@ def reviews(pool, solution, objects, docs=None):
         if j:
             degree.update({j.left,j.right})
     count = 0
+    pending_tasks = []
     for key,choice in pool.choices.items():
         if solution.proofs[key].state!=Backbone.UNDERDETERMINED:
             continue
         rel = relations[choice.owner]
         kind = choice.kind
+        priority = 1.0
+        extra_rivals = ()
         if key in pool.contested and len(pool.contested[key])>1 and solution.assignment[key]=="OFF":
             trace = pool.traces[key]
             if docs and docs.clauses:
@@ -188,6 +191,12 @@ def reviews(pool, solution, objects, docs=None):
             if rel.context.completeness==C.SAMPLE:
                 trace.attempt("T1")
             finding = _join_evidence(relations,choice,pool.contested[key],docs)
+            if not finding:
+                voi_item = rel.diagnostics.get("t4_voi",{}).get(key)
+                if voi_item:
+                    finding = (voi_item[0], voi_item[1])
+                    priority = float(voi_item[2])
+                    extra_rivals = tuple(r for r in trace.feasible_rivals if r != voi_item[0])
             abstention = "OFF"
         elif kind=="identity" and degree[rel.id]>=3 and docs:
             finding = _document_identity(rel,choice,docs)
@@ -199,6 +208,9 @@ def reviews(pool, solution, objects, docs=None):
             continue
         if not finding or finding[1] in choice.evidence or abstention not in choice.values:
             continue
+        pending_tasks.append((priority, key, choice, rel, kind, finding, abstention, extra_rivals))
+    pending_tasks.sort(key=lambda item: (-item[0], item[1]))
+    for _, key, choice, rel, kind, finding, abstention, extra_rivals in pending_tasks:
         value,witness = finding
         reg = LocalSymbolRegistry("L2ConflictArbitration",objects)
         reg.add_evidence(witness,"DOC" if witness.scope=="DOCUMENT" else "WITNESS")
@@ -207,10 +219,16 @@ def reviews(pool, solution, objects, docs=None):
         refs = context(reg,rel,cols)[:16]
         if kind=="join_key":
             refs += context(reg,relations[obj.right],[b for _,b in obj.pairs])[:16-len(refs)]
-        for item in (value,abstention):
+            for r_id in extra_rivals[:2]:
+                r_obj = choice.values.get(r_id)
+                if r_obj and len(refs)<16:
+                    refs += context(reg,relations[r_obj.right],[b for _,b in r_obj.pairs])[:16-len(refs)]
+        option_ids = [value, *[r for r in extra_rivals if r in choice.values][:2], abstention]
+        for item in option_ids:
+            if len(reg.options)>=reg.cap:
+                break
             _,text,patch = _alternative(pool,rel,key,choice,item,choice.values[item])
             reg.add_option("PATCH",refs,text,patch)
-        # A reviewed slot replaces, rather than stacks with, its earlier vote.
         yield Task("structure:"+key,reg,key,distinction=finding)
         count += 1
         if count==MAX_REVIEWS:
@@ -569,6 +587,67 @@ def deterministic_review(pool,solution):
             trace.stages.append("Discriminated")
         else:
             trace.first_failed_gate = trace.first_failed_gate or "NO_DISTINCTION"
+
+    import os as _os
+    if _os.environ.get("WG_NEURAL") == "1":
+        from .client import score_contested_rivals_cac, _NEURAL_LOCK, _NEURAL_STATS
+        slot_specs = []
+        for k in tuple(pool.contested):
+            trace = pool.traces.get(k)
+            if not trace or trace.first_failed_gate not in (None, "NO_DISTINCTION"):
+                continue
+            if len(trace.feasible_rivals) < 2:
+                continue
+            choice = pool.choices[k]
+            src = relations[choice.owner]
+            if src.context.completeness == C.SAMPLE:
+                continue
+            entries = []
+            valid_single = True
+            for r_id in trace.feasible_rivals:
+                j = choice.values[r_id]
+                if len(j.pairs) != 1 or j.left_layout or j.right_layout:
+                    valid_single = False
+                    break
+                entries.append((r_id, relations[j.right], j.pairs[0][0], j.pairs[0][1]))
+            if valid_single and len(entries) >= 2:
+                slot_specs.append((k, src, entries))
+        t4_results = score_contested_rivals_cac(relations, slot_specs)
+        for k, info in t4_results.items():
+            trace = pool.traces[k]
+            choice = pool.choices[k]
+            src = relations[choice.owner]
+            trace.attempt("T4")
+            trace.comparisons.append(dict(test="T4", **info))
+            win_id = info["winner"]
+            j_win = choice.values[win_id]
+            dst = relations[j_win.right]
+            ctx = min((src.context, dst.context), key=lambda c: _RANK[c.completeness])
+            ev = ctx.evidence(
+                "T4",
+                dict(source=src.context.root, candidate=win_id, p1=info["p1"], p2=info["p2"],
+                     dz=info["dz"], voi=info["voi"]),
+                anchors=(src.context.root, dst.context.root),
+            )
+            if info["p1"] >= 0.82 and info["dz"] >= 1.55 and ev not in choice.evidence:
+                if "T4" not in trace.passed:
+                    trace.passed.append("T4")
+                trace.new_evidence.append(ev.id)
+                trace.first_failed_gate = None
+                if "Discriminated" not in trace.stages:
+                    trace.stages.append("Discriminated")
+                choice.evidence = (*choice.evidence, ev)
+                choice.values[win_id] = replace(j_win, evidence=(ev, *j_win.evidence))
+                pool.contested.pop(k, None)
+                pool.factors.append(Factor((k,), {(v,): score(s=int(v == win_id)) for v in choice.values}, ev.id))
+                changed = True
+                with _NEURAL_LOCK:
+                    _NEURAL_STATS["t4_decisive"] += 1
+            elif info["p1"] >= 0.40 and info["dz"] >= 0.12:
+                src.diagnostics.setdefault("t4_voi", {})[k] = (win_id, ev, info["voi"])
+                trace.first_failed_gate = "POSITIVE_VOI_EPOCH2"
+                with _NEURAL_LOCK:
+                    _NEURAL_STATS["t4_voi_queued"] += 1
     return changed
 
 

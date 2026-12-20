@@ -284,6 +284,31 @@ def _namespace(left,x,right,y):
             return "DESCRIPTOR_NAMESPACE"
 
 
+def _descriptor_contradiction(left,x,right,y):
+    """Veto neural generic-ID promotion if a shared descriptor column explicitly disagrees."""
+    if not left.index.rows or not right.index.rows:
+        return False
+    for col in left.columns:
+        if (col in (x,y) or col not in right.fields or col in left.synthetic|right.synthetic
+                or not set(_parts(col)) & {"name","description","label","title","email"}):
+            continue
+        src,dst = left.index.data[x],right.index.data[y]
+        lhs,rhs = left.index.data[col],right.index.data[col]
+        if lhs.type!=rhs.type or src.type!=dst.type:
+            continue
+        idx = pc.index_in(src,value_set=dst,skip_nulls=True)
+        mask = pc.is_valid(idx)
+        values = pc.filter(lhs,mask)
+        taken = pc.take(rhs,pc.filter(idx,mask))
+        both_ok = pc.and_(pc.is_valid(values),pc.is_valid(taken))
+        n_comp = pc.sum(both_ok).as_py() or 0
+        if n_comp>=3:
+            matches = pc.sum(pc.filter(pc.equal(values,taken),both_ok)).as_py() or 0
+            if matches==0:
+                return True
+    return False
+
+
 def _compatible_columns(left,x,right,y):
     a,b = left.index.data[x].type,right.index.data[y].type
     if not _compatible(a,b) or pa.types.is_nested(a) or pa.types.is_nested(b):
@@ -539,6 +564,25 @@ def discover_joins(relations):
                 for left,pairs,collision in probes.sources(right,target[0]):
                     consider(left,right,pairs,"VALUE",collision)
 
+    neural_cal = {}
+    import os as _os
+    if _os.environ.get("WG_NEURAL") == "1":
+        from ..induction.client import propose_calibrated_neural_joins
+        strong_keys = {k for k,(_,_,_,r,_) in proposals.items() if not (r <= {"VALUE","GENERIC"})} | seen
+        for left,right,pairs,cal_p,z_val in propose_calibrated_neural_joins(
+                relations,strong_keys,_compatible_columns):
+            x,y = pairs[0]
+            if identifier(y) and (aggregate(x) or set(_parts(x)) & _NON_ENTITY):
+                continue
+            if len(_grain(x))>1 and _grain(y) and _grain(x)!=_grain(y):
+                continue
+            if _words(x)==_words(y) and _words(y) in _GENERIC:
+                domains = _integer_domain(left,x),_integer_domain(right,y)
+                if all(d and d[2] for d in domains) or cal_p<0.62 or _descriptor_contradiction(left,x,right,y):
+                    continue
+            consider(left,right,pairs,"NEURAL_CAC")
+            neural_cal[left.id,right.id,tuple(sorted(pairs))] = (cal_p,z_val)
+
     for key,(left,right,pairs,reasons,risks) in proposals.items():
         x,y = pairs[0]
         weak = reasons <= {"VALUE","GENERIC"}
@@ -568,11 +612,22 @@ def discover_joins(relations):
         if stats is None or not stats.pairs or stats.ind_row<Fraction(1,2):
             left.pruned["LOW_INCLUSION"] = left.pruned.get("LOW_INCLUSION",0)+1
             continue
+        if key in neural_cal:
+            from ..induction.client import record_neural_verification
+            record_neural_verification(
+                neural_cal[key][0],
+                candidate.kind!="UNVERIFIED" and not candidate.range_collision,
+            )
         if weak and (candidate.kind=="UNVERIFIED" or
                      candidate.matched_distinct<MIN_MATCHED_KEYS and "VALUE" in reasons and not generic):
             continue
+        if "NEURAL_CAC" in reasons and reasons <= {"NEURAL_CAC","VALUE","GENERIC"}:
+            if candidate.kind=="UNVERIFIED" or candidate.range_collision:
+                continue
         if len(pairs)==1 and not candidate.alignment:
             priority = _contained_role(x,y,right)
+            if not priority and key in neural_cal:
+                priority = 6 if neural_cal[key][0]>=0.78 else 5
             if priority:
                 candidate = replace(candidate,alignment=priority)
         if candidate.kind!="UNVERIFIED":

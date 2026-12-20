@@ -36,7 +36,7 @@ def sandbox(*, ports=(), null_sink=False):
         finally:
             os.close(sink)
     for port in ports:
-        if port not in (18188, 18166, 18080):
+        if port not in (18188, 18166, 18080, 8001, 8002):
             raise PermissionError("unapproved port")
         connect = (u64 * 2)(2, port)
         checked(libc.syscall(445, rules, 2, ct.byref(connect), 0))
