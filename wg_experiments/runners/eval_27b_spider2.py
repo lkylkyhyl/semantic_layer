@@ -662,7 +662,7 @@ def main() -> None:
 
         for t in tasks:
             row = existing[(arm, t["instance_id"])]
-            (sql_dir / f"{t['instance_id']}.sql").write_text(row["sql"].strip() + "\n", encoding="utf-8")
+            (sql_dir / f"{t['instance_id']}.sql").write_text(re.sub(r"</parameter>.*", "", row["sql"], flags=re.S).strip() + "\n", encoding="utf-8")
 
         scores = _run_official_spider2_eval(sql_dir, [t["instance_id"] for t in tasks])
         arm_scores[arm] = scores
