@@ -1,0 +1,74 @@
+[
+  {
+    "suite": "bi-bench",
+    "lake": "101248502"
+  },
+  {
+    "suite": "bi-bench",
+    "lake": "103904845"
+  },
+  {
+    "suite": "bi-bench",
+    "lake": "108449512"
+  },
+  {
+    "suite": "bi-bench",
+    "lake": "113826403"
+  },
+  {
+    "suite": "bi-bench",
+    "lake": "229334275"
+  },
+  {
+    "suite": "bi-bench",
+    "lake": "302735597"
+  },
+  {
+    "suite": "bi-bench",
+    "lake": "365351831"
+  },
+  {
+    "suite": "bi-bench",
+    "lake": "481604864"
+  },
+  {
+    "suite": "fdabench",
+    "lake": "genes"
+  },
+  {
+    "suite": "fdabench",
+    "lake": "superstore"
+  },
+  {
+    "suite": "fdabench",
+    "lake": "soccer_2016"
+  },
+  {
+    "suite": "fdabench",
+    "lake": "world_development_indicators"
+  },
+  {
+    "suite": "kramabench",
+    "lake": "archeology"
+  },
+  {
+    "suite": "kramabench",
+    "lake": "astronomy"
+  },
+  {
+    "suite": "kramabench",
+    "lake": "biomedical"
+  },
+  {
+    "suite": "kramabench",
+    "lake": "environment"
+  },
+  {
+    "suite": "kramabench",
+    "lake": "legal"
+  },
+  {
+    "suite": "kramabench",
+    "lake": "wildfire"
+  }
+]

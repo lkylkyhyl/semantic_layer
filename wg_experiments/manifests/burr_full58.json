@@ -1,0 +1,656 @@
+[
+  {
+    "scenario_id": "real_world__iswc",
+    "unit": "unit_000",
+    "tables": [
+      "conferences",
+      "organizations",
+      "papers",
+      "persons",
+      "rel_paper_topic",
+      "rel_person_organization",
+      "rel_person_paper",
+      "rel_person_topic",
+      "topics"
+    ],
+    "schema_sha256": "ce8a7fa7ce84ec4438bc888244cfbafd5dfcd88ae39cffa8459594a04784dcd2"
+  },
+  {
+    "scenario_id": "real_world__mondial",
+    "unit": "unit_001",
+    "tables": [
+      "country",
+      "city",
+      "population",
+      "province",
+      "economy",
+      "politics",
+      "religion",
+      "ethnicgroup",
+      "spoken",
+      "language",
+      "countrypops",
+      "countryothername",
+      "countrylocalname",
+      "provpops",
+      "provinceothername",
+      "provincelocalname",
+      "citypops",
+      "cityothername",
+      "citylocalname",
+      "continent",
+      "borders",
+      "encompasses",
+      "organization",
+      "ismember",
+      "mountain",
+      "desert",
+      "island",
+      "lake",
+      "sea",
+      "river",
+      "riverthrough",
+      "geo_mountain",
+      "geo_desert",
+      "geo_island",
+      "geo_river",
+      "geo_sea",
+      "geo_lake",
+      "geo_source",
+      "geo_estuary",
+      "mergeswith",
+      "located",
+      "locatedon",
+      "islandin",
+      "mountainonisland",
+      "lakeonisland",
+      "riveronisland"
+    ],
+    "schema_sha256": "b708928a1838cc2250df0aca83264cdda88d61dd2e689d5e688625bdc2fed86a"
+  },
+  {
+    "scenario_id": "real_world__npd",
+    "unit": "unit_002",
+    "tables": [
+      "public.apaareagross",
+      "public.apaareanet",
+      "public.baaarea",
+      "public.bsns_arr_area",
+      "public.bsns_arr_area_area_poly_hst",
+      "public.bsns_arr_area_licensee_hst",
+      "public.bsns_arr_area_operator",
+      "public.bsns_arr_area_transfer_hst",
+      "public.company",
+      "public.company_reserves",
+      "public.discovery",
+      "public.discovery_reserves",
+      "public.dscarea",
+      "public.facility_fixed",
+      "public.facility_moveable",
+      "public.fclpoint",
+      "public.field",
+      "public.field_activity_status_hst",
+      "public.field_description",
+      "public.field_investment_yearly",
+      "public.field_licensee_hst",
+      "public.field_operator_hst",
+      "public.field_owner_hst",
+      "public.field_production_monthly",
+      "public.field_production_totalt_ncs_month",
+      "public.field_production_totalt_ncs_year",
+      "public.field_production_yearly",
+      "public.field_reserves",
+      "public.fldarea",
+      "public.licence",
+      "public.licence_area_poly_hst",
+      "public.licence_licensee_hst",
+      "public.licence_oper_hst",
+      "public.licence_petreg_licence",
+      "public.licence_petreg_licence_licencee",
+      "public.licence_petreg_licence_oper",
+      "public.licence_petreg_message",
+      "public.licence_phase_hst",
+      "public.licence_task",
+      "public.licence_transfer_hst",
+      "public.pipline",
+      "public.prlarea",
+      "public.prlareasplitbyblock",
+      "public.seaarea",
+      "public.seamultiline",
+      "public.seis_acquisition",
+      "public.seis_acquisition_coordinates_inc_turnarea",
+      "public.seis_acquisition_progress",
+      "public.strat_litho_wellbore",
+      "public.strat_litho_wellbore_core",
+      "public.tuf_operator_hst",
+      "public.tuf_owner_hst",
+      "public.tuf_petreg_licence",
+      "public.tuf_petreg_licence_licencee",
+      "public.tuf_petreg_licence_oper",
+      "public.tuf_petreg_message",
+      "public.wellbore_casing_and_lot",
+      "public.wellbore_coordinates",
+      "public.wellbore_core",
+      "public.wellbore_core_photo",
+      "public.wellbore_development_all",
+      "public.wellbore_document",
+      "public.wellbore_dst",
+      "public.wellbore_exploration_all",
+      "public.wellbore_formation_top",
+      "public.wellbore_mud",
+      "public.wellbore_npdid_overview",
+      "public.wellbore_oil_sample",
+      "public.wellbore_shallow_all",
+      "public.wlbpoint"
+    ],
+    "schema_sha256": "319fadec48b72c9f16af641c785e03676eb1c1353c2152779ccaeb3aabc9fc11"
+  },
+  {
+    "scenario_id": "real_world__rba",
+    "unit": "unit_003",
+    "tables": [
+      "public.bar",
+      "public.bc_to_sc",
+      "public.bcm",
+      "public.bpm",
+      "public.ind",
+      "public.scm",
+      "public.spm"
+    ],
+    "schema_sha256": "2fe883cc7f734977ddc2ce8fe5b2a6e135d02129f031950ad6557fadff0fb3a9"
+  },
+  {
+    "scenario_id": "micro__attributes__boolean_relation__beverages",
+    "unit": "unit_004",
+    "tables": [
+      "beverage"
+    ],
+    "schema_sha256": "939a6a8d2f68d6f522eaaebfb4a19355669f89e702c69fbd471b8dd6d2111d56"
+  },
+  {
+    "scenario_id": "micro__attributes__boolean_relation__process",
+    "unit": "unit_005",
+    "tables": [
+      "service"
+    ],
+    "schema_sha256": "ac16620857b5c0560b24f5c5be3976faaca3fc84744e45706edae5ef24a0a920"
+  },
+  {
+    "scenario_id": "micro__attributes__boolean_relation__software",
+    "unit": "unit_006",
+    "tables": [
+      "software"
+    ],
+    "schema_sha256": "99e8c4fb809906398273e09a84499b7978a3086acb9d07783cb75bd1e28f86bd"
+  },
+  {
+    "scenario_id": "micro__attributes__composite_attributes__person",
+    "unit": "unit_007",
+    "tables": [
+      "person"
+    ],
+    "schema_sha256": "3fbbb061fbcb996ca9bc08e50a1c2fcea7a67f9dae87244abb0b823be58ef636"
+  },
+  {
+    "scenario_id": "micro__attributes__cryptic_attribute_names__person",
+    "unit": "unit_008",
+    "tables": [
+      "person"
+    ],
+    "schema_sha256": "57ee5b567db78841491315afaa4202f17abb531203c5bf0ac7cac39fd34c0aeb"
+  },
+  {
+    "scenario_id": "micro__attributes__multi_value_attributes__hobbies",
+    "unit": "unit_009",
+    "tables": [
+      "person",
+      "hobbies"
+    ],
+    "schema_sha256": "1cf882fde106d47982971cf6251bea45c393343fbcd24d40e456f2bc3adff56d"
+  },
+  {
+    "scenario_id": "micro__attributes__weak_entity__hotel",
+    "unit": "unit_010",
+    "tables": [
+      "hotel",
+      "room"
+    ],
+    "schema_sha256": "2562b4f6cfefc7ab73b53dfc995e6fe5454029b68867cb986046d26b210b7404"
+  },
+  {
+    "scenario_id": "micro__basic__attributes__person",
+    "unit": "unit_011",
+    "tables": [
+      "person"
+    ],
+    "schema_sha256": "0aaa31fff3a89cb71183305651d128a0d6c1179720cf61882d59ca97b5f500d3"
+  },
+  {
+    "scenario_id": "micro__basic__no_fk_available__movie_director_simple",
+    "unit": "unit_012",
+    "tables": [
+      "movie",
+      "director"
+    ],
+    "schema_sha256": "e4f3ca0f6c1dcc0155007dd12953a03960c292c8faf1f178eabe32fe65873f20"
+  },
+  {
+    "scenario_id": "micro__basic__no_fk_available__movie_director_with_attributes",
+    "unit": "unit_013",
+    "tables": [
+      "movie",
+      "director"
+    ],
+    "schema_sha256": "1957304dd93ca6fbffe7dc92e1e2a190f13f95751dfd2bd7a7ba1604db94b357"
+  },
+  {
+    "scenario_id": "micro__basic__no_pk_available__company",
+    "unit": "unit_014",
+    "tables": [
+      "company"
+    ],
+    "schema_sha256": "31cb7d4bd48c4039664986fb3765389b2139fb6bddc4ded9bab8fdcb0766c741"
+  },
+  {
+    "scenario_id": "micro__basic__no_pk_available__person",
+    "unit": "unit_015",
+    "tables": [
+      "person"
+    ],
+    "schema_sha256": "d543d09bc4fb715cbf19d93c7a291fec9a9fef480fac7975dcceb83e879edd8d"
+  },
+  {
+    "scenario_id": "micro__basic__no_pk_available__person_attributes",
+    "unit": "unit_016",
+    "tables": [
+      "person"
+    ],
+    "schema_sha256": "0aaa31fff3a89cb71183305651d128a0d6c1179720cf61882d59ca97b5f500d3"
+  },
+  {
+    "scenario_id": "micro__basic__relationship__movie_director_simple",
+    "unit": "unit_017",
+    "tables": [
+      "movie",
+      "director"
+    ],
+    "schema_sha256": "ece4f58b637fda754f750f3051eb9c112be08747f6733982498f399f499ca641"
+  },
+  {
+    "scenario_id": "micro__basic__relationship__movie_director_with_attributes",
+    "unit": "unit_018",
+    "tables": [
+      "movie",
+      "director"
+    ],
+    "schema_sha256": "de1934a47869e28797e0adb5845e15964a85d7ddc7c32fc603efdfe39418fba1"
+  },
+  {
+    "scenario_id": "micro__basic__table__company",
+    "unit": "unit_019",
+    "tables": [
+      "company"
+    ],
+    "schema_sha256": "c3679513e78218b7e3d88a6b983eeaaf9b86fe8793970241a0bd0c30da2a27a3"
+  },
+  {
+    "scenario_id": "micro__basic__table__person",
+    "unit": "unit_020",
+    "tables": [
+      "person"
+    ],
+    "schema_sha256": "197a2b19029c78e7b12908370afd9408ca3ce880d4371e1237dd05ed640c8c4d"
+  },
+  {
+    "scenario_id": "micro__basic__table__shop",
+    "unit": "unit_021",
+    "tables": [
+      "shop"
+    ],
+    "schema_sha256": "00e9e0bd5b4cb84b5e6bda91b23b431f968049642f853cdfb43dd0ddf2e8cf21"
+  },
+  {
+    "scenario_id": "micro__basic__table__stadium",
+    "unit": "unit_022",
+    "tables": [
+      "stadium"
+    ],
+    "schema_sha256": "42ff6cad367f320be2841d10c9ac333d7d92fd0ef303614111f0d9d5282b636b"
+  },
+  {
+    "scenario_id": "micro__complex__scenario_a__friendship",
+    "unit": "unit_023",
+    "tables": [
+      "friendship",
+      "interests"
+    ],
+    "schema_sha256": "4962f4ace935851e18ee59a29736e930cf2d95edb24ae1a58697b6320f67a264"
+  },
+  {
+    "scenario_id": "micro__complex__scenario_b__university",
+    "unit": "unit_024",
+    "tables": [
+      "student",
+      "course",
+      "department",
+      "instructor",
+      "teaching_assignment",
+      "enrollment"
+    ],
+    "schema_sha256": "03bceaf295b49042f4593b83ac5a883132c7db2db83672f74268920b1383e793"
+  },
+  {
+    "scenario_id": "micro__complex__scenario_c__beverage_supplier",
+    "unit": "unit_025",
+    "tables": [
+      "beverage",
+      "supplier",
+      "beverage_supplier"
+    ],
+    "schema_sha256": "9aaee72ce1a9a04622d41d1d2ca9b149623f7f7fbfd11040e45d02f74aebe2ba"
+  },
+  {
+    "scenario_id": "micro__complex__scenario_c__component_supplier",
+    "unit": "unit_026",
+    "tables": [
+      "component",
+      "supplier",
+      "component_supplier"
+    ],
+    "schema_sha256": "f2af560d91cd5095eaccde77717d8d1804b29a85617f337aae7111fcdd0417e4"
+  },
+  {
+    "scenario_id": "micro__complex__scenario_d__hotel",
+    "unit": "unit_027",
+    "tables": [
+      "hotel",
+      "room"
+    ],
+    "schema_sha256": "9b095abade759ae6a41f906493c5f1e9bf2b63d64b582ec18e5f8f8c4f7e3171"
+  },
+  {
+    "scenario_id": "micro__complex__scenario_e__paper",
+    "unit": "unit_028",
+    "tables": [
+      "person",
+      "paper"
+    ],
+    "schema_sha256": "384d54ea4b9dd64853bc19cb17e7f4d253ba0557a47a3e27233d5a1a7983d3b7"
+  },
+  {
+    "scenario_id": "micro__complex__scenario_f__reviewer",
+    "unit": "unit_029",
+    "tables": [
+      "author",
+      "reviewer",
+      "person"
+    ],
+    "schema_sha256": "c73533ca0b0645a4ae90fa919d193d1f9a54aed6f937158260b96b60f9b6a9eb"
+  },
+  {
+    "scenario_id": "micro__hierarchy__complete_redundancy__reviewer_1",
+    "unit": "unit_030",
+    "tables": [
+      "author",
+      "reviewer",
+      "person"
+    ],
+    "schema_sha256": "94e80e434ebaf206964a3a6897b66c7386612a4591ebd8c7df5e62b6079e3c78"
+  },
+  {
+    "scenario_id": "micro__hierarchy__denormalized__reviewer_1",
+    "unit": "unit_031",
+    "tables": [
+      "person"
+    ],
+    "schema_sha256": "37d0991f0f6a814fb92f3829f2574a668b549a81067f4948aeea582308d09f44"
+  },
+  {
+    "scenario_id": "micro__hierarchy__each_combination__reviewer_1",
+    "unit": "unit_032",
+    "tables": [
+      "person",
+      "author",
+      "reviewer",
+      "author_reviewer"
+    ],
+    "schema_sha256": "000cb5d45923d6b6b5c00004cb04f264b2d96554c088701a9203300d88f1db41"
+  },
+  {
+    "scenario_id": "micro__hierarchy__normalized__reviewer_1",
+    "unit": "unit_033",
+    "tables": [
+      "person",
+      "author",
+      "reviewer"
+    ],
+    "schema_sha256": "735a64ac71865a52164cd7a19895d369b72da2ee4490220afb340620b338e739"
+  },
+  {
+    "scenario_id": "micro__hierarchy__two_tables__reviewer_1",
+    "unit": "unit_034",
+    "tables": [
+      "author",
+      "reviewer"
+    ],
+    "schema_sha256": "aeab20bc4f7a0922f4bf353f257489c24a4e06d722c927342d1c0a678e147fe3"
+  },
+  {
+    "scenario_id": "micro__nm_tables__additional_attributes__group_1",
+    "unit": "unit_035",
+    "tables": [
+      "user_",
+      "group_",
+      "user_group"
+    ],
+    "schema_sha256": "b642ddb52286bb78d65fb11748efc2f27ef5c61d46c695ed09b9c27b804c2e28"
+  },
+  {
+    "scenario_id": "micro__nm_tables__composite_keys__university_1",
+    "unit": "unit_036",
+    "tables": [
+      "student",
+      "course",
+      "enrollment"
+    ],
+    "schema_sha256": "b6d9d2a04d7de40c9fdb37f02806605be91cb340a4cfa9f01a7392cdc1593ec6"
+  },
+  {
+    "scenario_id": "micro__nm_tables__general__course_requirement",
+    "unit": "unit_037",
+    "tables": [
+      "course",
+      "requirement",
+      "course_requirement"
+    ],
+    "schema_sha256": "680f49309149c6c3c223547e7e2817bde10959b4adcaf74f8000ccb178315ccd"
+  },
+  {
+    "scenario_id": "micro__nm_tables__general__customer_preference",
+    "unit": "unit_038",
+    "tables": [
+      "customer",
+      "preference",
+      "customer_preference"
+    ],
+    "schema_sha256": "94ea95cd32c99749ceffc3e37369aef2b3ea83b64fdd85a84d2590e1b9a69ece"
+  },
+  {
+    "scenario_id": "micro__nm_tables__general__employee_skill",
+    "unit": "unit_039",
+    "tables": [
+      "employee",
+      "skill",
+      "employee_skill"
+    ],
+    "schema_sha256": "98d86a77622b2d663f2b6da749b9e505b24330531ec0d0682cc52829d06d5ef7"
+  },
+  {
+    "scenario_id": "micro__nm_tables__general__person_conference",
+    "unit": "unit_040",
+    "tables": [
+      "conference",
+      "person",
+      "enable_virtual_meeting"
+    ],
+    "schema_sha256": "5d9f010ea6041d7310c72d401feebc45c7586f7e6685033cbb70545785967541"
+  },
+  {
+    "scenario_id": "micro__nm_tables__general__product_feature",
+    "unit": "unit_041",
+    "tables": [
+      "product",
+      "feature",
+      "product_feature"
+    ],
+    "schema_sha256": "a7098a80762e701b0894461dd52d8ba808266dcfa0c7f6e95bbdb085aef8dc82"
+  },
+  {
+    "scenario_id": "micro__nm_tables__no_constraints__course_requirement",
+    "unit": "unit_042",
+    "tables": [
+      "course",
+      "requirement",
+      "course_requirement"
+    ],
+    "schema_sha256": "2d884a37e9e6116678eb31f013c0cb0d1016138aa1dc5cbb38591abade5c6f52"
+  },
+  {
+    "scenario_id": "micro__nm_tables__ternary_relation__textbook_course_instructor",
+    "unit": "unit_043",
+    "tables": [
+      "textbook",
+      "instructor",
+      "course",
+      "textbook_course_instructor"
+    ],
+    "schema_sha256": "0dae328aee67d7bb9b20289220d9a55f4461e2b67eba0f4aa8312ad0424c7f8a"
+  },
+  {
+    "scenario_id": "micro__normalized__first_normal_form__person_address",
+    "unit": "unit_044",
+    "tables": [
+      "person"
+    ],
+    "schema_sha256": "f05485299cd8073d46e3b9b167ce21abf68fabc5cd0faafd9955bdb4020fdb65"
+  },
+  {
+    "scenario_id": "micro__normalized__multiple_concepts_same_table__library",
+    "unit": "unit_045",
+    "tables": [
+      "book"
+    ],
+    "schema_sha256": "43998f24b09f0a4b75092caed2781a60739bb36a4b0632b6ffe8f1070ccc8ab3"
+  },
+  {
+    "scenario_id": "micro__normalized__multiple_concepts_same_table__person_organization",
+    "unit": "unit_046",
+    "tables": [
+      "person_organization"
+    ],
+    "schema_sha256": "489371ad85de5f0e591d2f5a2ccd97231b99072167c6095fffd1ef684afdc856"
+  },
+  {
+    "scenario_id": "micro__normalized__redundancy__person_address",
+    "unit": "unit_047",
+    "tables": [
+      "person",
+      "cost_center"
+    ],
+    "schema_sha256": "0f0f70f4520799a3e31b291897dcf14c4b10b4e1c14de0d3f62f9e9c1ca9b069"
+  },
+  {
+    "scenario_id": "micro__normalized__same_concept_in_same_table__friendship",
+    "unit": "unit_048",
+    "tables": [
+      "friendship"
+    ],
+    "schema_sha256": "a73e29c79491ba20867dda4a33a76fb8e3d6240d9538d6f33e938e337f4d5b61"
+  },
+  {
+    "scenario_id": "micro__normalized__same_concept_multiple_tables__library",
+    "unit": "unit_049",
+    "tables": [
+      "book",
+      "book_2"
+    ],
+    "schema_sha256": "ea26f1f2490814ec27398a9463d011bb6b7d81fe7a015edbc81051fab168e5f0"
+  },
+  {
+    "scenario_id": "micro__normalized__second_normal_form__person_address",
+    "unit": "unit_050",
+    "tables": [
+      "person",
+      "department",
+      "person_department",
+      "address"
+    ],
+    "schema_sha256": "ddce267e2d349cfb4de4e4e98b31025aaf3126108ee2275f1492deedb6c02b35"
+  },
+  {
+    "scenario_id": "micro__normalized__third_normal_form__person_address",
+    "unit": "unit_051",
+    "tables": [
+      "person",
+      "department",
+      "person_department",
+      "address",
+      "location"
+    ],
+    "schema_sha256": "d1961655368d431c2798340856da48fa1638f915d8baea459219738d1b523d16"
+  },
+  {
+    "scenario_id": "micro__one_to_n__binary_n1__product_order",
+    "unit": "unit_052",
+    "tables": [
+      "client",
+      "product"
+    ],
+    "schema_sha256": "fad186e38fd21276a37fc19430782f0f58c6d774ede39bf663157f7c0dc4882d"
+  },
+  {
+    "scenario_id": "micro__one_to_n__binary_n1_with_extra_table__extra_attribute",
+    "unit": "unit_053",
+    "tables": [
+      "client",
+      "product",
+      "orders"
+    ],
+    "schema_sha256": "73938f7a2849526f75f7c4c35e8f79192a4aa828bfefa8e022e1c48188ed1c2a"
+  },
+  {
+    "scenario_id": "micro__one_to_n__binary_n1_with_extra_table__product_order",
+    "unit": "unit_054",
+    "tables": [
+      "client",
+      "product",
+      "orders"
+    ],
+    "schema_sha256": "b73d8a128625c60851d34de1309611a15383dc923de102083790661c8c9b961c"
+  },
+  {
+    "scenario_id": "micro__one_to_n__binary_reflexive_n1__boss_employee",
+    "unit": "unit_055",
+    "tables": [
+      "employee"
+    ],
+    "schema_sha256": "fc881a908a3336804ed132916511bdf348af05717aa820cde0157d22c3870d97"
+  },
+  {
+    "scenario_id": "micro__one_to_one__binary_one_to_one_single_relation__marriage",
+    "unit": "unit_056",
+    "tables": [
+      "person"
+    ],
+    "schema_sha256": "2d965ddebb938ac1e9c1d936730c3a0190997e040f660ef8b44ffc38a15164dc"
+  },
+  {
+    "scenario_id": "micro__one_to_one__binary_one_to_one_two_relations__marriage",
+    "unit": "unit_057",
+    "tables": [
+      "person",
+      "marriage"
+    ],
+    "schema_sha256": "baaea312316164b73877028adcb4f2e9d01463a852d05a32bae17e1ed8bdd80d"
+  }
+]
