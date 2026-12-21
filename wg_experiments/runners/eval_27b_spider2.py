@@ -284,6 +284,12 @@ def _toks(name: str) -> set[str]:
     return {t for t in re.split(r"[^a-z0-9]+", parts) if t}
 
 
+_GENERIC_JOIN_TOKS = {
+    "id", "key", "code", "no", "num", "tbl", "table", "dim", "fact", "data", "df",
+    "olist", "dataset", "txn", "transaction", "transactions", "map", "info", "details", "list",
+}
+
+
 def _is_likely_spurious_measure_join(
     src_tbl: str, src_cols: list[str], dst_tbl: str, dst_cols: list[str], declared_fks: set[tuple[str, tuple[str, ...], str, tuple[str, ...]]]
 ) -> bool:
@@ -295,12 +301,15 @@ def _is_likely_spurious_measure_join(
     if sc == dc:
         return False
     sc_toks = _toks(sc)
-    dst_toks = _toks(dst_tbl) | _toks(dc)
-    has_id_cue = sc.endswith(_ID_SUFFIXES) or ("id" in sc_toks) or bool(sc_toks & (dst_toks - {"id", "key", "tbl", "table", "dim", "fact", "data", "olist", "dataset"}))
-    is_measure = bool(sc_toks & _MEASURE_WORDS) or sc in _MEASURE_WORDS
-    if is_measure and not has_id_cue:
+    dc_toks = _toks(dc)
+    dst_tbl_toks = _toks(dst_tbl)
+    # Any measure-word column (e.g. txn_amount, reorderpoint, runs, loss_rate, district) is never an undeclared FK to a different column
+    if (sc_toks & (_MEASURE_WORDS | {"district", "year", "month", "day", "seq", "sequence"})) or sc in _MEASURE_WORDS:
         return True
-    if dc in ("id", f"{dst_tbl.lower()}id", f"{dst_tbl.lower()}_id") and not has_id_cue:
+    specific_sc = sc_toks - _GENERIC_JOIN_TOKS
+    specific_dst = (dst_tbl_toks | dc_toks) - _GENERIC_JOIN_TOKS
+    # Reject X_id -> Y(id) or X -> Y_id when X shares zero specific entity tokens with Y (e.g. region_id -> interest_map.id, district -> legislators.id_thomas)
+    if not (specific_sc & specific_dst):
         return True
     return False
 
@@ -458,6 +467,50 @@ def _extract_semantic_card(contract_path: Path, sqlite_path: Path, safe_to_orig:
                 }
             )
 
+    # 2b. Surface Shared Composite-Grain joins (k >= 2 identical composite primary/unique keys across tables, e.g. IPL ball-level tables)
+    comp_grain_owners: dict[tuple[str, ...], list[str]] = defaultdict(list)
+    for t in sorted(table_cols):
+        all_uks = ([declared_pks[t]] if t in declared_pks else []) + [k for k in wg_keys.get(t, [])]
+        for uk in all_uks:
+            if len(uk) >= 2:
+                comp_grain_owners[tuple(uk)].append(t)
+                break
+    for comp_key, owners in sorted(comp_grain_owners.items()):
+        uniq_owners = sorted(set(owners), key=lambda x: (-table_rows.get(x, 0), x))
+        if len(uniq_owners) >= 2:
+            hub = uniq_owners[0]
+            for spoke in uniq_owners[1:]:
+                sig_j = (spoke, comp_key, hub, comp_key)
+                rev_j = (hub, comp_key, spoke, comp_key)
+                if sig_j not in seen_joins and rev_j not in seen_joins:
+                    seen_joins.add(sig_j)
+                    joins.append(
+                        {
+                            "from_table": spoke,
+                            "from_cols": list(comp_key),
+                            "to_table": hub,
+                            "to_cols": list(comp_key),
+                            "cardinality": f"1:1 shared {len(comp_key)}-col grain (MUST join on ALL {len(comp_key)} cols)",
+                            "declared": True,
+                        }
+                    )
+
+    # Prune partial/subset joins between the exact same table pair when a fuller composite join exists
+    pair_max_cols: dict[frozenset[str], list[tuple[set[str], set[str]]]] = defaultdict(list)
+    for j in joins:
+        pair_max_cols[frozenset((j["from_table"], j["to_table"]))].append((set(j["from_cols"]), set(j["to_cols"])))
+    pruned_joins = []
+    for j in joins:
+        fc_set, tc_set = set(j["from_cols"]), set(j["to_cols"])
+        others = pair_max_cols[frozenset((j["from_table"], j["to_table"]))]
+        is_strict_subset = any(
+            (len(ofc) > len(fc_set) and (fc_set < ofc or fc_set < otc))
+            for (ofc, otc) in others
+        )
+        if not is_strict_subset:
+            pruned_joins.append(j)
+    joins = pruned_joins
+
     # 3. Detect Chasm / Sibling Fan-Out Traps (multiple N:1 detail tables sharing the same parent key)
     by_target: dict[tuple[str, tuple[str, ...]], list[tuple[str, list[str]]]] = defaultdict(list)
     for j in joins:
@@ -472,7 +525,7 @@ def _extract_semantic_card(contract_path: Path, sqlite_path: Path, safe_to_orig:
             ch_str = ", ".join(f"`{c}`" for c in distinct_children[:6])
             chasm_warnings.append(
                 f"CHASM / FAN-OUT TRAP on `{ptbl}({pcol_str})`: Tables {ch_str} are ALL `N:1` detail tables of `{ptbl}`. "
-                f"NEVER join two detail tables directly on `{pcol_str}` before aggregating or `SELECT DISTINCT` at `{pcol_str}` grain, or counts/sums will multiply!"
+                f"NEVER join two detail tables on `{pcol_str}` alone (either join on their full shared composite grain if they share one, or aggregate each table to `{pcol_str}` first), or counts/sums will multiply!"
             )
 
     # 4. Detect non-unique join-like shared columns on tables lacking a single-column unique key (e.g. geolocation_zip_code_prefix, repeat customer_unique_id)
@@ -769,17 +822,18 @@ def _solve_one_task(
         messages.append(msg)
         tcalls = resp.get("tool_calls") or []
         if not tcalls:
-            cand = _extract_last_sql(msg.get("content") or "", fallback_sql="")
-            if cand != "SELECT 1;":
-                ok_flag, _ = _exec_readonly_sql(sqlite_path, cand)
-                if ok_flag:
-                    final_sql = cand
-                    break
-            if turn < max_turns - 1:
+            if turn == max_turns - 1:
+                cand = _extract_last_sql(msg.get("content") or "", fallback_sql="")
+                if cand != "SELECT 1;":
+                    ok_flag, _ = _exec_readonly_sql(sqlite_path, cand)
+                    if ok_flag:
+                        final_sql = cand
+                        break
+            else:
                 messages.append(
                     {
                         "role": "user",
-                        "content": "Please test your query with `run_sql` or submit the final verified SQLite query via `submit_sql`.",
+                        "content": "You did not invoke a tool. Call `run_sql` to test/verify queries on SQLite, or call `submit_sql` when ready to submit the final standalone SQLite query answering the full question.",
                     }
                 )
             continue
