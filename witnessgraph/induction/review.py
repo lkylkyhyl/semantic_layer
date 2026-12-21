@@ -57,7 +57,7 @@ def _corroboration(left, right, j, *, graded=False):
     indices = None
     for a,b in _matching_attributes(left,right,x,y):
         lhs,rhs = _column(left,a),_column(right,b)
-        if not (pa.types.is_string(lhs.type) and lhs.type==rhs.type):
+        if not ((pa.types.is_string(lhs.type) or pa.types.is_large_string(lhs.type)) and lhs.type==rhs.type):
             continue
         if indices is None:
             src,dst = _column(left,x),_column(right,y)
@@ -404,7 +404,7 @@ def _partitions(relations,key):
                 not REVIEW_CONTEXTS<=sum(t.rows for t in rel.members)<=MAX_COMPARE_ROWS):
             continue
         scope = _column(rel,key)
-        if scope.null_count or not pa.types.is_string(scope.type) or pc.count_distinct(scope).as_py()<REVIEW_CONTEXTS:
+        if scope.null_count or not (pa.types.is_string(scope.type) or pa.types.is_large_string(scope.type)) or pc.count_distinct(scope).as_py()<REVIEW_CONTEXTS:
             continue
         if pc.any(missing_strings(scope)).as_py():
             continue
@@ -413,7 +413,7 @@ def _partitions(relations,key):
             if not identifier(local):
                 continue
             ids = _column(rel,local)
-            if ids.null_count or not pa.types.is_string(ids.type) or pc.any(missing_strings(ids)).as_py():
+            if ids.null_count or not (pa.types.is_string(ids.type) or pa.types.is_large_string(ids.type)) or pc.any(missing_strings(ids)).as_py():
                 continue
             for link in cols:
                 if link==local:
@@ -451,7 +451,7 @@ def _scope_target(rel,key,proof,relations):
         if name==key or name in rel.synthetic or not set(tokens(name))&_DESCRIPTIONS:
             continue
         values = _column(rel,name)
-        if (not pa.types.is_string(values.type) or values.null_count or pc.any(missing_strings(values)).as_py()
+        if (not (pa.types.is_string(values.type) or pa.types.is_large_string(values.type)) or values.null_count or pc.any(missing_strings(values)).as_py()
                 or pc.count_distinct(values).as_py()!=len(scope) or values.equals(scope)):
             continue
         if pc.all(pc.match_substring_regex(values,r"^[\d.]+$")).as_py():

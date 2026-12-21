@@ -134,17 +134,23 @@ def _profile(index,names):
         col = index.data[k]
         if pa.types.is_nested(col.type) or pa.types.is_null(col.type):
             continue
-        sample = pc.take(col,positions).combine_chunks() if positions is not None else col.combine_chunks()
+        if pa.types.is_string(col.type) and col.nbytes > (1 << 30):
+            col = col.cast(pa.large_string())
+        try:
+            sample = pc.take(col,positions).combine_chunks() if positions is not None else col.combine_chunks()
+        except pa.ArrowInvalid:
+            col = col.cast(pa.large_string())
+            sample = pc.take(col,positions).combine_chunks() if positions is not None else col.combine_chunks()
         if pa.types.is_dictionary(sample.type):
             sample = pc.dictionary_decode(sample)
         encoded = pc.dictionary_encode(sample)
         values = encoded.dictionary
         codes[k] = pc.fill_null(encoded.indices,0).to_numpy().astype(np.int64)
         integer = pa.types.is_integer(col.type)
-        if pa.types.is_string(sample.type) and len(values):
+        if (pa.types.is_string(sample.type) or pa.types.is_large_string(sample.type)) and len(values):
             integer = bool(pc.all(pc.match_substring_regex(values,r"^[+-]?[0-9]+$")).as_py())
         profiles[k] = dict(ndv=len(values),nulls=col.null_count,integer=integer,n=n,
-                           blank=(pa.types.is_string(values.type) and
+                           blank=((pa.types.is_string(values.type) or pa.types.is_large_string(values.type)) and
                                   bool(pc.any(pc.equal(pc.utf8_trim_whitespace(values),"")).as_py())))
     return profiles,codes
 

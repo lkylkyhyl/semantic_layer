@@ -65,7 +65,7 @@ def _eligible(rel):
                 or p["ndv"]>p["n"]*(1-REPEAT_SUPPORT/2)):
             continue
         marked = identifier(x)
-        if not marked and (p["integer"] or not pa.types.is_string(index.data[x].type)):
+        if not marked and (p["integer"] or not (pa.types.is_string(index.data[x].type) or pa.types.is_large_string(index.data[x].type))):
             continue
         if not marked and (p["ndv"]<3 or len(fields)<4):
             continue

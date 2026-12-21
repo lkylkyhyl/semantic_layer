@@ -497,9 +497,12 @@ def _solve_batch(
                 shutil.copy2(cf, ans_dir / cf.name)
 
         status = "ok" if delivered == len(batch_qs) else ("partial" if delivered > 0 else "no_output")
+        wall_val = round(perf_counter() - t0, 2)
         rec = {
+            "config": f"wgreact-qwen27b__{ontology_spec}",
             "method": "wgreact",
             "model": "qwen27b",
+            "effort": "high",
             "dataset": dataset,
             "unit": unit,
             "ontology_spec": ontology_spec,
@@ -508,12 +511,22 @@ def _solve_batch(
             "audit_clean": True,
             "n_questions": len(batch_qs),
             "n_answer_files": delivered,
-            "wall_s": round(perf_counter() - t0, 2),
+            "question_uids": [f"{q['dataset']}/{q['unit']}/{q['qid']}" for q in batch_qs],
+            "wall_s": wall_val,
+            "wall_seconds": wall_val,
             "usage": {
                 "input_tokens": total_in,
                 "uncached_input_tokens": total_in,
                 "output_tokens": total_out,
                 "calls": calls,
+            },
+            "usage_norm": {
+                "input_total": total_in,
+                "input_uncached": total_in,
+                "cache_read": 0,
+                "output_total": total_out,
+                "model_calls": calls,
+                "cost_usd": 0.0,
             },
         }
         (run_dir / "run.json").write_text(json.dumps(rec, indent=2), encoding="utf-8")

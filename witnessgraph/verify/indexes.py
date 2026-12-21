@@ -145,7 +145,13 @@ class ColumnarIndex:
 
     def column(self, name):
         if name not in self._dict:
-            col = self.data[name].combine_chunks()
+            raw_col = self.data[name]
+            if pa.types.is_string(raw_col.type) and raw_col.nbytes > (1 << 30):
+                raw_col = raw_col.cast(pa.large_string())
+            try:
+                col = raw_col.combine_chunks()
+            except pa.ArrowInvalid:
+                col = raw_col.cast(pa.large_string()).combine_chunks()
             if pa.types.is_dictionary(col.type):
                 col = pc.dictionary_decode(col)
             nulls = pc.is_null(col, nan_is_null=False)

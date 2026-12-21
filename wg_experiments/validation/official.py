@@ -87,6 +87,6 @@ class OfficialOB:
     def database(self, path):
         db = self.reader.UnitDB(str(path.parent),"",path.name,str(self.root))
         # UnitDB materializes raw, base and projected copies. Spill inside the project.
-        db.con.execute("SET preserve_insertion_order=false"); db.con.execute("SET memory_limit='8192MiB'")
+        db.con.execute("SET preserve_insertion_order=false"); db.con.execute("SET memory_limit='85GiB'")
         db.con.execute("SET temp_directory=?",[str(Path(__file__).resolve().parents[2]/".tmp"/f"unit-db-{os.getpid()}")])
         return db
