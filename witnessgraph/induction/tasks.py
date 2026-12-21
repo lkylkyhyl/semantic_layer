@@ -233,7 +233,7 @@ def structural(pool, solution, objects, *, high_only=False, docs=None):
         refs = context(reg,rel,columns or rel.columns[:6])
         if kind in ("cardinality","entity_layout","association"):
             for link in pool.topology.get(key,(key.split(":")[0],)):
-                if link in pool.links:
+                if link in pool.links and len(refs)<16:
                     j = next(x for x in pool.choices[link].values.values() if x)
                     extra = context(reg,relations[j.right],[b for a,b in j.pairs])
                     refs.extend(extra[:max(0,16-len(refs))])
