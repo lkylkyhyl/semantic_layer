@@ -134,7 +134,8 @@ class Programs:
         name = rel.id+":bundle"
         bundle = self.chosen.get(name)
         if bundle:
-            self.bundle(rel,bundle,self.slots[name])
+            for part in bundle.projections or (bundle,):
+                self.bundle(rel,part,self.slots[name])
         for k,choice in self.pool.choices.items():
             if choice.owner!=rel.id or choice.kind!="guard" or not self.chosen[k]:
                 continue

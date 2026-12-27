@@ -19,6 +19,7 @@ from ..verify.conflicts import counterexample
 from ..verify.dispatch import AdaptiveWitnessVerify, Check, Verification
 from ..verify.indexes import qi
 from ..verify.structural import equality_join
+from .bundles import joint_projections
 from .keys import identifier, tokens
 from .measures import aggregate, numeric_value
 
@@ -498,10 +499,15 @@ def _structures(pool,rel,references):
     rel.bundles = tuple(b for b in rel.bundles if b.supported(references))
     if rel.bundles:
         name = rel.id+":bundle"
-        values = {"SINGLE":None,**{b.id:b for b in rel.bundles}}
+        options = rel.bundles
+        if len(options)>1 and rel.context.completeness==C.COMPLETE:
+            options = joint_projections(options,rel.index.rows)
+        values = {"SINGLE":None,**{b.id:b for b in options}}
         ratings = {}
-        for b in rel.bundles:
-            if b.mode=="TRANSPOSE_TABLE":
+        for b in options:
+            if b.projections:
+                ratings[b.id] = score(s=len(b.projections),mdl=b.gain)
+            elif b.mode=="TRANSPOSE_TABLE":
                 ratings[b.id] = score(mdl=-1)
             elif any(e.test=="LOGICAL_ENDPOINTS" for e in b.evidence):
                 ratings[b.id] = score(s=int(bool(rel.index.rows)),utility=2)

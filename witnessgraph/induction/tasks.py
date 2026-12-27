@@ -159,7 +159,10 @@ def _alternative(pool, rel, key, choice, value, obj):
     elif choice.kind=="entity_bundle":
         kind = "BUNDLE" if obj else "SINGLE"
         text = "Keep one row subject without separate participants"
-        if obj:
+        if obj and obj.projections:
+            # A shared decision does not name the individual subjects.
+            text = " + ".join(f"{p.mode} on {p.key}, attributes {p.attributes}" for p in obj.projections)
+        elif obj:
             name = "_".join(obj.key)
             meta = dict(label=label(name or rel.name,entity=True),description=words(name or rel.name))
             text = f"{obj.mode} on {obj.key}, attributes {obj.attributes}"

@@ -7,6 +7,7 @@ import pyarrow as pa
 
 from ..canonical import digest
 from ..config import APPROX_FD_ERROR, BUNDLE_CANDIDATES, NON_NULL_ROWS, REPEATED_GROUPS, REPEAT_SUPPORT
+from ..ir import EvidenceState
 from ..solver.factors import coding_gain, structure_bits
 from ..verify.indexes import ColumnarIndex
 from ..verify.structural import NON_NULL_SUPPORT, fd
@@ -22,9 +23,12 @@ class Bundle:
     support: tuple
     layout: object = None
     evidence: tuple = ()
+    projections: tuple = ()
 
     @property
     def id(self):
+        if self.projections:
+            return "b"+digest(tuple((p.key,p.attributes) for p in self.projections))[:16]
         return "b"+digest((self.mode,self.key,self.attributes,self.layout.program if self.layout else None))[:16]
 
     def supported(self,references):
@@ -33,6 +37,29 @@ class Bundle:
         dependent = set(self.attributes)-set(self.key)
         return bool(dependent or frozenset(self.key) in references or
                     any(e.state=="DECLARED" and e.test in ("DDL_ENTITY","DOC_ENTITY") for e in self.evidence))
+
+
+def joint_projections(bundles,rows):
+    """Disjoint, positive-gain projections can share one choice without a product domain."""
+    parts,columns = [],set()
+    for b in bundles:
+        if b.layout or "SAME_ROW" in b.support:
+            return bundles
+        if (b.mode!="ENTITY_PROJECTION" or b.gain<=0 or "IDENTIFIER_STRUCTURE" not in b.support
+                or not b.evidence or not all(e.state==EvidenceState.VERIFIED_INSTANCE and e.support==(rows,rows)
+                                             for e in b.evidence)):
+            continue
+        if not columns.isdisjoint(b.key) or not columns.isdisjoint(b.attributes):
+            return bundles
+        columns.update(b.key)
+        columns.update(b.attributes)
+        parts.append(b)
+    if len(parts)<2:
+        return bundles
+    joint = Bundle("ENTITY_PROJECTIONS",tuple(k for b in parts for k in b.key),
+                   tuple(a for b in parts for a in b.attributes),sum(b.gain for b in parts),
+                   parts[0].support,evidence=tuple(e for b in parts for e in b.evidence),projections=tuple(parts))
+    return tuple(joint if b is parts[0] else b for b in bundles if b not in parts[1:])
 
 
 def _roles(names):
