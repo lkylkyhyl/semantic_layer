@@ -334,6 +334,15 @@ def _ontology_preview(onto_dir: Path, onto_files: list[str], question_text: str 
     return "\n\n".join(sections)[:10500]
 
 
+def _token_counts(response: dict) -> tuple[int, int]:
+    """ChatClient returns flat counts. Also accept an OpenAI-style usage object."""
+    usage = response.get("usage") or {}
+    return (
+        int(response.get("prompt_tokens", usage.get("prompt_tokens")) or 0),
+        int(response.get("completion_tokens", usage.get("completion_tokens")) or 0),
+    )
+
+
 def _solve_batch(
     dataset: str,
     unit: str,
@@ -411,6 +420,7 @@ def _solve_batch(
         total_in = 0
         total_out = 0
         calls = 0
+        failed_calls = 0
 
         def _missing_outputs() -> list[str]:
             miss = []
@@ -424,10 +434,11 @@ def _solve_batch(
         for turn in range(max_turns):
             resp = client.complete(messages, tools=[_TOOL_RUN_PYTHON], max_tokens=2048, temperature=0.0)
             calls += 1
-            u = resp.get("usage") or {}
-            total_in += int(u.get("prompt_tokens", 0))
-            total_out += int(u.get("completion_tokens", 0))
+            prompt, completion = _token_counts(resp)
+            total_in += prompt
+            total_out += completion
             if not resp["ok"]:
+                failed_calls += 1
                 break
             messages.append(resp["message"])
             tcalls = resp["tool_calls"]
@@ -468,9 +479,10 @@ def _solve_batch(
             )
             resp = client.complete(messages, tools=[_TOOL_RUN_PYTHON], max_tokens=2048, temperature=0.0)
             calls += 1
-            u = resp.get("usage") or {}
-            total_in += int(u.get("prompt_tokens", 0))
-            total_out += int(u.get("completion_tokens", 0))
+            prompt, completion = _token_counts(resp)
+            total_in += prompt
+            total_out += completion
+            failed_calls += int(not resp.get("ok"))
             if resp.get("ok"):
                 for tc in (resp.get("tool_calls") or []):
                     raw_args = (tc.get("function") or {}).get("arguments") or "{}"
@@ -519,6 +531,7 @@ def _solve_batch(
                 "uncached_input_tokens": total_in,
                 "output_tokens": total_out,
                 "calls": calls,
+                "failed_calls": failed_calls,
             },
             "usage_norm": {
                 "input_total": total_in,
