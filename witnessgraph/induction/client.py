@@ -3,7 +3,7 @@ from collections import Counter
 from json import loads
 import re
 from threading import Lock, local
-from time import monotonic
+from time import monotonic, sleep
 from urllib.parse import urlsplit
 import urllib.request
 
@@ -132,45 +132,58 @@ class QwenClient:
             self._usage.update(kw)
 
     def _send(self, messages, cap, deadline):
+        retry_mode = os.environ.get("WG_TRANSIENT_RETRY") == "1"
         for base in self.bases:
-            try:
-                with self._routing:
-                    if base in self._down:
+            attempts = 3 if retry_mode else 1
+            for attempt in range(attempts):
+                try:
+                    with self._routing:
+                        if base in self._down:
+                            break
+                        if base not in self._ready:
+                            if not _probe(base, self.transport, deadline, False):
+                                self._down.add(base)
+                                break
+                            self._ready.add(base)
+                    rem = _remaining(deadline)
+                    timeout = min(25.0, rem) if (retry_mode and attempt + 1 < attempts) else rem
+                    self._count(calls=1)
+                    response = self.transport(base+"/chat/completions", _payload(messages, cap), timeout)
+                    usage = response.get("usage") or {}
+                    self._count(prompt_tokens=int(usage.get("prompt_tokens",0)),
+                                completion_tokens=int(usage.get("completion_tokens",0)))
+                    choice = response["choices"][0]
+                    text = choice["message"]["content"]
+                    if not isinstance(text,str):
+                        raise ValueError("empty completion")
+                    with self._lock:
+                        self.endpoint_used = base
+                    return text, choice.get("finish_reason") == "length" or int(usage.get("completion_tokens",0)) > cap
+                except _ERRORS:
+                    if retry_mode and attempt + 1 < attempts and _remaining(deadline) > 3.0:
+                        sleep(0.5 * (attempt + 1))
                         continue
-                    if base not in self._ready:
-                        if not _probe(base, self.transport, deadline, False):
+                    if not retry_mode:
+                        with self._routing:
                             self._down.add(base)
-                            continue
-                        self._ready.add(base)
-                timeout = _remaining(deadline)
-                self._count(calls=1)
-                response = self.transport(base+"/chat/completions", _payload(messages, cap), timeout)
-                usage = response.get("usage") or {}
-                self._count(prompt_tokens=int(usage.get("prompt_tokens",0)),
-                            completion_tokens=int(usage.get("completion_tokens",0)))
-                choice = response["choices"][0]
-                text = choice["message"]["content"]
-                if not isinstance(text,str):
-                    raise ValueError("empty completion")
-                with self._lock:
-                    self.endpoint_used = base
-                return text, choice.get("finish_reason") == "length" or int(usage.get("completion_tokens",0)) > cap
-            except _ERRORS:
-                with self._routing:
-                    self._down.add(base)
+                    break
         raise ConnectionError("no eligible completion endpoint")
 
     supports_validator = True
 
-    def propose(self, req, *, validator=None):
+    def propose(self, req, *, validator=None, action=None):
         start = monotonic()
         self._outcome.rejection = None
         try:
             validate_request(req)
             task = req["task"]
-            if (self.transport is _http and os.environ.get("WG_DECISION") == "1"
+            if action == "D2" and (os.environ.get("WG_M2") != "1" or os.environ.get("WG_M2_MIXED") != "1"):
+                raise ValueError("/action: D2 requires mixed M2")
+            if action == "D2" or (action is None and self.transport is _http and os.environ.get("WG_DECISION") == "1"
                     and (task == "ConditionalRoleJudgment" or req.get("protocol") == "column-items-v1")):
                 d2_res = _propose_with_decision2(self, req, start + self.timeout)
+                if action == "D2" and d2_res is None:
+                    raise ValueError("/action: explicit D2 returned no proposal")
                 if d2_res is not None:
                     bind(req, d2_res)
                     if "abstain" in d2_res:
@@ -695,14 +708,14 @@ DECISION_PORT = 8003
 DECISION_MODEL = "gemini-decision-2"
 
 
-def _call_decision2(input_text, questions, *, timeout=45):
+def _call_decision2(input_text, questions, *, timeout=45, transport=None):
     url = f"{_PROTO}:{DECISION_PORT}/v1/decisions"
     payload = {
         "model": os.environ.get("WG_DECISION_MODEL", DECISION_MODEL),
         "input": input_text,
         "questions": questions,
     }
-    doc = _http(url, payload, max(5.0, min(45.0, float(timeout))))
+    doc = (transport or _http)(url, payload, max(5.0, min(45.0, float(timeout))))
     answers = doc.get("answers")
     if not isinstance(answers, dict):
         raise ValueError("invalid decision2 response")
@@ -714,6 +727,7 @@ def _call_decision2(input_text, questions, *, timeout=45):
 
 
 def _propose_with_decision2(client, req, deadline):
+    transport = {} if client.transport is _http else {"transport": client.transport}
     from .prompts import _GOALS
     from .schemas import ITEM_PROTOCOL
     task = req["task"]
@@ -759,7 +773,7 @@ def _propose_with_decision2(client, req, deadline):
                     },
                 }
             try:
-                ans, in_tok = _call_decision2(ctx_text, q_dict, timeout=timeout)
+                ans, in_tok = _call_decision2(ctx_text, q_dict, timeout=timeout, **transport)
             except Exception:
                 with _NEURAL_LOCK:
                     _NEURAL_STATS["errors"] += 1
@@ -795,7 +809,7 @@ def _propose_with_decision2(client, req, deadline):
         }
     }
     try:
-        ans, in_tok = _call_decision2(ctx_text, questions, timeout=timeout)
+        ans, in_tok = _call_decision2(ctx_text, questions, timeout=timeout, **transport)
     except Exception:
         with _NEURAL_LOCK:
             _NEURAL_STATS["errors"] += 1

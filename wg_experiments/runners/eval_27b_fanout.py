@@ -254,11 +254,13 @@ def _build_worker(bench: str, db_name: str, pkg_dir: Path, sampled_json: str, bu
         else:
             registry.register(fname, completeness=Completeness.COMPLETE)
 
+    m2_tag = tuple(sorted((k, v) for k, v in os.environ.items() if k.startswith("WG_M2"))) if os.environ.get("WG_M2") == "1" else ()
     neural_tag = (
         os.environ.get("WG_NEURAL", "0"),
         os.environ.get("WG_EMBED_MODEL", ""),
         os.environ.get("WG_RERANK_MODEL", ""),
         *(("d2",) if decision_on else ()),
+        *m2_tag,
     )
     sig = fingerprint(f"fanout_v14_{bench}", db_name, "wg_27b_auto", registry.manifest_hash, neural_tag)
     marker = build_dir / "build.json"
@@ -690,11 +692,13 @@ def _build_worker(bench: str, db_name: str, pkg_dir: Path, sampled_json: str, bu
         else:
             registry.register(fname, completeness=Completeness.COMPLETE)
 
+    m2_tag = tuple(sorted((k, v) for k, v in os.environ.items() if k.startswith("WG_M2"))) if os.environ.get("WG_M2") == "1" else ()
     neural_tag = (
         os.environ.get("WG_NEURAL", "0"),
         os.environ.get("WG_EMBED_MODEL", ""),
         os.environ.get("WG_RERANK_MODEL", ""),
         *(("d2",) if decision_on else ()),
+        *m2_tag,
     )
     sig = fingerprint(f"fanout_v14_{bench}", db_name, "wg_27b_auto", registry.manifest_hash, neural_tag)
     marker = build_dir / "build.json"

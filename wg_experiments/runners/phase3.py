@@ -66,7 +66,8 @@ def options(target):
         parser.error("Use one to four workers and distinct arms")
     neural_on = os.environ.get("WG_NEURAL")=="1"
     decision_on = os.environ.get("WG_DECISION")=="1"
-    sandbox(ports=(*(PORTS if target=="dab" or set(args.arms)!={"wg_l0_full"} else ()),*(NEURAL_PORTS if neural_on else ()),*(DECISION_PORTS if decision_on else ())),null_sink=True)
+    m2_mixed = os.environ.get("WG_M2")=="1" and os.environ.get("WG_M2_MIXED")=="1"
+    sandbox(ports=(*(PORTS if target=="dab" or set(args.arms)!={"wg_l0_full"} else ()),*(NEURAL_PORTS if neural_on else ()),*(DECISION_PORTS if (decision_on or m2_mixed) else ())),null_sink=True)
     _environment()
     from witnessgraph.induction.client import endpoints
     endpoints(args.base_url)
@@ -173,7 +174,8 @@ def _worker(job):
     arm,unit,target = (job[k] for k in ("arm","unit","target"))
     neural_on = os.environ.get("WG_NEURAL")=="1"
     decision_on = os.environ.get("WG_DECISION")=="1"
-    sandbox(ports=(*( () if arm=="wg_l0_full" else PORTS ), *(NEURAL_PORTS if neural_on else ()), *(DECISION_PORTS if decision_on else ())))
+    m2_mixed = os.environ.get("WG_M2")=="1" and os.environ.get("WG_M2_MIXED")=="1"
+    sandbox(ports=(*( () if arm=="wg_l0_full" else PORTS ), *(NEURAL_PORTS if neural_on else ()), *(DECISION_PORTS if (decision_on or m2_mixed) else ())))
     _environment()
     from witnessgraph.build import build, compile_ob, compile_burr, compile_dab
     from ..validation.official import OfficialOB, catalog
@@ -184,7 +186,8 @@ def _worker(job):
     if target=="burr" and registry.sources["schema.sql"].sha256!=job["schema_hash"]:
         raise ValueError("packaged schema revision changed")
     provenance = job["versions"]
-    neural_tag = (os.environ.get("WG_NEURAL","0"),os.environ.get("WG_EMBED_MODEL",""),os.environ.get("WG_RERANK_MODEL",""),*(("d2",) if decision_on else ()))
+    m2_tag = tuple(sorted((k,v) for k,v in os.environ.items() if k.startswith("WG_M2"))) if os.environ.get("WG_M2")=="1" else ()
+    neural_tag = (os.environ.get("WG_NEURAL","0"),os.environ.get("WG_EMBED_MODEL",""),os.environ.get("WG_RERANK_MODEL",""),*(("d2",) if decision_on else ()),*m2_tag)
     signature = fingerprint(provenance["build_revision"],target,unit,arm,registry.manifest_hash,neural_tag)
     marker = directory/"build.json"
     if marker.is_file():
