@@ -343,6 +343,32 @@ def _token_counts(response: dict) -> tuple[int, int]:
     )
 
 
+def _completed_batch(run_dir: Path, batch_qs: list[dict], ontology_spec: str, max_turns: int) -> dict | None:
+    """Resume intact outcomes, including a model that used its whole budget without answering."""
+    answers = run_dir / "answers"
+    if not answers.is_dir():
+        return None
+    try:
+        rec = json.loads((run_dir / "run.json").read_bytes())
+    except (FileNotFoundError, json.JSONDecodeError, UnicodeDecodeError):
+        return None
+    uids = [f"{q['dataset']}/{q['unit']}/{q['qid']}" for q in batch_qs]
+    if rec.get("question_uids") != uids or rec.get("ontology_spec") != ontology_spec:
+        raise ValueError(f"T2 checkpoint belongs to a different batch or ontology: {run_dir}")
+    delivered = sum((answers / f"{q['qid']}.json").is_file() for q in batch_qs)
+    if rec.get("n_questions") != len(uids) or rec.get("n_answer_files") != delivered:
+        return None
+    if rec.get("status") == "ok" and delivered == len(uids):
+        return rec
+    # A final write attempt follows the ordinary turns. Only preserve a missing
+    # answer if we can distinguish budget exhaustion from a failed request.
+    usage = rec.get("usage") or {}
+    if (rec.get("status") in ("no_output", "partial") and
+            usage.get("calls") == max_turns + 1 and usage.get("failed_calls") == 0):
+        return rec
+    return None
+
+
 def _solve_batch(
     dataset: str,
     unit: str,
@@ -364,12 +390,10 @@ def _solve_batch(
     av.GOLD = FOLLOWUP / "OntologyBench-Data/gold-ontology"
     av._T1_INDEX = None
 
-    rj_path = run_dir / "run.json"
     ans_dir = run_dir / "answers"
-    if rj_path.is_file() and ans_dir.is_dir():
-        rj = json.loads(rj_path.read_text(encoding="utf-8"))
-        if rj.get("status") in ("ok", "partial") and rj.get("n_answer_files", 0) == len(batch_qs):
-            return rj
+    cached = _completed_batch(run_dir, batch_qs, ontology_spec, max_turns)
+    if cached is not None:
+        return cached
 
     SCRATCH_T2.mkdir(parents=True, exist_ok=True)
     work = Path(tempfile.mkdtemp(prefix=f"t2_{dataset}_{unit}_", dir=str(SCRATCH_T2)))
@@ -542,7 +566,7 @@ def _solve_batch(
                 "cost_usd": 0.0,
             },
         }
-        (run_dir / "run.json").write_text(json.dumps(rec, indent=2), encoding="utf-8")
+        save(run_dir / "run.json", rec)
         return rec
     finally:
         shutil.rmtree(work, ignore_errors=True)
