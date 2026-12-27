@@ -6,7 +6,7 @@ import math
 import os
 import random
 
-from ..ir import Backbone
+from ..ir import Backbone, SourceRef
 from .schemas import ITEM_PROTOCOL
 
 
@@ -41,6 +41,8 @@ class RouterConfig:
     seed: int = 42
     mixed: bool = False
     prune_contested: bool = False
+    program_entity: bool = False
+    protect_structure: bool = False
 
     def __post_init__(self):
         if self.policy not in ("m2", "skip_det", "random", "u_only"):
@@ -70,6 +72,11 @@ def load_config() -> RouterConfig | None:
             profile = json.load(src)
     else:
         profile = _profile()
+
+    def enabled(name):
+        override = env.get("WG_M2_" + name.upper())
+        return override == "1" if override is not None else profile.get(name) is True
+
     ratio = env.get("WG_M2_BUDGET_RATIO")
     return RouterConfig(
         profile=profile,
@@ -79,7 +86,9 @@ def load_config() -> RouterConfig | None:
         policy=env.get("WG_M2_POLICY", "m2"),
         seed=int(env.get("WG_M2_SEED", 42)),
         mixed=env.get("WG_M2_MIXED") == "1",
-        prune_contested=env.get("WG_M2_PRUNE_CONTESTED") == "1",
+        prune_contested=enabled("prune_contested"),
+        program_entity=enabled("program_entity"),
+        protect_structure=enabled("protect_structure"),
     )
 
 
@@ -139,6 +148,34 @@ def _citations(task):
             if ev.state != "CONTRADICTED" and ev.anchors]
 
 
+def _entity_option(reg):
+    # presentation() binds the source header first, then orders names by preference.
+    header = reg.evidence.get("e0")
+    if (not header or header.test != "HEADER" or not header.anchors
+            or header.state not in ("DECLARED", "VERIFIED_INSTANCE", "SUPPORTED")):
+        return None
+    for oid, opt in reg.options.items():
+        patch = opt.patch
+        if (opt.kind != "SINGLE" or patch.slot or patch.item or not opt.refs
+                or not isinstance(reg.symbols.get(opt.refs[0]), SourceRef)):
+            continue
+        match patch.metadata:
+            case {"label": str(name), "description": str(desc)} if name.strip() and desc.strip():
+                return oid
+
+
+_STRUCTURAL_TASKS = {"RelationTopologyChoice", "EntityBundleLabeling_structure",
+                     "ConditionalRoleJudgment", "DocClauseToAST"}
+_FIELD_FACTS = {"enum", "compare", "unit", "na_values", "value_labels"}
+
+
+def _protected(task, cls):
+    if cls == "AttrSemanticsExtraction":
+        return any(item.codes or item.unit_symbol or not _FIELD_FACTS.isdisjoint(item.facts)
+                   for item in task.attributes.values())
+    return cls in _STRUCTURAL_TASKS
+
+
 def _determined(task, cls, impact, choice, value):
     stop = Decision(task.key, cls, impact, 0., {"Stop": 0.}, "Stop", "determined_no_meta")
     if not choice or choice.kind not in _NEUTRAL or value in (None, _NEUTRAL[choice.kind]):
@@ -184,6 +221,7 @@ def plan(tasks, pool, solution, *, epoch, programs=None, observations=None, cfg=
     backbone = solution.backbone
     diagnostics = {r.id: getattr(r, "diagnostics", {}).get("t4_voi", {})
                    for r in getattr(pool, "relations", ())}
+    budgeted = cfg.budget_ratio is not None and cfg.policy != "skip_det"
     decisions, eligible = [], []
     for task in tasks:
         cls = _task_class(task, epoch)
@@ -194,6 +232,11 @@ def plan(tasks, pool, solution, *, epoch, programs=None, observations=None, cfg=
         impact = tier * (1. + math.log1p(degree[owner]))
         if epoch == 2 and observations and not task.key.startswith("structure:"):
             impact += tier * _sensitivity(task, observations)
+        if (cfg.program_entity and cls == "EntityBundleLabeling_entity"
+                and (oid := _entity_option(task.registry))):
+            decisions.append(Decision(task.key, cls, impact, 0., {"Program": 0.},
+                                      "Program", "program_entity_name", oid))
+            continue
         uncertainty = 1.
         if task.key.startswith("structure:"):
             if key in pool.contested:
@@ -227,11 +270,13 @@ def plan(tasks, pool, solution, *, epoch, programs=None, observations=None, cfg=
             reason = "no_feasible_model"
         elif cfg.policy == "m2" and cfg.budget_ratio is None and scores[action] <= 0:
             action, reason = "Stop", "nonpositive_utility"
-        else:
+        elif budgeted and cfg.protect_structure and _protected(task, cls):
+            reason = "protected_structure"
+        elif budgeted:
             eligible.append(len(decisions))
         decisions.append(Decision(task.key, cls, impact, uncertainty, scores, action, reason))
 
-    if cfg.budget_ratio is not None and cfg.policy != "skip_det":
+    if budgeted:
         k = round(cfg.budget_ratio * len(eligible))
         if cfg.policy == "random":
             eligible.sort(key=lambda i: decisions[i].key)

@@ -1,7 +1,6 @@
 """Bounded field-item protocol. Transport batches never share a solver decision."""
 from collections import Counter
 from dataclasses import dataclass, replace
-import json
 import re
 
 from ..canonical import canonical_json
@@ -50,9 +49,9 @@ def field_items(reg,rel,refs,observations,dictionary,units):
         facts = local.items.copy()
         extra = {}
         anchors = [f.id]
-        if obs:=observations.get(f.id):
-            anchors.extend(obs.anchors)
-            facts.update(json.loads(obs.claim)["items"])
+        for items,origins in observations.get(f.id,()):
+            anchors.extend(origins)
+            facts.update(items)
         if f.id in dictionary and "value_labels" not in local.conflict:
             mapping,doc,_ = dictionary[f.id]
             labels = _document_pairs(mapping,local.domain)

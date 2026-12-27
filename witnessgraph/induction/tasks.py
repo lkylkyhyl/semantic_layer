@@ -88,9 +88,14 @@ def presentation(pool, objects, dictionary=None, units=None):
     dictionary, units = dictionary or {}, units or {}
     # Anchor sets are canonically sorted. A lookup's first anchor can be a
     # description from a different source, never assume it is the subject.
-    observations = {json.loads(o.claim)["field"]:o for o in objects.values()
-                    if getattr(o,"test",None)=="FIELD_SEMANTICS"}
-    signatures = {o.root:o for o in objects.values() if getattr(o,"test",None)=="ENTITY_SIGNATURE"}
+    observations, signatures = {}, {}
+    for o in objects.values():
+        test = getattr(o,"test",None)
+        if test=="FIELD_SEMANTICS":
+            fact = json.loads(o.claim)
+            observations.setdefault(fact["field"],[]).append((fact["items"],o.anchors))
+        elif test=="ENTITY_SIGNATURE":
+            signatures[o.root] = o
     for rel in pool.relations:
         reg = LocalSymbolRegistry("EntityBundleLabeling",objects)
         refs = context(reg,rel,rel.columns[:12])

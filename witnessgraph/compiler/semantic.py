@@ -7,6 +7,7 @@ import re
 
 from ..canonical import canonical_json
 from ..config import COUNT_LIMIT
+from ..candidates.attributes import distinct_items
 from ..candidates.keys import identifier
 from ..candidates.hierarchy import extend, groups as abstract_groups
 from ..candidates.measures import aggregate, numeric_value
@@ -29,7 +30,7 @@ class ProgramIndex:
                     observation = self.objects[key]
                     if observation.test=="FIELD_SEMANTICS":
                         fact = json.loads(observation.claim)
-                        self.observed[fact["field"]] = fact["items"]
+                        self.observed.setdefault(fact["field"],{}).update(fact["items"])
             meta = {}
             for _,sid in v.slots:
                 slot = self.objects[sid]
@@ -287,7 +288,14 @@ def ob_views(graph,bindings,doc,coverage,reasons,ledger,critical):
     mappings = {c["concept"]:c for c in mp["concept_mappings"]}
     used, value_types, entities = set(concepts), {}, {}
     relationships = {r["name"] for r in sm.get("relationships",())}
-    for fid,meta in (index.observed | index.properties).items():
+    for fid in dict.fromkeys((*index.observed,*index.properties)):
+        meta = index.properties.get(fid)
+        if not meta:
+            meta = index.observed.get(fid,{})
+        elif observed := index.observed.get(fid):
+            meta = observed | {k:v for k,v in meta.items() if v}
+        if "na_values" in meta and "value_labels" in meta:
+            meta = distinct_items(meta)
         col = index.objects[fid]
         for name in physical(col.owner):
             token = field(name,col)

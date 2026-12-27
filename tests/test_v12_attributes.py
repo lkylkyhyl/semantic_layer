@@ -1,4 +1,5 @@
 """Independent field semantics with no reference artifacts."""
+from dataclasses import replace
 import json
 
 import pytest
@@ -8,6 +9,8 @@ from witnessgraph.build import build, compile_ob
 from witnessgraph.compiler.ob_checks import _eob
 from witnessgraph.compiler.semantic import ProgramIndex
 from witnessgraph.induction.schemas import schemas
+from witnessgraph.induction.tasks import presentation
+from witnessgraph.ir import ExposurePolicy
 from wg_experiments.validation.cases.helpers import files
 from wg_experiments.validation.official import OfficialOB
 
@@ -30,6 +33,41 @@ def run(tmp,inputs,client=choose):
     assert all("na_values" not in _eob(d)["parse"] for d in sm["datasets"])
     fields = {d["name"]+"."+f["name"]:_eob(f) for d in sm["datasets"] for f in d["fields"]}
     return result,fields,compiler
+
+
+@pytest.mark.parametrize("extra,unit", [
+    ({}, "kg"),
+    ({"unit": "", "na_values": [], "value_labels": {}, "enum": [], "compare": None}, "kg"),
+    ({"unit": "g"}, "g"),
+])
+def test_split_field_observations_survive_label_projection(tmp_path,extra,unit):
+    reg = files(tmp_path,{"readings.csv":"id,mass\n10,1\n20,2\n30,1\n"})
+    result = build(reg)
+    rel, = result.pool.relations
+    fid = rel.fields["mass"].id
+    first = dict(unit="kg",na_values=["-999"],value_labels={"1":"Light","2":"Heavy"})
+    second = dict(enum=["1","2"],compare=[">=","0"])
+    facts = [rel.context.evidence("FIELD_SEMANTICS",dict(field=fid,items=items),anchors=anchors)
+             for items,anchors in ((first,(fid,rel.fields["id"].id)),(second,(fid,)))]
+    objects = {o.id:o for o in (*result.graph.objects,*facts)}
+    batch, = (t for t in presentation(result.pool,objects) if t.attributes)
+    item, = batch.attributes.values()
+    assert item.facts==first|second
+    assert set(batch.registry.evidence[item.origin].anchors)==set(facts[0].anchors)
+
+    view, = (v for v in ProgramIndex(result.graph).views if v.kind=="entity")
+    meta = dict(label="massLabel",description="Mass",**extra)
+    objects["labels"] = replace(objects[dict(view.slots)["identity"]],id="labels",kind="annotation",
+                                exposure=ExposurePolicy.CONDITIONAL,selected=json.dumps({"fields":{fid:meta}}))
+    objects[view.id] = replace(view,evidence=tuple(o.id for o in facts),slots=(*view.slots,("annotation0","labels")))
+    graph = replace(result.graph,objects=tuple(objects.values()))
+    assert ProgramIndex(graph).observed[fid]==first|second
+    doc = compile_ob(result,OfficialOB(reg)).project(graph).documents
+    field = doc["semantic_model"]["datasets"][0]["fields"][1]
+    assert (field["label"],field["description"])==("massLabel","Mass")
+    assert _eob(field)==first|{"unit":{"fixed":unit}}
+    requires, = (c["requires"] for c in doc["ontology"]["ontology"] if "requires" in c)
+    assert len(requires)==2 and " IN " in requires[0] and requires[1].endswith(">= 0")
 
 
 @pytest.mark.parametrize("client",[None,choose])
@@ -119,9 +157,13 @@ def test_column_local_proposals_allow_rejection_on_one_field_and_evidence_check_
     raw = "amount_usd,status,distance_km,torque (Nm)\n5,A,12,5\n?,I,?,4\n0,I,23,3\n6,A,7,9\n"
     r,f,_ = run(tmp_path,{"lines.csv":raw},response)
     assert len(calls)==1
-    assert f["lines.amount_usd"]=={"unit":{"fixed":"usd"}}
+    rel, = r.pool.relations
+    props = ProgramIndex(r.graph).properties
+    assert "na_values" not in props[rel.fields["amount_usd"].id]
+    assert "unit" not in props[rel.fields["distance_km"].id]
+    assert f["lines.amount_usd"]=={"unit":{"fixed":"usd"},"na_values":["?"]}
     assert f["lines.status"]["value_labels"]=={"A":"Active","I":"Inactive"}
-    assert f["lines.distance_km"]=={"na_values":["?"]}
+    assert f["lines.distance_km"]=={"unit":{"fixed":"km"},"na_values":["?"]}
     assert f["lines.torque_nm"]["unit"]=={"fixed":"Nm"}
     info = r.epoch_telemetry[1]["attribute_items"]
     assert (info["accepted"],info["rejected"])==(4,2)
@@ -206,7 +248,9 @@ def test_malformed_item_cannot_discard_valid_siblings_or_escape_the_envelope(tmp
         return {"items":[[a,"unit",ea],[b,"unit",eb,{"not":"a unit"}],["made-up"],[a,"na_values",ea]]}
     r,fields,_ = run(tmp_path,{"charges.csv":"amount_usd,mass_kg\n4,5\n?,3\n8,4\n"},propose)
     assert fields["charges.amount_usd"]=={"unit":{"fixed":"usd"},"na_values":["?"]}
-    assert not fields["charges.mass_kg"]
+    rel, = r.pool.relations
+    assert "unit" not in ProgramIndex(r.graph).properties[rel.fields["mass_kg"].id]
+    assert fields["charges.mass_kg"]=={"unit":{"fixed":"kg"}}
     assert r.epoch_telemetry[1]["attribute_items"]==dict(candidates=3,proposed=4,accepted=2,rejected=2)
     req, = requests
     with pytest.raises(ValidationError):
@@ -237,6 +281,18 @@ def test_verified_codebook_takes_precedence_over_a_sentinel_spelling(tmp_path,cl
         assert attrs[col]=={"value_labels":{"NA":"North America","EU":"Europe"}}
 
 
+def test_document_codebook_only_displaces_the_decoded_sentinel(tmp_path):
+    def decode(req):
+        if req["task"]!="AttrSemanticsExtraction":
+            return choose(req)
+        symbol,origin = by_header(req)["status"]
+        return {"items":[[symbol,"value_labels",origin]]}
+    inputs = {"regions.csv":"id,status\n1,NA\n2,EU\n3,NA\n4,?\n",
+              "guide.md":"# Regions\n\nstatus: NA = North America, EU = Europe.\n"}
+    _,attrs,_ = run(tmp_path,inputs,decode)
+    assert attrs["regions.status"]=={"value_labels":{"NA":"North America","EU":"Europe"},"na_values":["?"]}
+
+
 def test_sparse_measures_can_supply_uniform_unit_after_missing_prefix(tmp_path):
     data = "".join(f"{i},\n" for i in range(60))+"60,12 kg\n61,13 kg\n"
     _,attrs,_ = run(tmp_path,{"records.csv":"id,mass\n"+data})
@@ -247,8 +303,10 @@ def test_declining_metadata_does_not_change_verified_arithmetic(tmp_path):
     def decline(req):
         return {"items":[]} if req["task"]=="AttrSemanticsExtraction" else choose(req)
     data = "row_id,amount,total,volume\n1,25,25%,-999\n2,-999,5%,-999\n3,0,0%,-999\n"
-    _,attrs,compiler = run(tmp_path,{"observations.csv":data},decline)
-    assert not attrs["observations.amount"] and not attrs["observations.total"]
+    r,attrs,compiler = run(tmp_path,{"observations.csv":data},decline)
+    assert all(p.keys()=={"label","description"} for p in ProgramIndex(r.graph).properties.values())
+    assert attrs["observations.amount"]=={"na_values":["-999"]}
+    assert attrs["observations.total"]=={"unit":{"fixed":"%"}}
     assert compiler.validation["metrics"]=={"sum_observations_amount":25,"avg_observations_total":10}
 
 

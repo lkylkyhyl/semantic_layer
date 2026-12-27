@@ -1,0 +1,58 @@
+{
+  "meta": {
+    "source": "first_principles_graph_tier_v3",
+    "notes": "Use source names for entities and reserve budget cuts for unprotected tasks."
+  },
+  "program_entity": true,
+  "protect_structure": true,
+  "prune_contested": true,
+  "default_lambda": 0.08,
+  "default_mu": 0.05,
+  "tier_weights": {
+    "EntityBundleLabeling_entity": 0.15
+  },
+  "tasks": {
+    "DocClauseToAST": {
+      "Program": {"feasible": false, "p": 0.0, "t": 0.01, "c": 0.0},
+      "D2":      {"feasible": false, "p": 0.0, "t": 0.45, "c": 0.25},
+      "27B":     {"feasible": true,  "p": 0.85, "t": 2.00, "c": 1.10},
+      "Stop":    {"feasible": true,  "p": 0.0, "t": 0.0,  "c": 0.0}
+    },
+    "AttrSemanticsExtraction": {
+      "Program": {"feasible": false, "p": 0.0, "t": 0.01, "c": 0.0},
+      "D2":      {"feasible": true,  "p": 0.72, "t": 0.55, "c": 0.30},
+      "27B":     {"feasible": true,  "p": 0.80, "t": 1.40, "c": 0.90},
+      "Stop":    {"feasible": true,  "p": 0.0, "t": 0.0,  "c": 0.0}
+    },
+    "EntityBundleLabeling_entity": {
+      "Program": {"feasible": true,  "p": 0.0, "t": 0.01, "c": 0.0},
+      "D2":      {"feasible": false, "p": 0.0, "t": 0.45, "c": 0.25},
+      "27B":     {"feasible": true,  "p": 0.85, "t": 1.10, "c": 0.65},
+      "Stop":    {"feasible": true,  "p": 0.0, "t": 0.0,  "c": 0.0}
+    },
+    "EntityBundleLabeling_structure": {
+      "Program": {"feasible": true,  "p": 0.0, "t": 0.01, "c": 0.0},
+      "D2":      {"feasible": false, "p": 0.0, "t": 0.45, "c": 0.25},
+      "27B":     {"feasible": true,  "p": 0.80, "t": 1.25, "c": 0.75},
+      "Stop":    {"feasible": true,  "p": 0.0, "t": 0.0,  "c": 0.0}
+    },
+    "ConditionalRoleJudgment": {
+      "Program": {"feasible": true,  "p": 0.0, "t": 0.01, "c": 0.0},
+      "D2":      {"feasible": true,  "p": 0.68, "t": 0.45, "c": 0.25},
+      "27B":     {"feasible": true,  "p": 0.75, "t": 1.20, "c": 0.70},
+      "Stop":    {"feasible": true,  "p": 0.0, "t": 0.0,  "c": 0.0}
+    },
+    "RelationTopologyChoice": {
+      "Program": {"feasible": true,  "p": 0.0, "t": 0.01, "c": 0.0},
+      "D2":      {"feasible": false, "p": 0.0, "t": 0.45, "c": 0.25},
+      "27B":     {"feasible": true,  "p": 0.75, "t": 1.35, "c": 0.85},
+      "Stop":    {"feasible": true,  "p": 0.0, "t": 0.0,  "c": 0.0}
+    },
+    "L2ConflictArbitration": {
+      "Program": {"feasible": false, "p": 0.0, "t": 0.01, "c": 0.0},
+      "D2":      {"feasible": false, "p": 0.0, "t": 0.50, "c": 0.30},
+      "27B":     {"feasible": true,  "p": 0.50, "t": 1.80, "c": 1.00},
+      "Stop":    {"feasible": true,  "p": 0.0, "t": 0.0,  "c": 0.0}
+    }
+  }
+}

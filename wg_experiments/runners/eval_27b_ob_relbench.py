@@ -53,13 +53,17 @@ def _build_one_worker(lake_root: Path, unit: str, arm: str, build_dir: Path, bas
         client = QwenClient(base_url, workers=4)
     start = perf_counter()
     registry = SourceRegistry(lake_root / unit).scan()
+    m2_tag = tuple(sorted((k, v) for k, v in os.environ.items() if k.startswith("WG_M2"))) if os.environ.get("WG_M2") == "1" else ()
     neural_tag = (
         os.environ.get("WG_NEURAL", "0"),
         os.environ.get("WG_EMBED_MODEL", ""),
         os.environ.get("WG_RERANK_MODEL", ""),
         *(("d2",) if decision_on else ()),
+        *m2_tag,
     )
-    sig = fingerprint("ob_relbench_v14", unit, arm, registry.manifest_hash, neural_tag)
+    from .revisions import versions
+    build_rev = versions("ob").get("build_revision", "legacy")
+    sig = fingerprint("ob_relbench_v14", build_rev, unit, arm, registry.manifest_hash, neural_tag)
     marker = build_dir / "build.json"
     if marker.is_file():
         info = json.loads(marker.read_bytes())

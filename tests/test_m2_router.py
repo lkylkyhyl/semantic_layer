@@ -4,6 +4,7 @@ from dataclasses import replace
 import json
 import math
 import os
+from pathlib import Path
 import random
 from types import SimpleNamespace as NS
 
@@ -12,7 +13,9 @@ import pytest
 from witnessgraph.build import build
 from witnessgraph.candidates.topology import Pool
 from witnessgraph.canonical import canonical_json
+from witnessgraph.compiler.semantic import ProgramIndex
 from witnessgraph.induction import client, engine, tasks
+from witnessgraph.induction.attributes import ColumnItems
 from witnessgraph.induction.router import RouterConfig, apply_program_decision, load_config, plan
 from witnessgraph.induction.tasks import Patch, Task
 from witnessgraph.ir import Backbone
@@ -46,6 +49,24 @@ def test_config(tmp_path, monkeypatch):
     monkeypatch.setenv("WG_M2_BUDGET_RATIO", "1.1")
     with pytest.raises(ValueError):
         load_config()
+
+
+def test_p0_profile(monkeypatch):
+    path = Path(__file__).resolve().parents[1] / "m2_profile_v3.json"
+    flags = ("program_entity", "protect_structure", "prune_contested")
+    monkeypatch.setenv("WG_M2_PROFILE", str(path))
+    monkeypatch.setenv("WG_M2", "0")
+    assert load_config() is None
+    monkeypatch.setenv("WG_M2", "1")
+    cfg = load_config()
+    assert all(getattr(cfg, name) for name in flags)
+    task, pool, sol = slot(value="OFF")
+    pool.contested["x"] = ()
+    d, = plan([task], pool, sol, epoch=1, cfg=replace(cfg, budget_ratio=0))
+    assert d.reason == "protocol_invalid_contested"
+    for name in flags:
+        monkeypatch.setenv("WG_M2_" + name.upper(), "0")
+    assert load_config() == RouterConfig(profile=cfg.profile)
 
 
 def slot(kind="join_key", value="SET", state=Backbone.DETERMINED):
@@ -295,3 +316,97 @@ def test_tier_weights():
     assert decs[0].I == pytest.approx(0.15)
     assert decs[1].I == pytest.approx(1.0)
     assert decs[0].action == "Stop" and decs[1].action == "27B"
+
+
+def test_program_entity_preserves_all_label_batches(tmp_path, monkeypatch):
+    columns = ["review_id", *(f"part_{i}" for i in range(25))]
+    data = [",".join(columns), *(str(i) + ",42" * 25 for i in range(1, 5))]
+    (tmp_path / "reviews.csv").write_text("\n".join(data) + "\n")
+    calls = []
+
+    def choose(req, **kwargs):
+        calls.append(req["task"])
+        if req["task"] == "EntityBundleLabeling":
+            return {"pick": "o0", "cite": ["e0"], "alt": []}
+        return {"abstain": "AMBIGUOUS"}
+
+    def run():
+        return build(SourceRegistry(tmp_path).scan(), mode="wg_27b_strict", llm_client=choose, workers=1)
+
+    monkeypatch.setenv("WG_M2", "1")
+    baseline = run()
+    assert "EntityBundleLabeling" in calls
+    calls.clear()
+    monkeypatch.setenv("WG_M2_PROGRAM_ENTITY", "1")
+    monkeypatch.setenv("WG_M2_BUDGET_RATIO", "0")
+    result = run()
+    assert not calls and result.llm_usage["calls"] == 0
+    assert result.graph == baseline.graph
+    info = result.epoch_telemetry[1]
+    assert info["label_only_batches"] >= 2
+    dec, = (d for d in info["m2_router"]["decisions"] if d["key"].startswith("entity:"))
+    assert (dec["action"], dec["reason"], dec["option_id"]) == ("Program", "program_entity_name", "o0")
+    index = ProgramIndex(result.graph)
+    entity, = (v for v in index.views if v.kind == "entity")
+    assert index.annotations[entity.id] == {"label": "Review", "description": "reviews"}
+    rel, = result.pool.relations
+    assert index.properties == {f.id: {"label": tasks.label(c), "description": tasks.words(c)}
+                                for c, f in rel.fields.items()}
+
+
+def test_program_entity_requires_a_grounded_name(tmp_path):
+    (tmp_path / "orders.csv").write_text("id,quantity\n1,3\n2,5\n")
+    result = build(SourceRegistry(tmp_path).scan())
+    task = next(tasks.presentation(result.pool, {o.id: o for o in result.graph.objects}))
+    reg = task.registry
+
+    def route():
+        return one(task, result.pool, result.solver, program_entity=True)
+
+    reg.options["o0"] = replace(reg.options["o0"], patch=Patch(metadata={"label": " ", "description": "orders"}))
+    decision = route()
+    assert decision.option_id == "o1"
+    assert apply_program_decision(task, decision) == engine._selection(task, {"pick": "o1", "cite": ["e0"]})
+    header = reg.evidence["e0"]
+    reg.evidence["e0"] = replace(header, state="CONTRADICTED")
+    assert route().action == "27B"
+    reg.evidence["e0"] = replace(header, anchors=())
+    assert route().action == "27B"
+    reg.evidence["e0"] = header
+    reg.options["o1"] = replace(reg.options["o1"], refs=("s1",))
+    assert route().action == "27B"
+    reg.options.clear()
+    assert route().action == "27B"
+
+
+@pytest.mark.parametrize("kind", [
+    "identity", "cardinality", "join_key", "association", "entity_bundle", "entity_layout", "guard",
+])
+def test_structure_survives_zero_budget(kind):
+    task, pool, sol = slot(kind=kind, state=Backbone.UNDERDETERMINED)
+    assert one(task, pool, sol, budget_ratio=0).reason == "budget_cut_m2"
+    d = one(task, pool, sol, budget_ratio=0, protect_structure=True)
+    assert (d.action, d.reason) == ("27B", "protected_structure")
+
+
+@pytest.mark.parametrize("candidate", [
+    dict(facts={"enum": ["A", "B"]}), dict(facts={"compare": [">=", "0"]}),
+    dict(facts={"unit": "kg"}), dict(facts={"na_values": ["?"]}),
+    dict(facts={"value_labels": {"A": "Active", "I": "Inactive"}}),
+    dict(codes=("A", "B")), dict(unit_symbol="Nm"),
+])
+def test_protected_candidates_leave_ordinary_budget_ranked(monkeypatch, candidate):
+    monkeypatch.setenv("WG_M2", "1")
+    monkeypatch.setenv("WG_M2_PROTECT_STRUCTURE", "1")
+    monkeypatch.setenv("WG_M2_BUDGET_RATIO", "0.5")
+    identity, pool, sol = slot(kind="identity", state=Backbone.UNDERDETERMINED)
+    doc = Task("doc:x", NS(task="DocClauseToAST"), document=True)
+    reg = NS(task="AttrSemanticsExtraction")
+    plain = ColumnItems(None, {"description": "text"}, (), None, "e1", {})
+    item = replace(plain, **candidate)
+    grounded = Task("properties:x", reg, attributes={"s1": plain, "s2": item})
+    low = Task("properties:y", reg, attributes={"s1": plain})
+    high = Task("properties:z", reg, attributes={"s1": plain, "s2": plain})
+    ds = plan([identity, doc, grounded, low, high], pool, sol, epoch=1)
+    assert [d.action for d in ds] == ["27B", "27B", "27B", "Stop", "27B"]
+    assert [d.reason for d in ds] == ["protected_structure"] * 3 + ["budget_cut_m2", "best_model"]
