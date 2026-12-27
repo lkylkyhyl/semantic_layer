@@ -13,8 +13,9 @@ from ..candidates.attributes import distinct_items
 from ..candidates.keys import identifier
 from ..candidates.hierarchy import extend, groups as abstract_groups
 from ..candidates.measures import aggregate, numeric_value
-from ..ir import Backbone, Completeness, EvidenceState, ExposurePolicy, FieldRef, SourceRef, View
+from ..ir import Backbone, Completeness, DecisionSlot, EvidenceState, ExposurePolicy, FieldRef, SourceRef, View
 from ..recovery.detect import safe_name
+from ..runtime.gates import guard_term
 from ..verify.structural import NON_NULL_SUPPORT
 from .base import Loss
 from .ob_checks import _eob, metric_ref, quote
@@ -28,6 +29,7 @@ class ProgramIndex:
         self.annotations, self.properties, self.publications = {}, {}, {}
         self.observed = {}
         self.unresolved = {}
+        self.rejected_roles = set()
         for v in self.views:
             if v.kind=="entity":
                 for key in v.evidence:
@@ -36,7 +38,7 @@ class ProgramIndex:
                         fact = json.loads(observation.claim)
                         self.observed.setdefault(fact["field"],{}).update(fact["items"])
             elif v.kind=="relationship":
-                if self.inclusion(v).get("kind")!="STRICT_FK":
+                if v.guard or self.inclusion(v).get("kind")!="STRICT_FK":
                     self.unresolved.setdefault(v.sources[0],set()).update(x.name for x,y in self.pairs(v))
             elif v.kind=="ENTITY_PROJECTION":
                 self.fields.setdefault(v.sources[0],{})
@@ -58,6 +60,12 @@ class ProgramIndex:
                     self.rows[o.id] = sum(block[3] for block in loc["blocks"])
             elif isinstance(o,FieldRef) and o.owner in self.fields:
                 self.fields[o.owner][o.name] = o
+            elif isinstance(o,DecisionSlot) and o.kind=="join_key" and o.selected=="OFF":
+                for key in o.evidence:
+                    ev = self.objects[key]
+                    if ev.test=="BRANCH_PRESENCE":
+                        col = json.loads(ev.claim)["attribute"]
+                        self.rejected_roles.update(f for f in ev.anchors if self.objects[f].name==col)
 
     def column(self,expr):
         node = self.objects[expr]
@@ -101,14 +109,72 @@ class ProgramIndex:
         return tuple(walk(self.objects[query].args[3]))
 
     def guard(self,view):
-        col,lit = self.objects[view.guard].args
-        atom = self.objects[self.objects[lit].args[0]]
-        return self.column(col),json.loads(atom.value_json)
+        if term:=guard_term(self.objects,view):
+            field,atom = term
+            return field,json.loads(atom.value_json)
 
-    def supported_guard(self,view):
-        tests = {self.objects[e].test for e in view.evidence
-                 if self.objects[e].state not in (EvidenceState.CONTRADICTED,EvidenceState.UNOBSERVABLE)}
-        return bool(tests & {"PREDICATE_ROLE","ROLE_DOMAIN","BRANCH_PRESENCE"})
+    def supported_guard(self,view,term=None):
+        return self.guard_payload(view,term or self.guard(view)) is not None
+
+    def guard_payload(self,view,term):
+        """Return the exclusively owned fields, or None for an unsupported assertion."""
+        if not term:
+            return
+        field,value = term
+        link = view.kind=="relationship"
+        role = "join_key" if link else "guard"
+        slot = self.objects.get(dict(view.slots).get(role))
+        if not slot or slot.kind!=role or slot.exposure not in (ExposurePolicy.DIRECT,ExposurePolicy.CONDITIONAL):
+            return
+        if link:
+            inclusion = self.inclusion(view)
+            if (slot.selected=="OFF" or inclusion.get("guard")!=[field.name,value]
+                    or inclusion.get("kind")!="STRICT_FK"):
+                return
+            pairs = self.pairs(view)
+            if (inclusion.get("columns")!=[[a.name,b.name] for a,b in pairs]
+                    or inclusion.get("right")!=pairs[0][1].owner):
+                return
+        elif slot.selected!=view.kind:
+            return
+        pending = {self.column(k).id for r,k in view.roles if r.startswith("payload")}
+        exclusive,verified = [],False
+        for key in view.evidence:
+            ev = self.objects[key]
+            if ev.state not in (EvidenceState.DECLARED,EvidenceState.VERIFIED_INSTANCE,EvidenceState.SUPPORTED):
+                continue
+            if ev.test=="BRANCH_PRESENCE" and ev.root==field.owner and field.id in ev.anchors:
+                fact = json.loads(ev.claim)
+                if fact["discriminator"]!=field.name:
+                    continue
+                if link:
+                    if fact.get("exclusive")==value and any(
+                            x.id in ev.anchors and x.name==fact["attribute"] for x,_ in pairs):
+                        return ()
+                elif value in fact.get("separated",fact["values"]):
+                    verified = True
+                    if pending and value in fact.get("populated",()):
+                        for fid in ev.anchors:
+                            if fid in pending and self.objects[fid].name==fact["attribute"]:
+                                pending.remove(fid)
+                                if fact.get("exclusive")==value:
+                                    exclusive.append(self.objects[fid])
+            elif not link and ev.test in ("ROLE_DOMAIN","PREDICATE_ROLE"):
+                claim = json.loads(ev.claim)
+                owner = ev.root
+                if ev.state==EvidenceState.DECLARED:
+                    owner,claim = claim
+                if isinstance(claim,dict):
+                    col,values = claim["discriminator"],claim["values"]
+                else:
+                    col,values = claim
+                if owner!=field.owner or col!=field.name or value not in values:
+                    continue
+                if view.kind=="GUARDED_CONSTANT" or (ev.test=="ROLE_DOMAIN" and
+                        (ev.state==EvidenceState.DECLARED or isinstance(claim,dict) and claim.get("declared"))):
+                    verified = True
+            if verified and not pending:
+                return exclusive
 
     def match_count(self,view):
         for key in view.evidence:
@@ -120,6 +186,9 @@ class ProgramIndex:
         for key in view.evidence:
             evidence = self.objects[key]
             if evidence.test=="IND":
+                if view.guard and (evidence.root!=view.sources[0] or evidence.state not in
+                                   (EvidenceState.VERIFIED_INSTANCE,EvidenceState.SUPPORTED)):
+                    return {}
                 claim = json.loads(evidence.claim)
                 if isinstance(claim,dict):
                     return claim
@@ -219,6 +288,10 @@ def _literal(value):
     if isinstance(value,bool):
         return "TRUE" if value else "FALSE"
     return str(value) if isinstance(value,(int,float)) else "'"+value.replace("'","''")+"'"
+
+
+def _guard_label(index,view,field,value):
+    return index.name(view,safe_name(f"{field.name}_{value}"),value)
 
 
 def _enum_clause(values):
@@ -453,10 +526,13 @@ def ob_views(graph,bindings,doc,coverage,reasons,ledger,critical):
         mp["concept_mappings"].append(mapping)
         return concept,mapping
 
-    def connect(name,subject,target,cols,label=None,description=None):
+    def connect(name,subject,target,cols,label=None,description=None,when=None):
         """Bind both sides of an ontology edge on the source occurrence."""
         src,mapping = subject
         dest,_ = target
+        if when and (not mapping or len(src["identify_by"])!=1 or len(cols)!=1
+                     or dest.get("identify_by")!=["by_"+cols[0][1]]):
+            return False
         related = dict(concept=dest["concept"])
         if label is None:
             label = "has_"+"_".join(x for x,_ in cols)
@@ -465,6 +541,12 @@ def ob_views(graph,bindings,doc,coverage,reasons,ledger,critical):
         role = _unique(label,{r["name"] for r in src["relationships"]})
         text = description or f"{src['concept']} relates to {dest['concept']}"
         src["relationships"].append(dict(name=role,roles=[related],verbalizes=[text]))
+        if when:
+            # A core link_mapping would assert this role on every occurrence.
+            subject_ref = mapping["object_mappings"][0]["referent_mappings"][0]["expression"]
+            conditions.append(dict(target=src["concept"]+"."+role,when=when,
+                roles={src["concept"]:subject_ref,related["name"]:name+"."+cols[0][0]}))
+            return True
         if mapping and ["by_"+y for _,y in cols]==dest.get("identify_by"):
             refs = [dict(relationship="by_"+y,expression=name+"."+x) for x,y in cols]
             child = dict(relationship=role,object_mapping=dict(concept=dest["concept"],referent_mappings=refs))
@@ -537,7 +619,7 @@ def ob_views(graph,bindings,doc,coverage,reasons,ledger,critical):
             meta = index.annotations[base.id]
             if meta:
                 ds["description"] = meta["description"]
-            if base.k and not index.fact(base,"LOGICAL_ID"):
+            if base.k and index.rows[base.sources[0]] and not index.fact(base,"LOGICAL_ID"):
                 slot = index.objects[dict(base.slots)["identity"]]
                 if slot.state==EvidenceState.DECLARED:
                     ds["primary_key"] = cols
@@ -574,14 +656,61 @@ def ob_views(graph,bindings,doc,coverage,reasons,ledger,critical):
 
     # Pass 2. Resolve endpoints only after every table has an ontology subject.
     conditions = list(_eob(mp).get("conditional_mappings",()))
+    def predicate(name,col,value):
+        return f'{quote(name)}.{quote(field(name,col))} = {_literal(value)}'
+
+    def guarded(name,view):
+        term = index.guard(view)
+        if not index.supported_guard(view,term):
+            return "MISSING_GUARD_EVIDENCE"
+        col,value = term
+        if name not in entities or any(index.column(k)==col for k in view.k):
+            return "MISSING_GUARD_SUBJECT"
+        parent,mapping = entities[name]
+        label = _guard_label(index,view,col,value)
+        if not view.k:
+            # A witnessed distinction can survive at schema level without
+            # inventing an identifier for duplicate physical occurrences.
+            if view.kind=="GUARDED_SUBTYPE" and not mapping:
+                on["ontology"].append(dict(concept=_unique(label,used),type="EntityType",
+                                           extends=[parent["concept"]]))
+            return "MISSING_GUARD_SUBJECT"
+        keys = [field(name,index.column(k)) for k in view.k]
+        if not mapping or parent["identify_by"]!=["by_"+k for k in keys]:
+            return "GUARD_SUBJECT_MISMATCH"
+        when = predicate(name,col,value)
+        if view.kind=="GUARDED_SUBTYPE":
+            attrs = [datasets[name]["fields"][index.column(k).ordinal]
+                     for role,k in view.roles if role.startswith("payload")]
+            child,_ = entity(name,keys,label,index.annotations[view.id],attrs)
+            child["extends"] = [parent["concept"]]
+            target = child["concept"]
+            roles = {target:name+"."+keys[0]} if len(keys)==1 else {
+                "by_"+k:name+"."+k for k in keys}
+        else:
+            # EOB binds one field per relationship role. A constant role is
+            # a unary fact about the subject, never another entity population.
+            if len(keys)!=1:
+                return "COMPOSITE_CONDITIONAL_ROLE"
+            role = _unique(label,{r["name"] for r in parent["relationships"]})
+            parent["relationships"].append(dict(name=role,roles=[],
+                verbalizes=[f"{parent['concept']} has {col.name} = {value}"]))
+            target = parent["concept"]+"."+role
+            roles = {parent["concept"]:name+"."+keys[0]}
+        conditions.append(dict(target=target,when=when,roles=roles))
+
     match_checks = []
     identities = {}
     for v in pending:
         scope = physical(v.sources[0])
         meta = index.annotations[v.id]
-        state = Loss.UNSUPPORTED
+        state = Loss.STRUCTURAL_LOSS if v.guard else Loss.UNSUPPORTED
         reason = "SOURCE_UNAVAILABLE" if not scope else "UNSUPPORTED_VIEW_KIND"
         if v.kind=="relationship":
+            term = index.guard(v) if v.guard else None
+            if v.guard and not index.supported_guard(v,term):
+                coverage[v.id],reasons[v.id] = Loss.STRUCTURAL_LOSS,"UNSUPPORTED_JOIN_GUARD"
+                continue
             pairs = index.pairs(v)
             card = index.selected(v,"cardinality")
             inclusion = index.inclusion(v)
@@ -589,8 +718,6 @@ def ob_views(graph,bindings,doc,coverage,reasons,ledger,critical):
             left,right = physical(pairs[0][0].owner),physical(pairs[0][1].owner)
             left_full = all(p in names for p in index.files[pairs[0][0].owner])
             right_full = all(p in names for p in index.files[pairs[0][1].owner])
-            if left_full and right_full:
-                critical.append(v.id)
             reason = ("MISSING_LEFT_BINDING" if not left else "MISSING_RIGHT_BINDING" if not right
                       else "IDENTITY_JOIN")
             targets = []
@@ -606,6 +733,7 @@ def ob_views(graph,bindings,doc,coverage,reasons,ledger,critical):
             if matrix:
                 ledger[v.id].update(matrix=matrix["matrix"])
             expanded = set()
+            mapped = True
             for a,b in product(left,right):
                 if support is not None:
                     rectangle = {(l.locator,r.locator) for l in bindings[a].members for r in bindings[b].members}
@@ -619,7 +747,8 @@ def ob_views(graph,bindings,doc,coverage,reasons,ledger,critical):
                     continue
                 rels = sm.setdefault("relationships",[])
                 label = _unique(index.name(v,f"link_{len(rels)}"),relationships)
-                rels.append(relationship(label,a,b,cols,card))
+                when = predicate(a,*term) if term else None
+                rels.append(relationship(label,a,b,cols,card,predicate=when))
                 if inclusion.get("kind") in ("PARTIAL_REF","NULLABLE_LOOKUP"):
                     # Counts on a split family cover its union. Mark every
                     # path, without claiming each fragment has the same IND.
@@ -632,12 +761,15 @@ def ob_views(graph,bindings,doc,coverage,reasons,ledger,critical):
                     else:
                         ref.update(family_coverage=inclusion["coverage"],family_orphans=inclusion["orphans"])
                     rels[-1]["custom_extensions"] = extension(**_eob(rels[-1]),**ref)
-                if (len(cols)==1 and inclusion.get("kind")=="STRICT_FK" and not inclusion.get("orphans")
+                if (not when and len(cols)==1 and inclusion.get("kind")=="STRICT_FK" and not inclusion.get("orphans")
                         and identifier(pairs[0][0].name) and identifier(pairs[0][1].name)
                         and inclusion.get("matched_distinct",0)>=2
                         and inclusion["matched_distinct"]<inclusion["matched_rows"]):
                     identities.setdefault(a,set()).add(cols[0][0])
-                if a in entities and b in entities:
+                if when:
+                    mapped &= bool(a in entities and b in entities and
+                        connect(a,entities[a],entities[b],cols,label,meta.get("description"),when))
+                elif a in entities and b in entities:
                     src,dest = entities[a],entities[b]
                     if "entity_layout" in dict(v.slots) and index.selected(v,"entity_layout")=="PK_INHERITANCE":
                         extend(src[0],dest[0]["concept"],entity_concepts)
@@ -649,6 +781,10 @@ def ob_views(graph,bindings,doc,coverage,reasons,ledger,critical):
                 state = Loss.EXACT
             if support is not None and left_full and right_full and expanded!=support.keys():
                 raise ValueError("incomplete member support")
+            if not mapped:
+                state,reason = Loss.STRUCTURAL_LOSS,"GUARDED_JOIN_WITHOUT_ATOMIC_ROLES"
+            elif left_full and right_full:
+                critical.append(v.id)
             expected = index.match_count(v)
             if links and expected is not None:
                 match_checks.append((tuple(links),expected if left_full and right_full else (0,expected)))
@@ -656,21 +792,8 @@ def ob_views(graph,bindings,doc,coverage,reasons,ledger,critical):
                     state,reason = Loss.STRUCTURAL_LOSS,"PARTIAL_FAMILY"
         for name in scope:
             if v.kind in ("GUARDED_CONSTANT","GUARDED_SUBTYPE"):
-                if not index.supported_guard(v):
-                    reason = "MISSING_GUARD_EVIDENCE"
-                    continue
-                col,value = index.guard(v)
-                token = field(name,col)
-                label = _unique(index.name(v,"guard_"+name+"_"+v.id[-10:],value),used)
-                concept = dict(concept=label,type="EntityType")
-                if meta:
-                    concept["description"] = f"{meta['description']} = {value}"
-                if v.kind=="GUARDED_SUBTYPE" and name in entities:
-                    concept["extends"] = [entities[name][0]["concept"]]
-                on["ontology"].append(concept)
-                conditions.append(dict(target=label,when=f'{quote(name)}.{quote(token)} = {_literal(value)}',
-                                       roles={label:name+"."+token}))
-                state = Loss.RENAMED
+                reason = guarded(name,v)
+                state = Loss.STRUCTURAL_LOSS if reason else Loss.RENAMED
             elif v.kind=="SAME_ROW_RELATION":
                 if plan:=index.fact(v,"LOGICAL_ENDPOINTS"):
                     same_row(name,v,plan)
@@ -755,8 +878,17 @@ def burr_views(graph,model,coverage,reasons):
     from ..ir import SourceBindingKind as Binding
     index = ProgramIndex(graph)
     classes = {c["name"]:c for c in model["classes"]}
+    names = {}
+    for key in classes:
+        name = key.removesuffix("_map")
+        folded = name.casefold()
+        names[folded] = name if folded not in names else None
+    tables = {}
+    for sid,files in index.files.items():
+        stem = PurePosixPath(files[0][0]).stem
+        tables[sid] = stem if stem+"_map" in classes else names.get(stem.casefold()) or stem
     def table(sid):
-        return PurePosixPath(index.files[sid][0][0]).stem
+        return tables[sid]
     def attr(f):
         column = table(f.owner)+"."+f.raw
         return props.get(column.casefold(),{}).get("column",column)
@@ -783,7 +915,7 @@ def burr_views(graph,model,coverage,reasons):
                     reasons.pop(t,None)
         if v.kind=="horizontal_union":
             source,target = table(v.sources[1])+"_map",table(v.sources[0])+"_map"
-        elif (v.kind=="relationship" and "entity_layout" in dict(v.slots)
+        elif (v.kind=="relationship" and not v.guard and "entity_layout" in dict(v.slots)
               and index.selected(v,"entity_layout")=="SAME_CONCEPT"):
             a,b = index.pairs(v)[0]
             source,target = table(a.owner)+"_map",table(b.owner)+"_map"
@@ -826,7 +958,9 @@ def burr_views(graph,model,coverage,reasons):
                     prop["belongsToClassMap"] = dest
             endpoints.publish(parent,p,dest)
     guarded, layouts, collapsed = set(), set(), {}
-    inherited,boolean_fields = {},set()
+    class_names = {c["class"] for c in model["classes"]}
+    constants,filters = {},{}
+    inherited,keep_attributes = {},set()
     for view in index.views:
         if view.kind!="entity":
             continue
@@ -838,7 +972,14 @@ def burr_views(graph,model,coverage,reasons):
             label = "predicate:"+obs.id
             coverage[label] = Loss.SEMANTIC_LOSS
             reasons[label] = dict(reason="STATIC_IRI_UNVERIFIED",template=plan)
-            boolean_fields.update(attr(index.objects[f]).casefold() for f in obs.anchors)
+            keep_attributes.update(attr(index.objects[f]).casefold() for f in obs.anchors)
+
+    def condition(f,value):
+        col = attr(f)
+        if not re.fullmatch(_COLUMN,col) or re.search(r'["\\\r\n\x00]',str(value)):
+            return
+        literal = _literal(str(value).lower() if isinstance(value,bool) else value)
+        return [col+" = "+literal]
 
     def same_row(view,parent,tag,plan):
         columns = {index.column(key).name:index.column(key) for _,key in view.roles}
@@ -885,7 +1026,8 @@ def burr_views(graph,model,coverage,reasons):
         t = table(v.sources[0])
         parent = t+"_map"
         tag = "wg_"+v.id[-14:]
-        state,reason = Loss.UNSUPPORTED,"outside supported atomic projection"
+        state = Loss.STRUCTURAL_LOSS if v.guard else Loss.UNSUPPORTED
+        reason = "outside supported atomic projection"
         if parent not in classes:
             reason = "unavailable subject"
         elif v.kind=="entity":
@@ -901,9 +1043,15 @@ def burr_views(graph,model,coverage,reasons):
             pairs = [(attr(a),attr(b)) for a,b in index.pairs(v)]
             target = pairs[0][1].split(".")[0]+"_map"
             eq = tuple(a+" = "+b for a,b in pairs)
+            if v.guard:
+                term = index.guard(v)
+                filters[eq] = condition(*term) if index.supported_guard(v,term) else None
+                if not filters[eq]:
+                    coverage[v.id],reasons[v.id] = Loss.STRUCTURAL_LOSS,"UNSUPPORTED_JOIN_GUARD"
+                    continue
             if target in classes and all(re.fullmatch(_COLUMN,c) for pair in pairs for c in pair):
                 layout = index.selected(v,"entity_layout") if "entity_layout" in dict(v.slots) else None
-                if layout in ("PK_INHERITANCE","SAME_CONCEPT"):
+                if not v.guard and layout in ("PK_INHERITANCE","SAME_CONCEPT"):
                     layouts.add(eq)
                     ancestor = classes[target]["class"]
                     if (layout=="PK_INHERITANCE" and classes[parent]["class"]!=ancestor
@@ -925,11 +1073,11 @@ def burr_views(graph,model,coverage,reasons):
                         inferred[tag] = inclusion
                     else:
                         joins[eq]["property"] = index.name(v,joins[eq]["property"])
-                    if endpoints.targets:
+                    if endpoints.targets and not v.guard:
                         src,dst = endpoints.resolve(parent,target,pairs,parent,target,inclusion.get("kind")=="STRICT_FK")
                         if (src,dst)!=(parent,target):
                             bindings.append((joins[eq],src,dst))
-                state,reason = Loss.STRUCTURAL_LOSS,"complete join, cardinality policy stays native"
+                state,reason = Loss.STRUCTURAL_LOSS,"join retained, cardinality policy stays native"
         elif v.kind=="SAME_ROW_RELATION" and (plan:=index.fact(v,"LOGICAL_ENDPOINTS")):
             if same_row(v,parent,tag,plan):
                 state = Loss.RENAMED
@@ -949,27 +1097,37 @@ def burr_views(graph,model,coverage,reasons):
                     rels.append(bridge(dest+"_link",name or "has_"+safe_name(f.name),parent,dest,binding=Binding.SAME_ROW))
                 state,reason = Loss.STRUCTURAL_LOSS,"same-row identity, FD exceptions remain in physical mapping"
         elif v.kind in ("GUARDED_CONSTANT","GUARDED_SUBTYPE"):
-            f,val = index.guard(v)
-            col = attr(f)
-            text = str(val)
-            if (index.supported_guard(v) and re.fullmatch(_COLUMN,col) and re.fullmatch(r"[A-Za-z0-9_ -]+",text)
-                    and classes[parent]["id"]):
-                cond = [col+" = "+_literal(text.lower() if isinstance(val,bool) else val)]
+            keys = [attr(index.column(k)) for k in v.k]
+            term = index.guard(v)
+            payload = index.guard_payload(v,term)
+            cond = condition(*term) if payload is not None else None
+            if term:
+                f,val = term
+                col = attr(f)
+            if cond and keys and col not in keys and keys==re.findall("@@(.*?)@@",classes[parent]["id"]):
+                label = _guard_label(index,v,f,val)
                 if v.kind=="GUARDED_CONSTANT":
+                    label = _unique(label,constants.setdefault(parent,set()))
                     rels.append(dict(mapping_id=tag,property=index.name(v,safe_name(f.name)),belongsToClassMap=parent,
-                                     constantValue=index.name(v,safe_name(f.name+"_"+text),val),condition=cond))
+                                     constantValue=label,condition=cond))
                 else:
-                    keys = re.findall("@@(.*?)@@",classes[parent]["id"])
-                    model["classes"].append(class_map(tag,index.name(v,safe_name(f.name+"_"+text),val),keys,
-                                                      conditions=cond,parents=[classes[parent]["class"]]))
-                if col.casefold() not in boolean_fields:
-                    guarded.add(col.casefold())
+                    classes[tag] = class_map(tag,_unique(label,class_names),keys,
+                                             conditions=cond,parents=[classes[parent]["class"]])
+                    model["classes"].append(classes[tag])
+                    for field in payload:
+                        prop = props.get(attr(field).casefold())
+                        if prop and prop["belongsToClassMap"]==parent:
+                            prop["belongsToClassMap"] = tag
+                guarded.add(col.casefold())
                 state = Loss.RENAMED
             else:
+                state = Loss.STRUCTURAL_LOSS
+                if term:
+                    keep_attributes.add(col.casefold())
                 reason = "guard lacks role evidence, an exact literal or a valid subject identity"
         elif v.kind=="association":
             state,reason = Loss.STRUCTURAL_LOSS,"association reified with physical endpoint maps"
-            if index.selected(v,"association")=="COLLAPSE":
+            if not v.guard and index.selected(v,"association")=="COLLAPSE":
                 first = index.objects[v.q].args[1]
                 left,right = index.join_pairs(first),index.join_pairs(v.q)
                 src,dst = table(left[0][1].owner)+"_map",table(right[0][1].owner)+"_map"
@@ -982,6 +1140,17 @@ def burr_views(graph,model,coverage,reasons):
         coverage[v.id] = state
         if state not in (Loss.EXACT,Loss.RENAMED):
             reasons[v.id] = reason
+    # Direct mapping may have emitted the same DDL foreign key already.
+    # Scope that bridge too, or withdraw it if the guard cannot round-trip.
+    if filters or index.rejected_roles:
+        rejected = {attr(index.objects[k]) for k in index.rejected_roles}
+        for r in rels:
+            eq = tuple(r.get("join",()))
+            if cond:=filters.get(eq):
+                r["condition"] = cond
+            elif eq in filters or any(e.split(" = ")[0] in rejected for e in eq):
+                layouts.add(eq)
+                filters[eq] = None
     # Retire physical bridges only after all views (including incoming links) exist.
     for parent,edges in collapsed.items():
         concept = classes[parent]["class"]
@@ -995,9 +1164,11 @@ def burr_views(graph,model,coverage,reasons):
         name = parent.removesuffix("_map")
         coverage[name],reasons[name] = Loss.STRUCTURAL_LOSS,"association represented by its endpoint bridge"
     for r in rels:
-        if tuple(r.get("join",())) in layouts:
+        eq = tuple(r.get("join",()))
+        if eq in layouts:
             key = r["mapping_id"]
-            coverage[key],reasons[key] = Loss.STRUCTURAL_LOSS,"foreign key represented by selected topology"
+            coverage[key] = Loss.STRUCTURAL_LOSS
+            reasons[key] = "UNSUPPORTED_JOIN_GUARD" if eq in filters else "foreign key represented by selected topology"
     rels[:] = [r for r in rels if tuple(r.get("join",())) not in layouts]
     declarations = {name.rsplit(".",1)[-1]:json.loads(text) for name,text in graph.declarations}
     decisions = {attr(index.objects[fid]):role for fid,role in index.publications.items()}
@@ -1006,6 +1177,7 @@ def burr_views(graph,model,coverage,reasons):
     for edge,src,dst in bindings:
         edge.update(belongsToClassMap=src,refersToClassMap=dst)
     retained = []
+    guarded.difference_update(keep_attributes)
     for prop in model["data_properties"]:
         col = prop["column"]
         owner,field = col.split(".")

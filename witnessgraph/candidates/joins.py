@@ -51,6 +51,7 @@ class Join:
     risks: tuple = ()
     left_layout: str | None = None
     right_layout: str | None = None
+    guard: tuple | None = None
 
     @property
     def source_cols(self):
@@ -61,6 +62,8 @@ class Join:
         parts = (self.left,self.right,self.pairs,self.match)
         if self.left_layout or self.right_layout:
             parts += (self.left_layout,self.right_layout)
+        if self.guard:
+            parts += (self.guard,)
         return "j"+digest(parts)[:16]
 
     @property
@@ -79,7 +82,7 @@ def _unique(rel,names):
     return any(k.declared and k.valid is not False and set(k.columns)<=set(names) for k in rel.keys)
 
 
-def measure(left,right,pairs,*,declared=False,match="SIMPLE",reference=True,fallback_alignment=0):
+def measure(left,right,pairs,*,declared=False,match="SIMPLE",reference=True,fallback_alignment=0,branch=None):
     pairs = tuple(pairs)
     a,b = tuple(zip(*pairs,strict=True))
     if left.id==right.id and a==b:
@@ -90,13 +93,14 @@ def measure(left,right,pairs,*,declared=False,match="SIMPLE",reference=True,fall
     if not set(a)<=left.fields.keys() or not set(b)<=right.fields.keys():
         return None
     stats,partial = None,0
+    guard = branch[0] if branch else None
     level = min(left.context.completeness,right.context.completeness,key=_RANK.get)
     if left.index.rows and right.index.rows:
-        stats = equality_join(left.index,right.index,a,b)
+        stats = equality_join(left.index,right.index,a,b,guard=guard)
     if match=="FULL" and left.index.rows:
         _,invalid = fk_domain(left.index.data,a,match)
         partial = int(invalid.sum())
-    lf = left.index.frequencies(a) if stats else None
+    lf = left.index.frequencies(a,guard) if stats else None
     rf = right.index.frequencies(b) if stats else None
     ldup = bool(lf and lf.max_frequency>1)
     rdup = bool(rf and rf.max_frequency>1)
@@ -134,6 +138,8 @@ def measure(left,right,pairs,*,declared=False,match="SIMPLE",reference=True,fall
     else:
         inclusion = dict(right=right.context.root,columns=pairs,match=match,kind=kind,alignment=alignment,
                          target_unique=unique,matched_distinct=matched,target_distinct=rf.ndv if rf else 0)
+        if guard:
+            inclusion["guard"] = guard
         if stats:
             coverage = float(stats.ind_row) if stats.ind_row is not None else None
             inclusion.update(orphans=stats.zero-stats.nulls,nulls=stats.nulls,source_distinct=lf.ndv,
@@ -143,14 +149,17 @@ def measure(left,right,pairs,*,declared=False,match="SIMPLE",reference=True,fall
                              ind_key=float(stats.ind_key) if stats.ind_key is not None else None)
         evidence = [ctx.evidence("IND",inclusion,anchors=(ctx.root,right.context.root),valid=valid,support=support)]
     if stats:
-        measured = ctx.evidence("KEY_FREQ",dict(left=ctx.root,right=right.context.root,
-            columns=pairs,pairs=stats.pairs,zero=stats.zero,multi=stats.multi,rows=stats.left_rows),
-            anchors=(ctx.root,right.context.root))
-        evidence.insert(0,measured)
+        counts = dict(left=ctx.root,right=right.context.root,columns=pairs,pairs=stats.pairs,
+                      zero=stats.zero,multi=stats.multi,rows=stats.left_rows)
+        if guard:
+            counts["guard"] = guard
+        evidence.insert(0,ctx.evidence("KEY_FREQ",counts,anchors=(ctx.root,right.context.root)))
     if declared and ctx.schema:
         evidence.insert(0,ctx.evidence("DDL_FK",claim,declared=True))
+    if branch:
+        evidence.insert(0,branch[1])
     return Join(left.id,right.id,pairs,stats,states,tuple(evidence),declared,match,partial,reference,
-                kind,matched,rf.ndv if rf else 0,unique,alignment,bool(declared_u[1]))
+                kind,matched,rf.ndv if rf else 0,unique,alignment,bool(declared_u[1]),guard=guard)
 
 
 _GENERIC = {"id","index","key","code","uuid","identifier"}
@@ -517,6 +526,21 @@ def _refinements(right,relations):
 
 def discover_joins(relations):
     """Declarations survive all inferred-width and candidate-count bounds."""
+    # filtered_roles records rejected targets. A branch never nominates a
+    # target or bypasses those exclusions. It scopes an existing role only.
+    branches = {}
+    for rel in relations:
+        for col,plan in rel.guards.items():
+            for x,(value,ev) in plan.exclusive.items():
+                # Equivalent witnesses select the same physical occurrences.
+                branches.setdefault((rel.id,x),((col,value),ev))
+
+    def scope(left,pairs):
+        if branches:
+            for x,_ in pairs:
+                if branch:=branches.get((left.id,x)):
+                    return branch
+
     out,seen = [],set()
     declared = {r.ddl.name:r for r in relations if r.ddl}
     for left in relations:
@@ -529,7 +553,7 @@ def discover_joins(relations):
             if left is right and all(a==b for a,b in pairs):
                 left.pruned["IDENTITY_FK"] = left.pruned.get("IDENTITY_FK",0)+1
                 continue
-            item = measure(left,right,pairs,declared=True,match=fk.match)
+            item = measure(left,right,pairs,declared=True,match=fk.match,branch=scope(left,pairs))
             if item:
                 out.append(item)
                 seen.add((left.id,right.id,pairs))
@@ -626,7 +650,10 @@ def discover_joins(relations):
                     left.pruned[reason] = left.pruned.get(reason,0)+1
                 continue
         fallback = (6 if neural_cal[key][0]>=0.78 else 5) if key in neural_cal else 0
-        candidate = measure(left,right,pairs,fallback_alignment=fallback)
+        branch = scope(left,pairs)
+        if branch and weak:
+            continue
+        candidate = measure(left,right,pairs,fallback_alignment=fallback,branch=branch)
         if not candidate:
             if key in neural_cal:
                 from ..induction.client import record_neural_verification
@@ -639,6 +666,8 @@ def discover_joins(relations):
                 from ..induction.client import record_neural_verification
                 record_neural_verification(neural_cal[key][0], False)
             left.pruned["LOW_INCLUSION"] = left.pruned.get("LOW_INCLUSION",0)+1
+            continue
+        if branch and (candidate.kind!="STRICT_FK" or candidate.matched_distinct<2 or not candidate.alignment):
             continue
         if key in neural_cal:
             from ..induction.client import record_neural_verification
@@ -675,7 +704,7 @@ def discover_joins(relations):
                     or (left.id,frozenset((pair[0],))) in protected):
                 continue
             seen.add(key)
-            short = measure(left,right,(pair,))
+            short = measure(left,right,(pair,),branch=scope(left,(pair,)))
             if short and short.fanout:
                 out.append(short)
     _shadow(relations)
@@ -763,17 +792,21 @@ def _member_support(left,right,j,cache):
     m,n = len(left.members),len(right.members)
     if not 1<m*n<=MEMBER_PAIR_LIMIT:
         return
-    def grouped(rel,cols):
-        key = rel.id,cols
+    def grouped(rel,cols,guard=None):
+        key = rel.id,cols,guard
         if key not in cache:
             if len(rel.members)==1:
-                freq = rel.index.frequencies(cols).frequencies
+                freq = rel.index.frequencies(cols,guard).frequencies
                 cache[key] = freq.append_column("member",pa.repeat(0,len(freq)))
             else:
                 from ..verify.indexes import key_sql, nonnull
                 parts = []
                 for i,t in enumerate(rel.members):
-                    with bindings(rel.index.con,data=t.scan(cols)) as (name,):
+                    data = t.scan((*cols,guard[0]) if guard and guard[0] not in cols else cols)
+                    if guard:
+                        col,value = guard
+                        data = data.filter(pc.equal(data[col],value))
+                    with bindings(rel.index.con,data=data) as (name,):
                         sql = f"SELECT {key_sql(cols)},count(*) freq,{i} AS member FROM {name} WHERE {nonnull(cols)} GROUP BY ALL"
                         parts.append(rel.index.con.sql(sql).to_arrow_table())
                 cache[key] = pa.concat_tables(parts,promote_options="permissive")
@@ -781,7 +814,7 @@ def _member_support(left,right,j,cache):
     a,b = (tuple(x) for x in zip(*j.pairs))
     on = ",".join(f"k{i}" for i in range(len(a)))
     con = left.index.con
-    with bindings(con,l=grouped(left,a),r=grouped(right,b)) as (lhs,rhs):
+    with bindings(con,l=grouped(left,a,j.guard),r=grouped(right,b)) as (lhs,rhs):
         rows = con.execute(f"""SELECT l.member,r.member,count(*),sum(l.freq*r.freq),max(l.freq),max(r.freq)
             FROM {lhs} l JOIN {rhs} r USING ({on}) GROUP BY 1,2""").fetchall()
     observed = {(i,k):(d,p,u,v) for i,k,d,p,u,v in rows}

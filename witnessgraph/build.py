@@ -13,7 +13,7 @@ from .candidates.attributes import observe_attributes
 from .candidates.contracts import synthesize
 from .candidates.joins import discover_joins, discover_logical
 from .candidates.keys import Context, Relation, discover_keys
-from .candidates.topology import generate
+from .candidates.topology import discover_guards, generate
 from .compiler.burr import BurrCompiler
 from .compiler.dab import DABCompiler
 from .compiler.ob import OBCompiler
@@ -102,7 +102,10 @@ def _full(dm,con):
             _keys(rel)
             rel.index._dict.clear()
             rel.bundles = discover_bundles(rel)
-            rel.attributes = observe_attributes(rel)
+            missing = {}
+            rel.attributes = observe_attributes(rel,missing)
+            rel.guards = discover_guards(rel,missing)
+            del missing
             if len(rel.members)==1 and not rel.ddl:
                 rel.diagnostics["transpose"] = transpose_candidate(rel.members[0])
         times["keys_bundles"] = perf_counter()-start

@@ -24,11 +24,12 @@ class Programs:
         self.chosen = {}
         self.columns = {}
         self.layouts = {}
+        self.filters = {}
         self._decisions(solution)
         self.outgoing = defaultdict(list)
         for key in pool.links:
             j = self.chosen[key]
-            if j and not j.left_layout and not j.right_layout and (j.declared or j.kind=="STRICT_FK"):
+            if j and not j.guard and not j.left_layout and not j.right_layout and (j.declared or j.kind=="STRICT_FK"):
                 self.outgoing[j.left].append(j)
 
     def add(self,obj,*,root=False):
@@ -93,6 +94,16 @@ class Programs:
     def col(self,rel,name):
         return self.columns[rel.id,name]
 
+    def branch(self,rel,col,value):
+        key = rel.id,col,value
+        if key not in self.filters:
+            field = rel.fields[col]
+            literal = self.atom(rel,value,field.dtype,"LIT",field.id)
+            lit = self.expr("LIT",(literal,),field.dtype)
+            guard = self.expr("EQ",(self.col(rel,col),lit),"BOOL")
+            self.filters[key] = guard,self.expr("FILTER",(rel.view.q,guard)),literal
+        return self.filters[key]
+
     def view(self,rel,kind,query,*,keys=(),grain=None,bindings=(),roles=(),binding=None,
              sources=None,guard=None,evidence=()):
         if self.enrichment:
@@ -130,25 +141,27 @@ class Programs:
             evidence.append(role)
         for ev in evidence:
             self.add(ev)
-        self.view(rel,"entity",q,keys=identity,bindings=policy,evidence=evidence)
+        subject = self.view(rel,"entity",q,keys=identity,bindings=policy,evidence=evidence)
         name = rel.id+":bundle"
         bundle = self.chosen.get(name)
         if bundle:
             for part in bundle.projections or (bundle,):
                 self.bundle(rel,part,self.slots[name])
-        for k,choice in self.pool.choices.items():
-            if choice.owner!=rel.id or choice.kind!="guard" or not self.chosen[k]:
+        for col,plan in rel.guards.items():
+            k = rel.id+":guard:"+col
+            if not self.chosen[k]:
                 continue
-            col,values = self.chosen[k]
-            field = rel.fields[col]
+            kind = self.ids[self.slots[k]].selected
+            _,values = self.chosen[k]
             for value in values:
-                literal = self.atom(rel,value,field.dtype,"LIT",field.id)
-                lit = self.expr("LIT",(literal,),field.dtype)
-                guard = self.expr("EQ",(self.col(rel,col),lit),"BOOL")
-                filtered = self.expr("FILTER",(q,guard))
-                self.view(rel,self.ids[self.slots[k]].selected,filtered,keys=identity,
-                          roles=(("src",rel.view.id),("dst",literal)),guard=guard,
-                          binding=B.GUARDED_CONSTANT,bindings=(("guard",self.slots[k]),),evidence=choice.evidence)
+                guard,filtered,literal = self.branch(rel,col,value)
+                roles = [("src",subject)]
+                if kind=="GUARDED_CONSTANT":
+                    roles.append(("dst",literal))
+                else:
+                    roles.extend((f"payload{i}",self.col(rel,c)) for i,c in enumerate(plan.payloads.get(value,())))
+                self.view(rel,kind,filtered,keys=identity,roles=roles,guard=guard,binding=B(kind),
+                          bindings=(("guard",self.slots[k]),),evidence=plan.evidence)
 
     def bundle(self,rel,bundle,sid):
         roles = tuple((f"key{i}",self.col(rel,k)) for i,k in enumerate(bundle.key))
@@ -213,7 +226,10 @@ class Programs:
                 slots.append(("entity_layout",self.slots[key+":layout"]))
             src,dst = self.endpoints(j)
             grain = tuple(dict.fromkeys(src.g+dst.g))
-            self.view(left,"relationship",self.join(j,link=key),grain=grain,bindings=slots,
+            guard,base = None,None
+            if j.guard:
+                guard,base,_ = self.branch(left,*j.guard)
+            self.view(left,"relationship",self.join(j,base,link=key),grain=grain,bindings=slots,guard=guard,
                       roles=(("src",src.id),("dst",dst.id)),binding=j.binding,
                       sources=tuple(dict.fromkeys((left.context.root,right.context.root))),evidence=j.evidence)
         for label,keys in self.pool.topology.items():

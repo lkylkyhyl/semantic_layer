@@ -221,16 +221,25 @@ class ColumnarIndex:
             self._pli[keys] = PLI(keys, self.con.sql(sql).to_arrow_table())
         return self._pli[keys]
 
-    def frequencies(self, keys):
+    def frequencies(self, keys, guard=None):
         keys = tuple(keys)
-        if keys not in self._freq:
-            sql = (f"SELECT {key_sql(keys)},count(*) AS freq FROM {self.table} "
-                   f"WHERE {nonnull(keys)} GROUP BY ALL")
-            data = self.con.sql(sql).to_arrow_table()
+        key = (keys,guard) if guard else keys
+        if key not in self._freq:
+            sql = f"SELECT {key_sql(keys)},count(*) AS freq FROM {self.table} "
+            if guard:
+                # One histogram per nominated source tuple and predicate, shared
+                # across rival targets. Include null groups in the scope size.
+                col,value = guard
+                data = self.con.sql(sql+f"WHERE {qi(col)} = ? GROUP BY ALL",params=[value]).to_arrow_table()
+                rows = pc.sum(data["freq"]).as_py() or 0
+                data = data.drop_null()
+            else:
+                data = self.con.sql(sql+f"WHERE {nonnull(keys)} GROUP BY ALL").to_arrow_table()
+                rows = self.rows
             total = pc.sum(data["freq"]).as_py() or 0
             maximum = pc.max(data["freq"]).as_py() or 0
-            self._freq[keys] = KeyFrequencyIndex(keys, data, self.rows-total, maximum)
-        return self._freq[keys]
+            self._freq[key] = KeyFrequencyIndex(keys, data, rows-total, maximum)
+        return self._freq[key]
 
 
 class IndexCache:

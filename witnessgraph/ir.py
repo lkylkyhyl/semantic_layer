@@ -16,7 +16,7 @@ EvidenceState = enum("EvidenceState",
 ParamPolicy = enum("ParamPolicy", "FIXED REQUIRED OVERRIDABLE")
 ExposurePolicy = enum("ExposurePolicy", "DIRECT CONDITIONAL CANDIDATE BLOCKED")
 SourceBindingKind = enum("SourceBindingKind",
-    "SAME_ROW SELF_REFERENCE DIRECT_JOIN VIA_ASSOCIATION GUARDED_CONSTANT")
+    "SAME_ROW SELF_REFERENCE DIRECT_JOIN VIA_ASSOCIATION GUARDED_CONSTANT GUARDED_SUBTYPE")
 Backbone = enum("Backbone", "DETERMINED UNDERDETERMINED UNKNOWN")
 Stage = enum("Stage", "DRAFT NATIVE PROJECTED RELEASED REJECTED")
 IDs = tuple[str, ...]

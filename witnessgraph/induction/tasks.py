@@ -152,7 +152,7 @@ def presentation(pool, objects, dictionary=None, units=None):
             start,width = start+len(cols),24
 
 
-def _alternative(pool, rel, key, choice, value, obj):
+def _alternative(pool, rel, key, choice, value, obj, subject=()):
     kind, text, meta = "BIND",value,None
     if choice.kind=="identity":
         kind, text = ("KEY","Ordered identity "+canonical_json(obj.columns)) if obj else ("UNRESOLVED","Occurrence only")
@@ -171,7 +171,10 @@ def _alternative(pool, rel, key, choice, value, obj):
         text = "Keep the column as an ordinary attribute"
         if obj:
             col, vals = obj
-            text = f"{value} on {col} for {canonical_json(vals)}"
+            action = "specialize the same subject" if kind=="SUBTYPE" else "assert a constant role on the subject"
+            text = f"{value} would {action} {canonical_json(subject)} when {col} equals one of {canonical_json(vals)}"
+            if kind=="SUBTYPE" and (payloads:=rel.guards[col].payloads):
+                text += " with populated fields by value "+canonical_json([(v,payloads.get(v,())) for v in vals])
             meta = dict(label=label(col),description=words(col),
                         labels={canonical_json(v):label(f"{col}_{v}",entity=True) for v in vals})
     elif choice.kind=="entity_layout":
@@ -189,6 +192,8 @@ def _alternative(pool, rel, key, choice, value, obj):
             name = label(role if role.casefold() not in ("id","key") else dst)
             meta = dict(label=name,description=f"{rel.name} to {dst} on {obj.pairs}")
             text = f"{obj.binding} to {dst} on {obj.pairs}, role {name}, {obj.kind}"
+            if obj.guard:
+                text += f" only when {obj.guard[0]} = {canonical_json(obj.guard[1])}"
             if obj.stats and obj.stats.ind_row is not None:
                 text += f", {obj.stats.zero-obj.stats.nulls} orphans, {obj.matched_distinct} distinct matches"
         else:
@@ -227,15 +232,23 @@ def structural(pool, solution, objects, *, high_only=False, docs=None):
             task = "RelationTopologyChoice"
         reg = LocalSymbolRegistry(task,objects)
         columns = []
+        subject = ()
+        if kind=="guard":
+            identity = rel.id+":identity"
+            selected = pool.choices[identity].values[solution.assignment[identity]]
+            subject = selected.columns if selected else ()
+            col = next(obj[0] for obj in choice.values.values() if obj)
+            columns.extend((col,*subject))
+            columns.extend(c for fields in rel.guards[col].payloads.values() for c in fields)
         for obj in choice.values.values():
             if not obj:
                 continue
-            if kind=="guard":
-                columns.append(obj[0])
-            elif kind=="identity":
+            if kind=="identity":
                 columns.extend(obj.columns)
             elif kind=="join_key":
                 columns.extend(a for a,_ in obj.pairs)
+                if obj.guard:
+                    columns.append(obj.guard[0])
             elif kind=="entity_bundle":
                 columns.extend((*obj.key,*obj.attributes))
         refs = context(reg,rel,columns or rel.columns[:6])
@@ -267,7 +280,7 @@ def structural(pool, solution, objects, *, high_only=False, docs=None):
                 elif ev.test!="SHARED_ID_DOMAIN":
                     reg.add_evidence(ev,"DDL" if ev.scope=="SCHEMA" else "STAT",ev.claim[:380])
         for value,obj in options:
-            tag,text,patch = _alternative(pool,rel,key,choice,value,obj)
+            tag,text,patch = _alternative(pool,rel,key,choice,value,obj,subject)
             reg.add_option(tag,refs[:16],text,patch)
             if len(reg.options)==reg.cap:
                 break

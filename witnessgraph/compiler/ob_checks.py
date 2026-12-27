@@ -146,18 +146,30 @@ def check_documents(doc, datatypes):
             flat = re.sub(r'[\s()"]', "", sql.lower())
             require(flat not in ("valueisnotnull", "value<>''", "value!=''", "lengthvalue>0",
                                  "true", "1=1", "value=value"), "trivial requires")
+    conditions = _eob(mp).get("conditional_mappings", ())
+    by_concept = {}
     for cm in mp["concept_mappings"]:
         require(cm["concept"] in concepts,"unknown mapping concept")
+        if conditions and concepts[cm["concept"]].get("identify_by"):
+            by_concept[cm["concept"]] = cm
     for node in _walk(mp["concept_mappings"]):
         if "expression" in node:
             require(node["expression"] in refs, "expected plain dataset.field")
-    for cm in _eob(mp).get("conditional_mappings", ()):
+    for cm in conditions:
         target = cm["target"]
         require(target in rels or target in concepts, "unknown conditional target")
         require(cm.get("when") and cm.get("roles") and set(cm["roles"].values()) <= refs, "invalid conditional")
         if target in rels:
             require(set(cm["roles"]) == rels[target], "incomplete roles")
-        _sql(cm["when"])
+        subject = target.rsplit(".",1)[0] if target in rels else target
+        if keys := concepts[subject].get("identify_by"):
+            refs_by_role = [subject] if len(keys)==1 else keys
+            require(set(refs_by_role)<=cm["roles"].keys(),"incomplete conditional identity")
+            expected = [(k,cm["roles"][r]) for k,r in zip(keys,refs_by_role)]
+            require(any([(m["relationship"],m.get("expression")) for m in obj.get("referent_mappings",())]
+                        == expected for obj in by_concept.get(subject,{}).get("object_mappings",())),
+                    "conditional subject differs from concept mapping")
+        require(_references(_sql(cm["when"]))<=refs,"unknown conditional field")
     for metric in sm.get("metrics", ()):
         sql = _ansi(metric)
         require(re.search(r"\b(?:count|sum|min|max|avg|median|stddev|variance|quantile_cont)\s*\(", sql, re.I),
@@ -428,14 +440,21 @@ def check_execution(con, doc, bindings, official, samples, prefixes=None):
         for ds, cols, card in zip((left,right), (r["from_columns"],r["to_columns"]), ext["cardinality"].split("_to_")):
             if card == "one" and ext["join_type"] == "equi":
                 unique("core." + quote(ds), cols, True)
-    conditions, metrics = [], {}
+    conditions, metrics, batches = [], {}, {}
     for cm in _eob(mp).get("conditional_mappings", ()):
         cond = _sql(cm["when"])
-        sources = {c.split(".")[0] for c in set(cm["roles"].values()) | _references(cond)}
+        sources = frozenset(c.split(".")[0] for c in set(cm["roles"].values()) | _references(cond))
+        batches.setdefault(sources,[]).append((len(conditions),cond))
+        conditions.append(None)
+    for sources,batch in batches.items():
         scope = _from(sources, sm)
-        sql = f"SELECT ({cond}) AS ok FROM {scope}"
-        require(con.execute("DESCRIBE " + sql).fetchall()[0][1] == "BOOLEAN", "non-boolean condition")
-        conditions.append(_scalar(con, f"SELECT count(*) FROM {scope} WHERE {cond}"))
+        exprs = ",".join(f"({cond})" for _,cond in batch)
+        types = con.execute(f"DESCRIBE SELECT {exprs} FROM {scope}").fetchall()
+        require(all(t[1]=="BOOLEAN" for t in types), "non-boolean condition")
+        counts = ",".join(f"count(*) FILTER (WHERE {cond})" for _,cond in batch)
+        row = con.execute(f"SELECT {counts} FROM {scope}").fetchone()
+        for (i,_),count in zip(batch,row,strict=True):
+            conditions[i] = count
     for metric in sm.get("metrics", ()):
         expr = _ansi(metric)
         scope = _from({s.split(".")[0] for s in _references(expr)}, sm)

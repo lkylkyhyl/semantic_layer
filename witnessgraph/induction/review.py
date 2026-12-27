@@ -96,7 +96,7 @@ def _join_evidence(relations, choice, candidates, docs, *, graded=False, trace=N
         return
     left = relations[choice.owner]
     rivals = [choice.values[v] for v in candidates]
-    if any(j.kind=="UNVERIFIED" or j.range_collision or j.left_layout or j.right_layout for j in rivals):
+    if any(j.kind=="UNVERIFIED" or j.range_collision or j.left_layout or j.right_layout or j.guard for j in rivals):
         return
     citations, checks = {},{}
     for j in rivals:
@@ -493,7 +493,7 @@ def _redundant(left,j,relations,verified):
 def _tests(trace,choice,relations,verified,partitions):
     src = relations[choice.owner]
     rivals = [choice.values[k] for k in trace.feasible_rivals]
-    if (any(j.left_layout or j.right_layout or len(j.pairs)!=1 for j in rivals)
+    if (any(j.left_layout or j.right_layout or len(j.pairs)!=1 or j.guard for j in rivals)
             or any(j.source_cols[0] in src.synthetic or j.pairs[0][1] in relations[j.right].synthetic for j in rivals)):
         trace.first_failed_gate = "UNSUPPORTED_ROLE"
         return
@@ -550,7 +550,7 @@ def deterministic_review(pool,solution):
     verified,partitions = defaultdict(list),{}
     for k in pool.links:
         j = pool.choices[k].values[solution.assignment[k]]
-        if (j and solution.backbone[k]==Backbone.DETERMINED and j.kind=="STRICT_FK" and
+        if (j and not j.guard and solution.backbone[k]==Backbone.DETERMINED and j.kind=="STRICT_FK" and
                 (j.declared or j.alignment>=5) and len(j.pairs)==1 and not j.left_layout and not j.right_layout):
             verified[j.left].append(j)
     changed = False
@@ -615,7 +615,7 @@ def deterministic_review(pool,solution):
             valid_single = True
             for r_id in trace.feasible_rivals:
                 j = choice.values[r_id]
-                if len(j.pairs) != 1 or j.left_layout or j.right_layout:
+                if len(j.pairs) != 1 or j.left_layout or j.right_layout or j.guard:
                     valid_single = False
                     break
                 entries.append((r_id, relations[j.right], j.pairs[0][0], j.pairs[0][1]))

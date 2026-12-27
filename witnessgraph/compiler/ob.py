@@ -7,7 +7,7 @@ import re
 import yaml
 
 from .base import Loss, Projection, TargetCompiler, native_tables
-from .ob_checks import PrefixMismatch, _eob, check_documents, check_execution, quote
+from .ob_checks import PrefixMismatch, _eob, check_documents, check_execution, metric_ref, quote
 from ..canonical import canonical_json
 from ..ir import View
 from ..recovery.delimited import certified_eof_prefix, read_delimited
@@ -45,7 +45,7 @@ def relationship(name, left, right, pairs, state, *, predicate=None, self_refere
         raise ValueError("self-reference requires actual role columns")
     ext = dict(cardinality=CARDINALITY[state], join_type="equi")
     if predicate:
-        eq = [f"{left}.{x} = {right}.{y}" for x, y in pairs]
+        eq = [f"{metric_ref(left,x)} = {metric_ref(right,y)}" for x, y in pairs]
         ext.update(join_type="non_equi", condition=" AND ".join([*eq, f"({predicate})"]))
     return {"name": name, "from": left, "to": right, "from_columns": xs, "to_columns": ys,
             "custom_extensions": extension(**ext)}

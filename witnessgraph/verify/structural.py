@@ -151,13 +151,13 @@ def _compatible(left, right):
         pa.types.is_string(right) or pa.types.is_large_string(right))
 
 
-def equality_join(left, right, left_keys, right_keys):
+def equality_join(left, right, left_keys, right_keys, *, guard=None):
     if len(left_keys) != len(right_keys) or not left_keys:
         raise ValueError("incomplete tuple key")
     for a,b in zip(left_keys,right_keys):
         if not _compatible(left.data[a].type, right.data[b].type):
             raise TypeError("typed join requires explicit lossless normalization")
-    l, r = left.frequencies(left_keys), right.frequencies(right_keys)
+    l, r = left.frequencies(left_keys,guard), right.frequencies(right_keys)
     on = " AND ".join(f"l.k{i}=r.k{i}" for i in range(len(left_keys)))
     con = left.con
     with bindings(con, l=l.frequencies, r=r.frequencies) as (lt,rt):
@@ -168,7 +168,8 @@ def equality_join(left, right, left_keys, right_keys):
     if l.nulls:
         hist[0] = l.nulls + hist.get(0,0)
     zero = hist.get(0,0)
+    count = sum(hist.values()) if guard else left.rows
     return JoinStats(hist, sum(m*n for m,n in hist.items()), zero,
-                     sum(n for m,n in hist.items() if m>1), max(hist,default=0), left.rows,
+                     sum(n for m,n in hist.items() if m>1), max(hist,default=0), count,
                      ratio(sum(k for m,_,k in rows if m),l.ndv),
-                     ratio(left.rows-zero,left.rows-l.nulls), l.nulls)
+                     ratio(count-zero,count-l.nulls), l.nulls)

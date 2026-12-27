@@ -199,7 +199,7 @@ def _declared(rel, f, facts):
             facts.add("compare",list(match.groups()))
 
 
-def _observe(rel, f, data):
+def _observe(rel, f, data, missing):
     facts = FieldFacts(temporal=temporal_values(f.name,data))
     _declared(rel,f,facts)
     text = pa.types.is_string(data.type) or pa.types.is_large_string(data.type)
@@ -211,6 +211,9 @@ def _observe(rel, f, data):
     if all(len(v)<=40 for v in domain):
         facts.domain = domain
     if text:
+        empty = missing_strings(data)
+        if missing is not None and pc.any(empty).as_py():
+            missing[f.name] = empty
         hits = pc.match_substring_regex(data,_SENTINEL)
         if pc.any(hits).as_py():
             facts.add("na_values",sorted(pc.unique(pc.filter(data,hits)).to_pylist()))
@@ -226,9 +229,9 @@ def _observe(rel, f, data):
     observed = tuple(x for x in domain if not missing_token(x) and x not in facts.items.get("na_values",()))
     if _domain_code(f.name,observed):
         facts.codes = observed
-    facts.numeric = bool(number or text and numeric_strings(data))
+    facts.numeric = bool(number or text and numeric_strings(data,empty))
     if (text and not facts.numeric and pc.any(pc.match_substring(data,",")).as_py() and
-            pc.all(pc.or_(pc.match_substring_regex(data,r"^\s*"+_NUM+r"\s*$"),missing_strings(data))).as_py()):
+            pc.all(pc.or_(pc.match_substring_regex(data,r"^\s*"+_NUM+r"\s*$"),empty)).as_py()):
         facts.numeric = facts.formatted = True
     eligible = unit_field(f.name)
     if eligible and facts.numeric and (unit:=header_unit(f.raw)):
@@ -270,10 +273,10 @@ def _book(codes, descriptions, domain):
     return dict(zip(domain,labels))
 
 
-def observe_attributes(rel):
+def observe_attributes(rel,missing=None):
     """Scan while the P1 index is live, retaining only small, typed facts."""
     data = rel.index.data
-    result = {c:_observe(rel,f,data[c]) for c,f in rel.fields.items()}
+    result = {c:_observe(rel,f,data[c],missing) for c,f in rel.fields.items()}
     parts = {c:tokens(c) for c in rel.columns}
     units,labels = [],[]
     for c,p in parts.items():

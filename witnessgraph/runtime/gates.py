@@ -21,6 +21,19 @@ def require(ok, reason):
         raise ValueError(reason)
 
 
+def guard_term(index, view):
+    """An atomic selection on the source occurrence, with its own typed literal."""
+    expr = index.get(view.guard)
+    if not isinstance(expr,Expr) or expr.op!="EQ":
+        return
+    col,lit = (index[k] for k in expr.args)
+    if not (isinstance(col,Expr) and col.op=="COL" and isinstance(lit,Expr) and lit.op=="LIT"):
+        return
+    field,atom = index[col.args[1]],index[lit.args[0]]
+    if field.owner==view.sources[0] and field.id in atom.anchors:
+        return field,atom
+
+
 def references(obj):
     match obj:
         case FieldRef():
@@ -177,12 +190,37 @@ class Gates:
                         "invalid composite identity/grain")
             if view.guard:
                 require(getattr(self.index[view.guard], "dtype", "").upper() in ("BOOL", "BOOLEAN"), "guard")
+            if view.kind in ("GUARDED_SUBTYPE","GUARDED_CONSTANT"):
+                roles = dict(view.roles)
+                src = self.index.get(roles.get("src"))
+                slot = self.index.get(dict(view.slots).get("guard"))
+                term = guard_term(self.index,view)
+                require(term and view.binding==view.kind and isinstance(src,View) and src.kind=="entity"
+                        and src.sources==view.sources and src.k==view.k and src.g==view.g
+                        and src.namespace==view.namespace
+                        and q.op=="FILTER" and q.args==(src.q,view.guard)
+                        and slot and slot.kind=="guard" and slot.selected==view.kind,
+                        "guarded subject or decision mismatch")
+                field,atom = term
+                if view.binding==Binding.GUARDED_CONSTANT:
+                    require(len(roles)==2 and roles.get("dst")==atom.id,"guarded constant target mismatch")
+                else:
+                    for role,key in view.roles:
+                        if role!="src":
+                            payload = self.index[key]
+                            require(role.startswith("payload") and isinstance(payload,Expr) and payload.op=="COL"
+                                    and payload.args[0]==src.q and payload.args[1]!=field.id,"invalid subtype payload")
             q = unwrap(view.q,("FILTER","PROJECT"))
             if view.binding == Binding.SAME_ROW:
                 require(len(view.sources) == 1 and q.op != "JOIN" and len(view.roles) >= 2,
                         "SAME_ROW needs two roles on one bound occurrence")
             if view.binding in (Binding.SELF_REFERENCE, Binding.DIRECT_JOIN):
                 require(q.op == "JOIN" and len(view.roles) >= 2, "unbound join endpoints")
+                left = self.index[q.args[1]]
+                if isinstance(left,Expr) and left.op=="FILTER":
+                    require(view.guard==left.args[1],"missing join guard")
+                else:
+                    require(not view.guard,"join guard missing from source")
             if view.binding == Binding.SELF_REFERENCE:
                 require(self.owners[q.args[1]] == self.owners[q.args[2]], "different self-reference sources")
                 predicate = [self.index[q.args[-1]]]

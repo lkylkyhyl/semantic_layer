@@ -44,8 +44,8 @@ def reference_columns(bridges, declared=(), inferred=None):
     for edge in bridges:
         key = edge["mapping_id"]
         claim = (inferred or {}).get(key, {})
-        if key not in declared and not (claim.get("kind")=="STRICT_FK" and claim.get("target_unique")
-                                        and not claim.get("orphans") and not edge.get("condition")):
+        if edge.get("condition") or key not in declared and not (
+                claim.get("kind")=="STRICT_FK" and claim.get("target_unique") and not claim.get("orphans")):
             continue
         for equation in edge.get("join",()):
             left,right = equation.split(" = ")

@@ -98,6 +98,7 @@ class Relation:
     logical: Key | None = None
     shadow: list = field(default_factory=list)
     diagnostics: dict = field(default_factory=dict)
+    guards: dict = field(default_factory=dict)
     synthetic: frozenset = field(init=False)
 
     def __post_init__(self):

@@ -34,9 +34,10 @@ def missing_strings(data):
     return pc.match_substring_regex(data,r"(?i)^\s*(?:-|\?|n/?a|null|none|nan|unknown)?\s*$")
 
 
-def numeric_strings(data):
+def numeric_strings(data,missing=None):
     numeric = pc.match_substring_regex(data,r"^\s*[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?\s*$")
-    missing = missing_strings(data)
+    if missing is None:
+        missing = missing_strings(data)
     return pc.any(numeric).as_py() and pc.all(pc.or_(numeric,missing)).as_py()
 
 
@@ -256,7 +257,7 @@ def _inheritance_candidates(relations,joins):
     peers = defaultdict(list)
     graph = defaultdict(set)
     for j in joins:
-        if not j.declared or j.left==j.right:
+        if not j.declared or j.guard or j.left==j.right:
             continue
         child,parent = relations[j.left],relations[j.right]
         if not child.ddl or not parent.ddl:
@@ -293,7 +294,7 @@ def _inheritance_candidates(relations,joins):
 
 
 def _hierarchy(pool,rel,key,j,target,eligible):
-    if not rel.ddl or not j.declared or rel is target or not target.ddl:
+    if not rel.ddl or not j.declared or j.guard or rel is target or not target.ddl:
         return
     src,dst = rel.physical(rel.ddl.primary_key),target.physical(target.ddl.primary_key)
     if set(src)!={x for x,_ in j.pairs} or set(dst)!={y for _,y in j.pairs}:
@@ -343,9 +344,9 @@ def discriminators(rel):
         hint = words & {"role","type","class","kind","category","subtype","status","flag"}
         boolean = (pa.types.is_boolean(raw.type) or type_family(rel.fields[col])=="BOOL"
                    or words & {"has","is","contains","supports","can","flag"})
-        if not hint and not boolean:
+        declared = rel.attributes[col].items.get("enum",()) if rel.ddl else ()
+        if not hint and not boolean and not declared:
             continue
-        declared = _declared_domain(rel,col)
         if rel.index.rows:
             if rel.profiles.get(col,{}).get("ndv",0)>DISCRIMINATOR_NDV+len(NA_TOKENS):
                 continue
@@ -374,9 +375,28 @@ def predicate_values(col, values):
     return tuple(v for v in values if str(v).strip().casefold() in true)
 
 
-def _branches(rel,col,values):
+def _presence(rel,missing):
+    """Reuse the text profile's masks across local discriminators."""
+    refs = {rel.ddl.bindings.get(c,c) for fk in rel.ddl.foreign_keys for c in fk.columns} if rel.ddl and missing else ()
+    for other,field in zip(rel.columns,rel.index.data.columns):
+        mask = missing.get(other)
+        if other in rel.synthetic or mask is None and not field.null_count:
+            continue
+        # A nonempty lexical sentinel can be an actual referenced key.
+        referenced = mask is not None and rel.fields[other].raw in refs
+        if referenced:
+            mask = pc.equal(field,"")
+        present = pc.is_valid(field) if mask is None else pc.invert(pc.fill_null(mask,True))
+        size = pc.sum(present).as_py()
+        if 2<=size<=rel.index.rows-2:
+            empty = rel.index.rows-size-field.null_count
+            physical = referenced or not empty or pc.sum(pc.equal(field,"")).as_py()==empty
+            yield other,(present,size,physical)
+
+
+def _branches(rel,col,values,presence):
     """Require the same attribute to separate repeated groups in every shard."""
-    if not rel.index.rows:
+    if not presence:
         return
     raw = rel.index.data[col]
     codes = pc.index_in(raw,value_set=pa.array(values,type=raw.type))
@@ -391,17 +411,10 @@ def _branches(rel,col,values):
         if (counts>=2).sum()<2:
             return
         parts.append((part,counts))
-    for other in rel.columns:
+    for other,(mask,size,physical) in presence.items():
         if other==col:
             continue
-        field = rel.index.data[other]
-        text = pa.types.is_string(field.type) or pa.types.is_large_string(field.type)
-        if not text and not field.null_count:
-            continue
-        present = pc.is_valid(field)
-        if text:
-            present = pc.and_not(present,pc.fill_null(missing_strings(field),True))
-        present = present.to_numpy()
+        present = mask.to_numpy()
         high = low = np.ones(len(values),dtype=bool)
         support = []
         for part,counts in parts:
@@ -419,10 +432,110 @@ def _branches(rel,col,values):
             if any(10*counts[separated].sum()<9*counts.sum() for _,counts in parts):
                 continue
             stable = tuple(v for v,ok in zip(values,separated) if ok)
+            populated = tuple(v for v,ok in zip(values,high) if ok)
+            # A statistical contrast supports a subtype. Only an exact partition
+            # of *all* populated occurrences can scope a foreign-key assertion.
+            exclusive = None
+            if physical and len(populated)==1:
+                i = values.index(populated[0])
+                if size==sum(c[i] for c,_ in support)==sum(f[i] for _,f in support):
+                    exclusive = populated[0]
             evidence = rel.context.evidence("BRANCH_PRESENCE",
-                dict(discriminator=col,attribute=other,values=values,shard_counts_and_present=support),
+                dict(discriminator=col,attribute=other,values=values,shard_counts_and_present=support,
+                     separated=stable,populated=populated,exclusive=exclusive),
                 anchors=(rel.fields[col].id,rel.fields[other].id))
-            return stable,evidence
+            yield other,stable,populated,exclusive,evidence
+
+
+def _guard_candidates(rel,presence):
+    claimed = set()
+    for col,values,boolean in discriminators(rel):
+        branches = list(_branches(rel,col,values,presence))
+        claimed.add(col)
+        claimed.update(b[0] for b in branches)
+        yield col,values,boolean,branches
+    # A physical split can identify a discriminator with no lexical hint.
+    # Probe only unclaimed masks whose support equals a whole value group.
+    by_size = defaultdict(dict)
+    for c,witness in presence.items():
+        _,size,physical = witness
+        if physical and c not in claimed:
+            by_size[size][c] = witness
+    if not by_size:
+        return
+    matches,owners = {},{}
+    for col,facts in rel.attributes.items():
+        values = facts.domain
+        if (col in claimed or col in presence or col in rel.synthetic or identifier(col)
+                or not 2<=len(values)<=DISCRIMINATOR_NDV or facts.numeric or any(map(missing_token,values))):
+            continue
+        raw = rel.index.data[col]
+        if not (pa.types.is_string(raw.type) or pa.types.is_large_string(raw.type)):
+            continue
+        sizes = set(pc.value_counts(raw).field("counts").to_pylist())
+        masks = {k:v for n in sorted(sizes & by_size.keys()) for k,v in by_size[n].items()}
+        for branch in _branches(rel,col,values,masks):
+            other,_,_,literal,_ = branch
+            if literal is not None:
+                owners[other] = col if other not in owners else None
+                matches.setdefault(col,[]).append(branch)
+    # Equally good explanations of one mask cannot name two sets of subtypes.
+    for col,items in matches.items():
+        branches = [b for b in items if owners[b[0]]==col]
+        if branches:
+            yield col,rel.attributes[col].domain,False,branches
+
+
+@dataclass(slots=True)
+class Guard:
+    options: dict
+    preferred: str
+    evidence: tuple
+    payloads: dict
+    exclusive: dict
+
+
+def discover_guards(rel,missing):
+    """Freeze local witnesses once, before measuring nominated references."""
+    presence = dict(_presence(rel,missing)) if rel.index.rows>=4 else {}
+    guards = {}
+    for col,values,boolean,branches in _guard_candidates(rel,presence):
+        field = rel.fields[col]
+        evidence = [rel.context.evidence("DOMAIN",(col,values),declared=not rel.index.rows,
+                                        anchors=(field.id,) if rel.index.rows else ())]
+        role = bool(set(tokens(col)) & {"role","subtype"})
+        declared = rel.attributes[col].items.get("enum",()) if rel.ddl else ()
+        explicit = role and declared and set(values)<=set(declared)
+        predicate = predicate_values(col,values) if boolean else ()
+        stable,exclusive,payloads = set(),{},defaultdict(list)
+        for other,separated,populated,literal,ev in branches:
+            evidence.append(ev)
+            stable.update(separated)
+            for value in populated:
+                payloads[value].append(other)
+            if literal is not None:
+                exclusive[other] = (literal,ev)
+        if explicit:
+            evidence.insert(1,rel.context.evidence("ROLE_DOMAIN",
+                dict(discriminator=col,values=declared,declared=True),declared=True))
+        elif role and rel.index.rows and not stable:
+            evidence.append(rel.context.evidence("ROLE_DOMAIN",(col,values),anchors=(field.id,)))
+        if predicate:
+            values = predicate
+            evidence.insert(1,rel.context.evidence("PREDICATE_ROLE",(col,values),anchors=(field.id,)))
+        subtypes = tuple(v for v in values if explicit or v in stable)
+        options = {"TRUE":None}
+        if subtypes:
+            options["GUARDED_SUBTYPE"] = (col,subtypes)
+        if predicate or subtypes or role and rel.index.rows:
+            options["GUARDED_CONSTANT"] = (col,subtypes or values)
+        preferred = "TRUE"
+        if subtypes and not predicate:
+            preferred = "GUARDED_SUBTYPE"
+        elif predicate and type_family(field)=="BOOL" and any(v in payloads for v in predicate):
+            preferred = "GUARDED_CONSTANT"
+        guards[col] = Guard(options,preferred,tuple(evidence),dict(payloads),exclusive)
+    return guards
 
 
 def _measure_fields(rel,discriminators):
@@ -491,8 +604,7 @@ def boolean_families(rel):
 def _structures(pool,rel,references):
     if families:=boolean_families(rel):
         pool.boolean_families[rel.id] = families
-    guards = list(discriminators(rel))
-    _measure_fields(rel,{col for col,_,_ in guards})
+    _measure_fields(rel,rel.guards)
     if any(type_family(f)=="NUMERIC" for f in rel.fields.values()) or "number" in rel.members[0].types:
         pool.add(rel.id+":zero","zero_denominator_policy",rel,dict.fromkeys(("NULL","ERROR","ZERO","UNRESOLVED")),
                  {"UNRESOLVED":score(utility=1)})
@@ -515,36 +627,9 @@ def _structures(pool,rel,references):
                 ratings[b.id] = score(s=int(b.mode!="ENTITY_PROJECTION" or b.gain>0),mdl=b.gain)
         ev = tuple(e for b in rel.bundles for e in b.evidence)
         pool.add(name,"entity_bundle",rel,values,ratings,ev)
-    for col,values,boolean in guards:
+    for col,guard in rel.guards.items():
         name = rel.id+":guard:"+col
-        ev = rel.context.evidence("DOMAIN",(col,values),declared=not rel.index.rows,
-                                  anchors=(rel.fields[col].id,) if rel.index.rows else ())
-        evidence = [ev]
-        declared = _declared_domain(rel,col)
-        subtypes = ()
-        role = bool(set(tokens(col)) & {"role","subtype"})
-        predicate = predicate_values(col,values) if boolean else ()
-        if role and declared and set(values)<=set(declared):
-            subtypes = values
-            evidence.append(rel.context.evidence("ROLE_DOMAIN",(col,declared),declared=True))
-        elif branch := _branches(rel,col,values):
-            subtypes,witness = branch
-            evidence.append(witness)
-        options = {"TRUE":None}
-        if predicate:
-            values = predicate
-            subtypes = tuple(v for v in subtypes if v in values)
-            evidence.append(rel.context.evidence("PREDICATE_ROLE",(col,values),anchors=(rel.fields[col].id,)))
-        elif role and rel.index.rows and not subtypes:
-            # An explicit role column supports conditioned role assertions,
-            # but still needs separate evidence for subclass membership.
-            evidence.append(rel.context.evidence("ROLE_DOMAIN",(col,values),anchors=(rel.fields[col].id,)))
-        if subtypes:
-            options["GUARDED_SUBTYPE"] = (col,subtypes)
-        if predicate or subtypes or role and rel.index.rows:
-            options["GUARDED_CONSTANT"] = (col,subtypes or values)
-        preferred = "GUARDED_SUBTYPE" if subtypes and not predicate else "TRUE"
-        pool.add(name,"guard",rel,options,{preferred:score(utility=1)},evidence)
+        pool.add(name,"guard",rel,guard.options,{guard.preferred:score(utility=1)},guard.evidence)
     if len(rel.members)>1:
         family = PhysicalFileFamily(rel.members,rel.name)
         keys = [k.columns for k in rel.keys if k.valid and not k.nullable]
@@ -654,7 +739,7 @@ def _stars(relations,joins):
             centers[_words(c)].add(r.id)
     potential = defaultdict(dict)
     for j in joins:
-        if (j.declared or j.kind!="STRICT_FK" or len(j.pairs)!=1 or j.left==j.right
+        if (j.declared or j.guard or j.kind!="STRICT_FK" or len(j.pairs)!=1 or j.left==j.right
                 or j.left_layout or j.right_layout):
             continue
         x,y = j.pairs[0]
@@ -712,7 +797,7 @@ def _independent_lookups(items,by_id,paths):
     from ..induction.review import _corroboration
     proven,fields = [],set()
     for j in items:
-        if (j.kind!="STRICT_FK" or j.declared or j.matched_distinct<5 or j.left_layout or j.right_layout
+        if (j.kind!="STRICT_FK" or j.guard or j.declared or j.matched_distinct<5 or j.left_layout or j.right_layout
                 or any((j.right,k.right) in paths or (k.right,j.right) in paths for k in items if j!=k)):
             return
         src,dst = by_id[j.left],by_id[j.right]
@@ -746,7 +831,7 @@ def generate(relations,joins):
             grouped[j.left,j.source_cols,j.right].append(j)
         elif role not in declared:
             grouped[role].append(j)
-    paths = {(j.left,j.right) for j in joins if j.kind=="STRICT_FK"}
+    paths = {(j.left,j.right) for j in joins if j.kind=="STRICT_FK" and not j.guard}
     adjacent = defaultdict(set)
     for a,b in paths:
         adjacent[a].add(b)
@@ -777,7 +862,7 @@ def generate(relations,joins):
         rel = by_id[item.left]
         key = _link(pool,rel,items,unresolved)
         _layout_dependencies(pool,key,by_id)
-        if (item.id not in pool.independent and not item.left_layout and not item.right_layout
+        if (item.id not in pool.independent and not item.guard and not item.left_layout and not item.right_layout
                 and item.kind!="NULLABLE_LOOKUP" and
                 (item.declared or not unresolved and item.kind=="STRICT_FK")):
             outgoing[item.left].append((key,item))
