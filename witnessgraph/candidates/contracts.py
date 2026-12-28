@@ -174,8 +174,28 @@ class Programs:
                     valid=True if rows else None,support=(rows,rows)))
         if key and key.kind=="LOGICAL":
             evidence.extend(key.evidence)
+        if enabled("mb"):
+            for plan in rel.diagnostics.get("row_domains",()):
+                n = plan["support"]
+                evidence.append(rel.context.evidence("ROW_DOMAIN",plan,support=(n,n),
+                    anchors=(plan["left"],plan["right"])))
         for name,facts in linked_facts(rel,self.outgoing[rel.id],self.relations).items():
             items = {k:v for k,v in facts.confirmed_items().items() if k in ("unit","na_values","value_labels")}
+            if enabled("mb"):
+                field = rel.fields[name].id
+                if facts.contract:
+                    atom = self.atom(rel,facts.contract,"BOOL","DOMAIN",field)
+                    n = facts.contract["support"]
+                    evidence.append(rel.context.evidence("DOMAIN_REPLAY",dict(field=field,atom=atom),
+                        support=(n,n),anchors=(field,atom)))
+                if "value_labels" in items or "na_values" in items or facts.marker_classes:
+                    sources = (field,*facts.anchors.get("value_labels",()),*facts.anchors.get("na_values",()))
+                    ctx = rel.context.at_anchors(self.ids,sources)
+                    evidence.append(ctx.evidence("FIELD_DECODER",
+                        dict(field=field,unresolved=facts.unresolved() if "value_labels" in items else [],
+                             definitions=facts.definitions,classifications=facts.classifications(),
+                             decoded=items.get("value_labels",{}),missing=items.get("na_values",())),
+                        anchors=tuple(dict.fromkeys(sources))))
             if items:
                 field = rel.fields[name].id
                 anchors = dict.fromkeys([field,*(a for k in items for a in facts.anchors[k])])

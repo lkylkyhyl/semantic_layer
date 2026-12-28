@@ -6,6 +6,7 @@ import re
 import pyarrow as pa
 import pyarrow.compute as pc
 
+from ..v16_flags import enabled
 from ..ir import Completeness
 from .hierarchy import temporal_values
 from .keys import identifier, tokens
@@ -54,6 +55,21 @@ class FieldFacts:
     formatted: bool = False
     temporal: bool = False
     conflict: set = field(default_factory=set)
+    definitions: list = field(default_factory=list)
+    contract: dict | None = None
+    marker_classes: dict = field(default_factory=dict)
+
+    def unresolved(self):
+        return sorted(set(self.domain) - self.items.get("value_labels",{}).keys()
+                      - set(self.confirmed_items().get("na_values",())) - {""})
+
+    def classifications(self):
+        """A conflicting interpretation never authorizes numeric exclusion."""
+        classes = {}
+        for raw in self.suspect_missing:
+            states = self.marker_classes.get(numeric_marker(raw),set())
+            classes[raw] = next(iter(states)) if len(states)==1 else "unknown"
+        return classes
 
     def confirmed_items(self):
         """A code's spelling is never evidence that the code means missing."""
@@ -68,8 +84,16 @@ class FieldFacts:
     def define_marker(self, code, meaning, source):
         """Conflicting independent definitions veto just the affected token."""
         marker = numeric_marker(code)
+        if enabled("mb") and marker:
+            matches = {v for v in self.domain if numeric_marker(v)==marker}
+            self.suspect_missing = tuple(sorted(set(self.suspect_missing)|matches))
         if marker and any(numeric_marker(x)==marker for x in self.suspect_missing):
             missing = bool(re.fullmatch(_MISSING,meaning.strip(),re.I))
+            if enabled("mb"):
+                kind = "missing" if missing else "observed"
+                if meaning.strip().casefold().startswith("not applicable"):
+                    kind = "not_applicable"
+                self.marker_classes.setdefault(marker,set()).add(kind)
             self.marker_meanings.setdefault(marker,set()).add(missing)
             if missing:
                 self.anchors["na_values"] = tuple(dict.fromkeys((*self.anchors.get("na_values",()),source)))
@@ -77,7 +101,11 @@ class FieldFacts:
     def add(self, kind, value, *anchors):
         if kind in self.conflict:
             return
-        if kind in self.items and self.items[kind]!=value:
+        previous = self.items.get(kind)
+        if (enabled("mb") and kind=="value_labels" and previous
+                and all(previous[k]==value[k] for k in previous.keys() & value.keys())):
+            value = previous | value
+        elif kind in self.items and previous!=value:
             self.items.pop(kind)
             self.anchors.pop(kind,None)
             self.conflict.add(kind)
@@ -238,7 +266,12 @@ def _observe(rel, f, data, missing):
             missing[f.name] = empty
         hits = pc.match_substring_regex(data,_SENTINEL)
         if pc.any(hits).as_py():
-            facts.add("na_values",sorted(pc.unique(pc.filter(data,hits)).to_pylist()))
+            values = sorted(pc.unique(pc.filter(data,hits)).to_pylist())
+            if enabled("mb") and set(tokens(f.name)) & (CATEGORY_TERMS | {"id","key","identifier"}):
+                # A vocabulary token such as a region abbreviation may spell a null marker.
+                values = [v for v in values if not v.strip().isalnum()]
+            if values:
+                facts.add("na_values",values)
         suspects = pc.match_substring_regex(data,r"^\s*"+SUSPECT_NUMBER+r"\s*$")
         if pc.any(suspects).as_py():
             facts.suspect_missing = tuple(sorted(pc.unique(pc.filter(data,suspects)).to_pylist()))
@@ -274,6 +307,7 @@ def _observe(rel, f, data, missing):
     limit = min(12,len(data)//5)
     if (text and rel.context.completeness==Completeness.COMPLETE and len(data)>=20
             and data.null_count==0 and not identifier(f.name) and not rel.ddl
+            and not (enabled("mb") and all(re.fullmatch(_NUM,v) for v in domain))
             and len(observed)>=2 and len(domain)<=limit and
             all(v and v==v.strip() and len(v)<=40 and not re.search(r"""[\r\n\x00'"]""",v) for v in domain)):
         facts.add("enum",list(domain))
@@ -302,14 +336,16 @@ def _numeric_definitions(text):
 def ground_numeric_attributes(relations, recovered):
     """Bind numerical declarations to observed values using the document section resolver."""
     # A declaration about one named member does not cover an entire folded scan.
+    domains = enabled("mb")
     candidates = {r.fields[c].id:f for r in relations if len(r.members)==1
-                  for c,f in r.attributes.items() if f.suspect_missing or f.numeric and f.domain}
+                  for c,f in r.attributes.items() if domains or f.suspect_missing or f.numeric and f.domain}
     docs = [d for d in recovered.values() if d.status=="TEXT_RESOURCE" and d.metadata.get("decoded")]
     if not candidates or not docs:
         return
     from ..induction.documents import _unit_text
     from ..induction.reconcile import slice_clauses
     from ..induction.sections import infer_sections
+    owners = {f.id:r for r in relations for f in r.fields.values()} if domains else {}
     by_name = defaultdict(list)
     for rel in relations:
         for f in rel.fields.values():
@@ -322,15 +358,53 @@ def ground_numeric_attributes(relations, recovered):
             if not col or col.id not in candidates or clause.classification=="EXAMPLE":
                 continue
             facts = candidates[col.id]
+            if domains and clause.classification=="EXCEPTION":
+                continue
+            definitions = [(k,v) for k,v in _numeric_definitions(clause.text)
+                           if not domains or k in clause.text and v in clause.text]
+            if domains:
+                from .domains import documented, signed_description
+                if definitions or documented(clause.text) or signed_description(clause.text):
+                    facts.definitions.append(dict(kind="document",field=col.id,root=ev.root,source_sha256=clause.source_sha256,
+                        text=clause.text,start=clause.char_start,end=clause.char_end,sha256=clause.excerpt_sha256))
+                if definitions and not facts.domain and facts.numeric:
+                    # The bounded dictionary is absent on a high-cardinality measure.
+                    # Scan only for explicitly defined numeric tokens, preserving spelling.
+                    markers = {m for code,_ in definitions if (m:=numeric_marker(code))}
+                    if markers:
+                        raw = pc.cast(owners[col.id].index.data[col.name],pa.string())
+                        pattern = r"^\s*(?:"+"|".join(sorted(markers))+r")(?:\.0+)?\s*$"
+                        matches = pc.filter(raw,pc.match_substring_regex(raw,pattern))
+                        facts.suspect_missing = tuple(sorted(set(facts.suspect_missing)|set(pc.unique(matches).to_pylist())))
             if facts.numeric and unit_field(col.name) and (unit:=_unit_text(clause)) and _unit(unit):
                 facts.add("unit",unit,ev.root)
             labels = {}
-            for code,meaning in _numeric_definitions(clause.text):
+            for code,meaning in definitions:
                 facts.define_marker(code,meaning,ev.root)
                 if code in facts.domain and genuine_label(code,meaning):
+                    if enabled("mb") and code in labels and labels[code]!=meaning:
+                        facts.conflict.add("value_labels")
+                        facts.items.pop("value_labels",None)
+                        facts.anchors.pop("value_labels",None)
                     labels[code] = meaning
             if len(set(labels.values()))>=2:
                 facts.add("value_labels",labels,ev.root)
+
+
+def _partial_book(keys, labels):
+    """A gap is unresolved. Two distinct declarations for one key refute the route."""
+    if not len(keys):
+        return None
+    present = pc.and_(pc.is_valid(labels),pc.fill_null(pc.not_equal(pc.utf8_trim_whitespace(labels),""),False))
+    x,y = pc.filter(keys,present),pc.filter(labels,present)
+    if not len(x) or not pc.all(pc.equal(y,pc.take(y,pc.index_in(x,value_set=x)))).as_py():
+        return None
+    codes = pc.unique(x)
+    names = pc.take(y,pc.index_in(codes,value_set=x))
+    decoded = {k:v for k,v in zip(codes.to_pylist(),names.to_pylist())
+               if genuine_label(k,v) or numeric_marker(k) and re.fullmatch(_MISSING,v.strip(),re.I)}
+    if len({v.strip().casefold() for v in decoded.values()})>=2:
+        return decoded
 
 
 def _book(codes, descriptions, domain):
@@ -340,6 +414,8 @@ def _book(codes, descriptions, domain):
     keys = pc.cast(codes,pa.string())
     active = pc.is_in(keys,value_set=pa.array(domain))
     x,y = pc.filter(keys,active),pc.filter(descriptions,active)
+    if enabled("mb"):
+        return _partial_book(x,y)
     if not len(y) or y.null_count:
         return None
     first = pc.index_in(x,value_set=x)
@@ -371,7 +447,7 @@ def observe_attributes(rel,missing=None):
         if domains:
             stem = tuple(t for t in parts[c] if t not in {"code","cd","abbr","abbreviation"})
             named = [k for k in labels if k!=c and parts[k][:-1]==stem]
-            if not named and (set(parts[c])&CATEGORY_TERMS or len(parts)==2) and len(labels)==1:
+            if not named and (len(parts)==2 or not enabled("mb") and set(parts[c])&CATEGORY_TERMS) and len(labels)==1:
                 named = [k for k in labels if k!=c and len(parts[k])==1]
             for k in named:
                 for domain in domains:
@@ -417,11 +493,20 @@ def linked_facts(rel, outgoing, relations):
         if not source or not target or not (book:=target.items.get("value_labels")):
             continue
         for codes in _lookup_domains(x,source):
-            if not set(codes)<=book.keys():
+            if enabled("mb"):
+                codes = tuple(c for c in codes if c in book)
+                if len(codes)<2:
+                    continue
+            elif not set(codes)<=book.keys():
                 continue
             if source is rel.attributes[x]:
                 result[x] = source = replace(source,items=source.items.copy(),anchors=source.anchors.copy(),
-                                              conflict=source.conflict.copy())
+                                              conflict=source.conflict.copy(),
+                                              marker_meanings={k:v.copy() for k,v in source.marker_meanings.items()},
+                                              marker_classes={k:v.copy() for k,v in source.marker_classes.items()})
+            if enabled("mb"):
+                for code in codes:
+                    source.define_marker(code,book[code],rhs.fields[y].id)
             source.add("value_labels",{k:book[k] for k in codes},
                        rhs.fields[y].id,*target.anchors["value_labels"])
             break

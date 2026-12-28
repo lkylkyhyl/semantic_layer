@@ -146,6 +146,8 @@ def check_documents(doc, datatypes):
         for sql in c.get("requires", ()):
             require(c["type"] == "ValueType" and re.search(r"\bvalue\b", _sql(sql), re.I), "invalid requires")
             flat = re.sub(r'[\s()"]', "", sql.lower())
+            if enabled("mb"):
+                require(flat not in ("notvalueisnull","valuenotnull","valueisdistinctfromnull"), "trivial requires")
             require(flat not in ("valueisnotnull", "value<>''", "value!=''", "lengthvalue>0",
                                  "true", "1=1", "value=value"), "trivial requires")
     conditions = _eob(mp).get("conditional_mappings", ())
@@ -289,7 +291,10 @@ def _assert_unique(con, table, columns, nulls):
     require(valid==distinct,"key not unique")
 
 
-def _check_requires(con, on, mp, samples):
+def _check_requires(con, on, mp, samples, domains=None):
+    # A semantic compiler passes a registry even when it certifies no predicates.
+    strict = domains is not None
+    domains = domains or {}
     concepts = {c["concept"]: c for c in on["ontology"]}
     bound = set()
     for cm in mp["concept_mappings"]:
@@ -309,7 +314,13 @@ def _check_requires(con, on, mp, samples):
                     require(con.execute("DESCRIBE " + query).fetchall()[0][1] == "BOOLEAN", "non-boolean requires")
                     bad = _scalar(con, f"SELECT count(*) FROM {source} WHERE value IS NOT NULL AND ({sql}) IS NOT TRUE")
                     require(bad == 0, f"requires violated by {bad} records")
-                    if samples:
+                    if (name,sql) in domains:
+                        from ..verify.domains import separates
+                        require(_scalar(con,f"SELECT count(value) FROM {source}")>0, "empty domain witness")
+                        require(separates(con,sql,*domains[name,sql]),"domain fixture mismatch")
+                    elif strict:
+                        raise ValueError("missing domain fixtures")
+                    elif samples:
                         fixtures = samples.get((name,sql),samples.get(name))
                         require(fixtures and len(fixtures)==2,"missing positive/negative requires fixtures")
                         dtype = con.execute(f"DESCRIBE SELECT value FROM {source}").fetchall()[0][1]
@@ -320,6 +331,7 @@ def _check_requires(con, on, mp, samples):
                     bound.add((name, sql))
     require(bound == {(name, sql) for name, c in concepts.items() for sql in c.get("requires", ())},
             "unbound requires")
+    require(domains.keys()<=bound,"missing domain requires")
     return len(bound)
 
 
@@ -381,7 +393,7 @@ def _check_layout(con,name,ext,binding,n):
     return dict(rows=n,periods=len(positions),blanks=blanks,raw_rows=size)
 
 
-def check_execution(con, doc, bindings, official, samples, prefixes=None):
+def check_execution(con, doc, bindings, official, samples, prefixes=None, domains=None):
     sm, on, mp = (doc[k] for k in ("semantic_model", "ontology", "mapping"))
     rows, verified = {}, set()
     prefix_rows,layouts,grains = {},{},{}
@@ -488,7 +500,7 @@ def check_execution(con, doc, bindings, official, samples, prefixes=None):
         value,equivalent = con.execute(sql).fetchone()
         require(equivalent, "metric changed under identifier quoting")
         metrics[metric["name"]] = value
-    return dict(rows=rows, verified_grains=grains, eof_equivalent=prefix_rows, layouts=layouts, matches=matches, requires=_check_requires(con, on, mp, samples),
+    return dict(rows=rows, verified_grains=grains, eof_equivalent=prefix_rows, layouts=layouts, matches=matches, requires=_check_requires(con, on, mp, samples, domains),
                 conditional_rows=conditions, metrics=metrics)
 
 

@@ -3,6 +3,7 @@ from collections import Counter
 from dataclasses import dataclass, replace
 import re
 
+from ..v16_flags import enabled
 from ..canonical import canonical_json
 from ..candidates.attributes import canonical_unit, distinct_items, genuine_label, unit_field
 from ..candidates.keys import tokens
@@ -18,6 +19,7 @@ class ColumnItems:
     origin: str
     extra: dict
     omitted: frozenset = frozenset()
+    unresolved: tuple = ()
 
     @property
     def candidate_count(self):
@@ -62,6 +64,8 @@ def field_items(reg,rel,refs,observations,dictionary,units):
         if f.id in dictionary and "value_labels" not in local.conflict:
             mapping,doc,_ = dictionary[f.id]
             labels = _document_pairs(mapping,local.domain)
+            if enabled("mb") and (len(rel.members)!=1 or "value_labels" in conflicts):
+                labels = None
             if labels:
                 if any(k in facts.get("value_labels",{}) and facts["value_labels"][k]!=v
                        for k,v in labels.items()):
@@ -116,11 +120,19 @@ def field_items(reg,rel,refs,observations,dictionary,units):
             visible["enum"] = {"domain_size":len(visible["enum"])}
         text = canonical_json([key,visible])
         origin = reg.add_evidence(ev,"DDL" if declared else "DOC" if extra else "STAT",text)
-        result[key] = ColumnItems(f,facts,codes,symbol,origin,extra,omitted)
+        unresolved = ()
+        if enabled("mb") and "value_labels" in facts:
+            unresolved = tuple(sorted(set(local.domain)-facts["value_labels"].keys()
+                                      -set(facts.get("na_values",()))-{""}))
+        result[key] = ColumnItems(f,facts,codes,symbol,origin,extra,omitted,unresolved)
     return result
 
 
 def _decode(item, pairs):
+    # Letter prefixes, initials and Boolean-looking codes do not ground a label.
+    # In domain mode accepted() can only confirm independently supplied pairs.
+    if enabled("mb"):
+        return None
     if not item.codes or not isinstance(pairs,list) or not pairs:
         return None
     labels = dict(pairs)
@@ -210,5 +222,8 @@ def selections(task,response,info):
         cited = [reg.evidence[origin]]
         if kind in item.extra:
             cited.append(item.extra[kind])
-        patch = Patch(metadata={"fields":{item.field.id:{kind:value}}},item=kind)
+        attributes = {kind:value}
+        if kind=="value_labels" and item.unresolved:
+            attributes["unresolved_codes"] = item.unresolved
+        patch = Patch(metadata={"fields":{item.field.id:attributes}},item=kind)
         yield replace(task,key=f"{task.key}:{s}:{kind}"),patch,tuple(cited)

@@ -3,6 +3,7 @@ from functools import lru_cache
 import re
 from typing import NamedTuple
 
+from ..v16_flags import enabled
 from .keys import identifier, tokens
 
 
@@ -16,6 +17,8 @@ SUSPECT_NUMBER = r"-9{3,5}(?:\.0+)?"
 def numeric_marker(value):
     """Canonical spelling for matching a declaration to a physical token."""
     token = str(value).strip()
+    if enabled("mb") and re.fullmatch(r"-?(?:0|[1-9][0-9]{0,11})(?:\.0+)?",token):
+        return token.partition(".")[0]
     if re.fullmatch(SUSPECT_NUMBER,token):
         return token.partition(".")[0]
 
@@ -95,6 +98,7 @@ def publication_aggregate(name, measure, metadata):
 
 def numeric_value(ref, formatted=False, confirmed_missing=()):
     """Only call with formatted=True after full-domain affix/grouping validation."""
+    lexical = ref
     if formatted:
         # Fixed grammar and a quoted, bound column. No source-supplied pattern
         # or literal is interpolated into the generated SQL.
@@ -103,7 +107,13 @@ def numeric_value(ref, formatted=False, confirmed_missing=()):
     value = f"TRY_CAST({ref} AS DOUBLE)"
     for token in confirmed_missing:
         if marker:=numeric_marker(token):
-            value = f"NULLIF({value}, {marker})"
+            if enabled("mb"):
+                # Decide on the original lexical input before DOUBLE coercion.
+                # Never turn a padded identifier or a rounded near-match into NA.
+                match = f"regexp_full_match(trim(CAST({lexical} AS VARCHAR)), '{marker}([.]0+)?')"
+                value = f"NULLIF({value}, CASE WHEN {match} THEN {marker} END)"
+            else:
+                value = f"NULLIF({value}, {marker})"
         elif str(token).strip().casefold()=="nan":
             value = f"NULLIF({value}, CAST('NaN' AS DOUBLE))"
     return value

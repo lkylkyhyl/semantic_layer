@@ -10,6 +10,7 @@ from ..candidates.topology import Choice
 from ..ir import Atom, DecisionSlot, make
 from ..solver.cegis import Status, WitnessCEGIS
 from ..solver.factors import Factor, ZERO, score, tabulate
+from ..v16_flags import enabled
 from ..verify.dispatch import Check, Verification
 from .lowering import control
 from .policies import Policy, apply_policies, decision, wildcard
@@ -210,6 +211,14 @@ class Enrichment:
                     f = self.docs.objects[fid]
                     if f.owner!=rel.context.root:
                         return "local field",f.name
+                    if enabled("mb") and "value_labels" in meta:
+                        facts = rel.attributes[f.name]
+                        known = facts.items.get("value_labels",{})
+                        documented = self.docs.dictionary.get(fid,({},))[0]
+                        if ("value_labels" in facts.conflict or fid in self.docs.dictionary_conflicts
+                                or any(k not in facts.domain or v not in (known.get(k),documented.get(k))
+                                       for k,v in meta["value_labels"].items())):
+                            return "unverified decoder",f.name
                     if "enum" in meta or "compare" in meta:
                         from .documents import check_constraint
                         if not check_constraint(rel,f,meta):

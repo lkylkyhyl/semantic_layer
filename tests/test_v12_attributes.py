@@ -41,7 +41,8 @@ def run(tmp,inputs,client=choose):
     ({"unit": "g"}, "g"),
 ])
 def test_split_field_observations_survive_label_projection(tmp_path,extra,unit):
-    reg = files(tmp_path,{"readings.csv":"id,mass\n10,1\n20,2\n30,1\n"})
+    reg = files(tmp_path,{"readings.csv":"id,mass\n10,1\n20,2\n30,1\n",
+                          "guide.md":"mass: nonnegative.\n"})
     result = build(reg)
     rel, = result.pool.relations
     fid = rel.fields["mass"].id
@@ -61,7 +62,7 @@ def test_split_field_observations_survive_label_projection(tmp_path,extra,unit):
     meta = dict(label="massLabel",description="Mass",**extra)
     objects["labels"] = replace(objects[dict(view.slots)["identity"]],id="labels",kind="annotation",
                                 exposure=ExposurePolicy.CONDITIONAL,selected=json.dumps({"fields":{fid:meta}}))
-    objects[view.id] = replace(view,evidence=tuple(o.id for o in facts),slots=(*view.slots,("annotation0","labels")))
+    objects[view.id] = replace(view,evidence=(*view.evidence,*(o.id for o in facts)),slots=(*view.slots,("annotation0","labels")))
     graph = replace(result.graph,objects=tuple(objects.values()))
     assert ProgramIndex(graph).observed[fid]==first|second
     doc = compile_ob(result,OfficialOB(reg)).project(graph).documents
@@ -160,7 +161,7 @@ def test_column_local_proposals_allow_rejection_on_one_field_and_evidence_check_
     # The units have independent document support. Both missing tokens are
     # already known, so a proposal with a valid field ID cannot reassert them.
     r,f,c = run(tmp_path,{"lines.csv":raw,
-        "guide.md":"amount_usd: measured in usd.\n\ndistance_km: measured in km.\n",
+        "guide.md":"amount_usd: measured in usd.\n\ndistance_km: measured in km.\n\nstatus: A = Active, I = Inactive.\n",
         "schema.sql":"CREATE TABLE lines(amount_usd TEXT,status TEXT,distance_km TEXT "
                      "CHECK(distance_km IN ('12','?','23','7')),\"torque (Nm)\" TEXT);"},response)
     assert len(calls)==1
@@ -257,7 +258,7 @@ def test_malformed_item_cannot_discard_valid_siblings_or_escape_the_envelope(tmp
         return {"items":[[a,"unit",ea],[b,"unit",eb,{"not":"a unit"}],["made-up"],
                          [s,"value_labels",es,[["A","Active"],["I","Inactive"]]]]}
     r,fields,_ = run(tmp_path,{"charges.csv":"amount_usd,mass_kg,status\n4,5,A\n?,3,I\n8,4,A\n",
-        "guide.md":"amount_usd: measured in usd.\n\nmass_kg: measured in kg.\n"},propose)
+        "guide.md":"amount_usd: measured in usd.\n\nmass_kg: measured in kg.\n\nstatus: A = Active, I = Inactive.\n"},propose)
     assert fields["charges.amount_usd"]=={"unit":{"fixed":"usd"},"na_values":["?"]}
     assert fields["charges.status"]["value_labels"]=={"A":"Active","I":"Inactive"}
     rel, = r.pool.relations

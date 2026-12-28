@@ -2,7 +2,7 @@
 import json
 
 from ..config import TRANSPOSE_COLUMNS, TRANSPOSE_ROWS
-from ..ir import Atom, DecisionSlot, Expr, FieldRef, SourceRef, View
+from ..ir import Atom, DecisionSlot, Evidence, Expr, FieldRef, SourceRef, View
 
 RELATIONS = frozenset("SCAN PROJECT FILTER UNION_ALL UNPIVOT TRANSPOSE UNNEST JOIN GROUP_BY WINDOW".split())
 COMPARISONS = frozenset("EQ NE LT LE GT GE".split())
@@ -43,6 +43,18 @@ def typecheck(index, order):
     owners = {}
     for key in order:
         o = index[key]
+        if isinstance(o,Evidence) and o.test=="ROW_DOMAIN":
+            plan = json.loads(o.claim)
+            a,b = index[plan["left"]],index[plan["right"]]
+            check(isinstance(a,FieldRef) and isinstance(b,FieldRef) and a.owner==b.owner==o.root
+                  and a.id!=b.id and set(o.anchors)=={a.id,b.id} and plan["op"] in ("<","<=",">",">=")
+                  and plan["dtype"] in ("DATE","TIMESTAMP","DECIMAL(38,12)")
+                  and o.support==(plan["support"],plan["support"]), "invalid row domain")
+        if isinstance(o,Atom) and o.kind=="DOMAIN":
+            from ..verify.domains import validated_rules
+            check(o.dtype=="BOOL" and len(o.anchors)==1 and isinstance(index[o.anchors[0]],FieldRef),
+                  "expected unary field domain")
+            validated_rules(json.loads(o.value_json),index[o.anchors[0]],index)
         if isinstance(o, DecisionSlot) and o.kind in POLICIES:
             check(set(o.domain) <= set(POLICIES[o.kind].split()) | {"OFF", "UNRESOLVED"}, "invalid policy domain")
         if isinstance(o, View):

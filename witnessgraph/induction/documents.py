@@ -11,6 +11,7 @@ from ..canonical import digest
 from ..candidates.attributes import canonical_unit, genuine_label, header_unit
 from ..candidates.keys import tokens
 from ..runtime.typecheck import family
+from ..v16_flags import enabled
 from .blueprints import blueprints
 from .policies import rule_veto, wildcard
 from .sections import collection, definition_name, example_only, infer_sections, metadata, section_key, shape
@@ -350,6 +351,8 @@ class Documents:
                     yield Finding("scalar:"+f.id,f,ev,stats,tuple(e for _,e in rules),
                                   peers[0] if len(peers)==1 else None)
                 for clause,origin in rules:
+                    if enabled("mb") and clause.classification=="EXCEPTION":
+                        continue
                     if pairs:=_inline_book(clause):
                         self._record_dictionary(f,pairs,origin,clause.text)
                     values = _enum(clause)
@@ -508,10 +511,18 @@ def check_constraint(rel, field, meta):
     from operator import eq, ge, gt, le, lt, ne
     compare = {"=":eq,"<>":ne,"<":lt,"<=":le,">":gt,">=":ge}
     values = pc.unique(pc.drop_null(_field_data(rel,field))).to_pylist()
+    if enabled("mb"):
+        from ..ir import Completeness
+        if not values or rel.context.completeness!=Completeness.COMPLETE:
+            return False
     if "enum" in meta and not set(map(str,values)) <= set(meta["enum"]):
         return False
     if "compare" in meta:
         op, bound = meta["compare"]
+        if enabled("mb"):
+            plan = rel.attributes[field.name].contract
+            if not plan or (op,bound) not in plan["predicates"]:
+                return False
         try:
             return all(compare[op](Decimal(str(v)),Decimal(bound)) for v in values)
         except InvalidOperation:

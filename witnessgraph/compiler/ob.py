@@ -194,6 +194,7 @@ class OBCompiler(TargetCompiler):
             raise ValueError("bad unit name")
         self.official, self.recoveries, self.unit = official, recoveries, unit
         self.keys, self.samples = keys or {}, samples or {}
+        self.domains = None
         self.relations, self.conditional, self.metrics = relations, conditional, metrics
         self.concepts, self.mappings = concepts, mappings
         self.semantic = semantic
@@ -225,7 +226,7 @@ class OBCompiler(TargetCompiler):
         local_members = set()
         if self.semantic:
             from .semantic import ProgramIndex, member_partitions
-            index = ProgramIndex(native_snapshot)
+            index = ProgramIndex(native_snapshot,recovered=self.recoveries)
             partitions = member_partitions(native_snapshot,index=index)
             if enabled("ma"):
                 local_members = {loc for v in index.views if v.kind=="entity" and index.fact(v,"MEMBER_IDENTITY")
@@ -338,8 +339,9 @@ class OBCompiler(TargetCompiler):
                         metrics=self.metrics)
         if self.semantic:
             from .semantic import ob_views
+            domains = {} if enabled("mb") else None
             self.match_checks = ob_views(native_snapshot,self.bindings,doc,coverage,reasons,self.ledger,critical,
-                                         index=index)
+                                         index=index,domains=domains)
             if set(planned)!=coverage.keys() or any(coverage[k] not in (Loss.EXACT,Loss.RENAMED) for k in critical):
                 raise ValueError(f"incomplete ExpectedViews projection {set(planned)^coverage.keys()}")
             publish = enabled("p0")
@@ -349,6 +351,8 @@ class OBCompiler(TargetCompiler):
                 if publish:
                     annotate(index,v,row)
         check_documents(doc,DATATYPES)
+        if self.semantic:
+            self.domains = domains
         self._projection = Projection(doc,coverage,tuple(planned),tuple(critical),reasons)
         return self._projection
 
@@ -458,7 +462,7 @@ class OBCompiler(TargetCompiler):
                 raise PrefixMismatch(next(iter(errors)))
             if errors or db.field_err or set(status) != set(indexed):
                 raise ValueError(f"reader errors {errors} {list(db.field_err.items())[:3]}")
-            details = check_execution(db.con, doc, self.bindings, self.official, self.samples,prefixes)
+            details = check_execution(db.con, doc, self.bindings, self.official, self.samples,prefixes,self.domains)
             for names,expected in self.match_checks:
                 actual = sum(details["matches"][name] for name in names)
                 if isinstance(expected,tuple):

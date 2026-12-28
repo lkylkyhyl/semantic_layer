@@ -110,6 +110,10 @@ def _full(dm,con):
             if len(rel.members)==1 and not rel.ddl:
                 rel.diagnostics["transpose"] = transpose_candidate(rel.members[0])
         ground_numeric_attributes(relations,dm.recovered)
+        if enabled("mb"):
+            from .verify.domains import certify
+            for rel in relations:
+                certify(rel)
         times["keys_bundles"] = perf_counter()-start
         start = perf_counter()
         if enabled("ma") and dm.schema and any(t.foreign_keys for t in dm.schema.tables.values()):

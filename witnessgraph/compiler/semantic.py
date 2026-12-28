@@ -26,12 +26,13 @@ from .ob_checks import _eob, metric_ref, quote
 
 
 class ProgramIndex:
-    def __init__(self,graph):
+    def __init__(self,graph,*,recovered=None):
         self.objects = {o.id:o for o in graph.objects}
         self.views = [v for v in graph.objects if isinstance(v,View) and v.kind!="physical"]
         self.files, self.rows, self.fields = {}, {}, {}
         self.annotations, self.properties, self.publications = {}, {}, {}
         self.observed = {}
+        self.domains = {}
         self.unresolved = {}
         self.rejected_roles = set()
         ma = enabled("ma")
@@ -39,6 +40,20 @@ class ProgramIndex:
             if v.kind=="entity":
                 for key in v.evidence:
                     observation = self.objects[key]
+                    if enabled("mb") and observation.test=="DOMAIN_REPLAY":
+                        from ..verify.domains import validated_rules
+                        fact = json.loads(observation.claim)
+                        fid = fact["field"]
+                        atom = self.objects[fact["atom"]]
+                        plan = json.loads(atom.value_json)
+                        if (atom.kind!="DOMAIN" or atom.anchors!=(fid,) or
+                                observation.root!=self.objects[fid].owner or observation.root not in v.sources or
+                                observation.state!=EvidenceState.VERIFIED_INSTANCE or
+                                observation.support!=(plan["support"],plan["support"]) or
+                                set(observation.anchors)!={fid,atom.id}):
+                            raise ValueError("invalid domain replay")
+                        rules = validated_rules(plan,self.objects[fid],self.objects,recovered)
+                        self.domains[fid] = rules,plan["positive"]
                     if observation.test=="FIELD_SEMANTICS":
                         fact = json.loads(observation.claim)
                         self.observed.setdefault(fact["field"],{}).update(fact["items"])
@@ -516,7 +531,7 @@ def _is_wide_matrix(index,base,binding):
     return False
 
 
-def ob_views(graph,bindings,doc,coverage,reasons,ledger,critical,*,index=None):
+def ob_views(graph,bindings,doc,coverage,reasons,ledger,critical,*,index=None,domains=None):
     from .ob import _set_grain,expression,extension,relationship
     from .identities import family_key, namespace, occurrence, translate
     ma = enabled("ma")
@@ -565,7 +580,7 @@ def ob_views(graph,bindings,doc,coverage,reasons,ledger,critical,*,index=None):
     mappings = {c["concept"]:c for c in mp["concept_mappings"]}
     used, value_types, entities = set(concepts), {}, {}
     relationships = {r["name"] for r in sm.get("relationships",())}
-    for fid in dict.fromkeys((*index.observed,*index.properties)):
+    for fid in dict.fromkeys((*index.observed,*index.properties,*index.domains)):
         meta = index.properties.get(fid)
         if not meta:
             meta = index.observed.get(fid,{})
@@ -611,8 +626,22 @@ def ob_views(graph,bindings,doc,coverage,reasons,ledger,critical,*,index=None):
                 target["custom_extensions"] = extension(**ext)
             requires = []
             if meta.get("enum"):
-                requires.append(_enum_clause(meta["enum"]))
-            if "compare" in meta:
+                values = meta["enum"]
+                sql = _enum_clause(values)
+                requires.append(sql)
+                if enabled("mb") and domains is not None:
+                    # Keep lexical membership independent of file-level type aliases.
+                    outside = max(map(str,values),key=len)+"!"
+                    domains[concept["concept"],sql] = (str(values[0]),(outside,))
+            if enabled("mb") and fid in index.domains:
+                from ..verify.domains import counterexample, lower
+                rules,positive = index.domains[fid]
+                sql = lower(rules)
+                requires.append(sql)
+                if domains is None:
+                    raise ValueError("missing domain fixture registry")
+                domains[concept["concept"],sql] = (positive,tuple(map(counterexample,rules)))
+            elif not enabled("mb") and "compare" in meta:
                 op,bound = meta["compare"]
                 requires.append(f"CAST(value AS DECIMAL(38,12)) {op} {bound}")
             if requires:
