@@ -2,8 +2,10 @@
 from collections import defaultdict
 from dataclasses import dataclass
 from graphlib import TopologicalSorter
+import json
 
 from ..config import MAX_AST_NODES
+from ..v16_flags import enabled
 from ..evidence.scopes import deduplicate, validate_evidence, validate_slot
 from ..ir import Completeness, EvidenceState, ObservationScope
 from .typecheck import RELATIONS, typecheck
@@ -195,21 +197,28 @@ class Gates:
                 src = self.index.get(roles.get("src"))
                 slot = self.index.get(dict(view.slots).get("guard"))
                 term = guard_term(self.index,view)
-                require(term and view.binding==view.kind and isinstance(src,View) and src.kind=="entity"
+                if enabled("mc") and view.kind=="GUARDED_SUBTYPE":
+                    fields = {json.loads(self.index[k].claim)["field"] for k in view.evidence
+                              if self.index[k].test=="GUARD_POPULATION"}
+                    if not fields and term:
+                        fields.add(term[0].id)
+                else:
+                    fields = {term[0].id} if term else set()
+                require(fields and view.binding==view.kind and isinstance(src,View) and src.kind=="entity"
                         and src.sources==view.sources and src.k==view.k and src.g==view.g
                         and src.namespace==view.namespace
                         and q.op=="FILTER" and q.args==(src.q,view.guard)
                         and slot and slot.kind=="guard" and slot.selected==view.kind,
                         "guarded subject or decision mismatch")
-                field,atom = term
                 if view.binding==Binding.GUARDED_CONSTANT:
+                    _,atom = term
                     require(len(roles)==2 and roles.get("dst")==atom.id,"guarded constant target mismatch")
                 else:
                     for role,key in view.roles:
                         if role!="src":
                             payload = self.index[key]
                             require(role.startswith("payload") and isinstance(payload,Expr) and payload.op=="COL"
-                                    and payload.args[0]==src.q and payload.args[1]!=field.id,"invalid subtype payload")
+                                    and payload.args[0]==src.q and payload.args[1] not in fields,"invalid subtype payload")
             q = unwrap(view.q,("FILTER","PROJECT"))
             if view.binding == Binding.SAME_ROW:
                 require(len(view.sources) == 1 and q.op != "JOIN" and len(view.roles) >= 2,
@@ -286,6 +295,24 @@ class Gates:
                         and c.scope_hash in scopes, "stale clause")
                 require(set(c.forbidden) <= set(w.support), "clause outside witness support")
                 require(not all(slots[i] == v for i, v in c.forbidden), "violated nogood")
+        if enabled("mc"):
+            from ..verify.populations import population
+            order = TopologicalSorter()
+            for view in self.index.values():
+                if not isinstance(view,View):
+                    continue
+                if view.kind=="GUARDED_SUBTYPE":
+                    population(self.index,view)
+                elif view.kind=="relationship" and "entity_layout" in dict(view.slots):
+                    slot = self.index[dict(view.slots)["entity_layout"]]
+                    if slot.selected=="PK_INHERITANCE":
+                        reason = self.index.get(dict(view.slots).get("identity_explanation"))
+                        require(reason and reason.selected=="SPECIALIZATION" and
+                                any(self.index[k].test in ("DECLARED_SUBSET_ROLES","SUBSET_DESCRIPTION",
+                                                          "ROLE_SPECIALIZATION") for k in slot.evidence),
+                                "unsupported inheritance")
+                        order.add(*view.sources)
+            order.prepare()
         definitions = defaultdict(set)
         for name, definition in self.graph.declarations:
             definitions[name].add(definition)

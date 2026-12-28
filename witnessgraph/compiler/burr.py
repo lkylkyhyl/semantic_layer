@@ -290,6 +290,20 @@ def normalize(model):
     return out
 
 
+def _populations(model):
+    """A filtered subclass keeps the ordered URI template of its parent."""
+    templates = {}
+    for c in model["classes"]:
+        templates.setdefault(c["class"],set()).add(c["id"])
+    rows = {}
+    for c in model["classes"]:
+        if c.get("subClassOf") and c.get("condition"):
+            for p in c["subClassOf"]:
+                require(c["id"] and c["id"] in templates.get(p,()),"conditional identity mismatch")
+            rows[c["name"]] = (c["id"],c["class"],tuple(c["subClassOf"]),tuple(c["condition"]))
+    return rows
+
+
 def static_iri_probe(roundtrip):
     """Probe the public adapter with two constant identities and two independent guards.
 
@@ -325,6 +339,7 @@ class BurrCompiler(TargetCompiler):
         self.missing_datatypes = ()
         self.ledger = {}
         self.semantic = semantic
+        self.guarded = None
 
     def capabilities(self):
         return {"composite_id": True, "join": "equi", "condition": "atomic conjunction", "datatype": XSD,
@@ -368,6 +383,8 @@ class BurrCompiler(TargetCompiler):
         for item in normalized["data_properties"]:
             if "datatype" in item:
                 coverage[f"{item['mapping_id']}:object.datatype"] = Loss.EXACT
+        if self.semantic and enabled("mc"):
+            self.guarded = _populations(normalized)
         return Projection(normalized, coverage, tuple(coverage), reasons=reasons)
 
     def serialize(self, projection, staging_dir):
@@ -379,6 +396,8 @@ class BurrCompiler(TargetCompiler):
     def validate(self, staging_dir):
         model = self._validated = self.readback(staging_dir)
         require(model == normalize(model), "non-normalized mapping")
+        if self.guarded is not None:
+            require(self.guarded==_populations(model),"guarded class population changed")
         result = self.adapter(model, staging_dir)
         self.missing_datatypes = result.pop("missing_datatype_ids", ())
         if self.ledger:

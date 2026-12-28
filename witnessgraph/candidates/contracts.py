@@ -138,10 +138,15 @@ class Programs:
     def branch(self,rel,col,value):
         key = rel.id,col,value
         if key not in self.filters:
-            field = rel.fields[col]
-            literal = self.atom(rel,value,field.dtype,"LIT",field.id)
-            lit = self.expr("LIT",(literal,),field.dtype)
-            guard = self.expr("EQ",(self.col(rel,col),lit),"BOOL")
+            if enabled("mc"):
+                from ..verify.populations import Guard, Term
+                condition = col if isinstance(col,Guard) else Guard((Term(rel.fields[col],"EQ",(value,)),))
+                guard,literal = condition.emit(self,rel)
+            else:
+                field = rel.fields[col]
+                literal = self.atom(rel,value,field.dtype,"LIT",field.id)
+                lit = self.expr("LIT",(literal,),field.dtype)
+                guard = self.expr("EQ",(self.col(rel,col),lit),"BOOL")
             self.filters[key] = guard,self.expr("FILTER",(rel.view.q,guard)),literal
         return self.filters[key]
 
@@ -223,14 +228,29 @@ class Programs:
             kind = self.ids[self.slots[k]].selected
             _,values = self.chosen[k]
             for value in values:
-                guard,filtered,literal = self.branch(rel,col,value)
+                plan_def = plan.definitions.get(value) if kind=="GUARDED_SUBTYPE" else None
+                guard,filtered,literal = self.branch(rel,plan_def[0] if plan_def else col,value)
                 roles = [("src",subject)]
                 if kind=="GUARDED_CONSTANT":
                     roles.append(("dst",literal))
                 else:
                     roles.extend((f"payload{i}",self.col(rel,c)) for i,c in enumerate(plan.payloads.get(value,())))
+                witnesses = plan.evidence
+                if enabled("mc") and kind=="GUARDED_SUBTYPE" and (n:=plan.counts.get(value)):
+                    field = rel.fields[col].id
+                    anchors = [field]
+                    claim = dict(predicate=guard,subject=subject,keys=identity,payload=roles[1:],
+                                 field=field,value=value,count=n)
+                    if plan_def:
+                        clause,text = plan_def
+                        claim.update(definition=text,declaration=rel.view.evidence[0],physical=rel.view.id)
+                        anchors.extend(t.field.id for t in clause.terms)
+                    population = rel.context.evidence("GUARD_POPULATION",claim,
+                        support=(n,sum(t.rows for t in rel.members)),anchors=tuple(dict.fromkeys(anchors)))
+                    self.add(population)
+                    witnesses = (*witnesses,population)
                 self.view(rel,kind,filtered,keys=identity,roles=roles,guard=guard,binding=B(kind),
-                          bindings=(("guard",self.slots[k]),),evidence=plan.evidence)
+                          bindings=(("guard",self.slots[k]),),evidence=witnesses)
 
     def bundle(self,rel,bundle,sid):
         roles = tuple((f"key{i}",self.col(rel,k)) for i,k in enumerate(bundle.key))
@@ -293,6 +313,8 @@ class Programs:
             slots = [("join_key",self.slots[key]),("cardinality",self.slots[card])]
             if key+":layout" in self.slots:
                 slots.append(("entity_layout",self.slots[key+":layout"]))
+                if key+":layout:explanation" in self.slots:
+                    slots.append(("identity_explanation",self.slots[key+":layout:explanation"]))
             src,dst = self.endpoints(j)
             grain = tuple(dict.fromkeys(src.g+dst.g))
             guard,base = None,None

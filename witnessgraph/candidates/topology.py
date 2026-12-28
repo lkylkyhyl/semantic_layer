@@ -281,6 +281,10 @@ def _inheritance_candidates(relations,joins):
                 or j.kind!="STRICT_FK" or j.stats.nulls or not 0<j.matched_distinct<j.target_ndv
                 or child.index.rows!=j.matched_distinct):
             continue
+        if enabled("mc"):
+            from .types import participant_role
+            if not j.target_unique or not participant_role(child,parent):
+                continue
         peers[j.right].append(j)
     def reaches(start,end):
         seen,stack = set(),[start]
@@ -323,6 +327,28 @@ def _hierarchy(pool,rel,key,j,target,eligible):
             siblings=eligible[j.id],support=j.matched_distinct,parent_keys=j.target_ndv),anchors=anchors)
         evidence = (*evidence,ev)
         ratings["PK_INHERITANCE"] = score(s=1)
+    if enabled("mc") and len(options)>1:
+        from .types import participant_role, specialization
+        reason = name+":explanation"
+        alternatives = ("REFERENCE","OPTIONAL_EXTENSION","VERTICAL_PARTITION","SPECIALIZATION")
+        exact = (j.kind=="STRICT_FK" and j.target_unique and not j.stats.nulls
+                 and rel.index.rows==j.matched_distinct>0)
+        supported = {("LOCAL","REFERENCE")}
+        if exact:
+            if j.matched_distinct==j.target_ndv:
+                supported.add(("SAME_CONCEPT","VERTICAL_PARTITION"))
+            else:
+                supported.add(("LOCAL","OPTIONAL_EXTENSION"))
+            if "PK_INHERITANCE" in options:
+                witness = None if ratings else specialization(rel,target,j,pool)
+                if witness:
+                    evidence = (*evidence,witness)
+                    if j.matched_distinct<j.target_ndv:
+                        ratings["PK_INHERITANCE"] = score(s=1)
+                if witness or ratings or (j.matched_distinct<j.target_ndv and participant_role(rel,target)):
+                    supported.add(("PK_INHERITANCE","SPECIALIZATION"))
+        pool.add(reason,"identity_explanation",rel,dict.fromkeys(alternatives,key),{},evidence)
+        pool.factors.append(Factor((name,reason),dict.fromkeys(supported,ZERO)))
     pool.add(name,"entity_layout",rel,dict.fromkeys(options,key),ratings,evidence)
     pool.topology[name] = (key,)
     pool.factors.append(tabulate(pool.domains,(name,key),lambda m,v:ZERO if m=="LOCAL" or v!="OFF" else None))
@@ -365,6 +391,10 @@ def discriminators(rel):
         else:
             observed = declared
         values = tuple(v for v in observed if not missing_token(v))
+        if enabled("mc") and values:
+            from ..verify.populations import distinct_literals
+            if not distinct_literals(rel.fields[col],observed):
+                continue
         if 2<=len(values)<=DISCRIMINATOR_NDV and all(isinstance(x,(str,int,bool)) for x in values):
             values = tuple(sorted(values,key=canonical_json))
             yield col,values,bool(boolean)
@@ -501,12 +531,17 @@ class Guard:
     evidence: tuple
     payloads: dict
     exclusive: dict
+    counts: dict = field(default_factory=dict)
+    definitions: dict = field(default_factory=dict)
 
 
 def discover_guards(rel,missing):
     """Freeze local witnesses once, before measuring nominated references."""
     presence = dict(_presence(rel,missing)) if rel.index.rows>=4 else {}
-    guards = {}
+    guards,definitions = {},{}
+    if enabled("mc"):
+        from ..verify.populations import verified_definitions
+        definitions = verified_definitions(rel)
     for col,values,boolean,branches in _guard_candidates(rel,presence):
         field = rel.fields[col]
         evidence = [rel.context.evidence("DOMAIN",(col,values),declared=not rel.index.rows,
@@ -542,7 +577,12 @@ def discover_guards(rel,missing):
             preferred = "GUARDED_SUBTYPE"
         elif predicate and type_family(field)=="BOOL" and any(v in payloads for v in predicate):
             preferred = "GUARDED_CONSTANT"
-        guards[col] = Guard(options,preferred,tuple(evidence),dict(payloads),exclusive)
+        counts = {}
+        if enabled("mc") and subtypes and rel.index.rows:
+            counts = {r["values"]:r["counts"] for r in pc.value_counts(rel.index.data[col]).to_pylist()
+                      if r["values"] in subtypes}
+        plans = {v:definitions[col,v] for v in counts if (col,v) in definitions}
+        guards[col] = Guard(options,preferred,tuple(evidence),dict(payloads),exclusive,counts,plans)
     return guards
 
 

@@ -195,6 +195,7 @@ class OBCompiler(TargetCompiler):
         self.official, self.recoveries, self.unit = official, recoveries, unit
         self.keys, self.samples = keys or {}, samples or {}
         self.domains = None
+        self.population_plan = None
         self.relations, self.conditional, self.metrics = relations, conditional, metrics
         self.concepts, self.mappings = concepts, mappings
         self.semantic = semantic
@@ -353,6 +354,7 @@ class OBCompiler(TargetCompiler):
         check_documents(doc,DATATYPES)
         if self.semantic:
             self.domains = domains
+            self.population_plan = _eob(doc["mapping"]) if enabled("mc") else None
         self._projection = Projection(doc,coverage,tuple(planned),tuple(critical),reasons)
         return self._projection
 
@@ -438,6 +440,8 @@ class OBCompiler(TargetCompiler):
     def _validate(self, staging_dir, folder):
         doc = self._validated = self.readback(staging_dir)
         check_documents(doc, DATATYPES)
+        if self.population_plan is not None and self.population_plan!=_eob(doc["mapping"]):
+            raise ValueError("conditional binding changed before replay")
         for ds in doc["semantic_model"]["datasets"]:
             binding = self.bindings.get(ds["name"])
             raw = _eob(ds)["raw"]

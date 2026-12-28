@@ -166,6 +166,11 @@ class ProgramIndex:
         return tuple(walk(self.objects[query].args[3]))
 
     def guard(self,view):
+        if enabled("mc") and view.kind=="GUARDED_SUBTYPE":
+            if plan:=self.fact(view,"GUARD_POPULATION"):
+                from ..verify.populations import population
+                population(self.objects,view)
+                return self.objects[plan["field"]],plan["value"]
         if term:=guard_term(self.objects,view):
             field,atom = term
             return field,json.loads(atom.value_json)
@@ -660,7 +665,7 @@ def ob_views(graph,bindings,doc,coverage,reasons,ledger,critical,*,index=None,do
         on["ontology"].append(dict(concept=concept,type="ValueType"))
         mp["concept_mappings"].append(dict(concept=concept,object_mappings=[dict(expression=name+"."+col)]))
 
-    def entity(name,cols,label,meta=None,attributes=(),*,family=None):
+    def entity(name,cols,label,meta=None,attributes=(),*,family=None,conditional=False):
         if family is not None:
             member = namespace(datasets[name],name)
             if (name,member) not in value_types:
@@ -720,7 +725,8 @@ def ob_views(graph,bindings,doc,coverage,reasons,ledger,critical,*,index=None,do
         mapping = dict(concept=label,object_mappings=[obj])
         if props:
             mapping["link_mappings"] = [dict(object_mapping=obj,children=props)]
-        mp["concept_mappings"].append(mapping)
+        if not conditional:
+            mp["concept_mappings"].append(mapping)
         if family is not None:
             register(concept)
             shared[family] = concept,mapping,attr_roles
@@ -972,16 +978,23 @@ def ob_views(graph,bindings,doc,coverage,reasons,ledger,critical,*,index=None,do
     # Group finalized, distinct subjects. Abstract concepts have no physical
     # identity and therefore need neither a dummy field nor a mapping.
     entity_concepts = {c["concept"]:c for c in on["ontology"] if c["type"]=="EntityType"}
-    for label,role,children in abstract_groups(entities,signatures):
-        parent = _unique(label,used)
-        concept = dict(concept=parent,type="EntityType",description="Shared role of a "+role+".")
-        entity_concepts[parent] = concept
-        on["ontology"].append(concept)
-        for child in children:
-            extend(child,parent,entity_concepts)
+    if enabled("mc"):
+        from ..candidates.types import publish
+        parents = publish(entities,signatures,used,_unique)
+        on["ontology"].extend(parents)
+        entity_concepts.update((c["concept"],c) for c in parents)
+    else:
+        for label,role,children in abstract_groups(entities,signatures):
+            parent = _unique(label,used)
+            concept = dict(concept=parent,type="EntityType",description="Shared role of a "+role+".")
+            entity_concepts[parent] = concept
+            on["ontology"].append(concept)
+            for child in children:
+                extend(child,parent,entity_concepts)
 
     # Pass 2. Resolve endpoints only after every table has an ontology subject.
     conditions = list(_eob(mp).get("conditional_mappings",()))
+    populations = {}
     def predicate(name,col,value):
         return f'{quote(name)}.{quote(field(name,col))} = {_literal(value)}'
 
@@ -1008,9 +1021,23 @@ def ob_views(graph,bindings,doc,coverage,reasons,ledger,critical,*,index=None,do
         if view.kind=="GUARDED_SUBTYPE":
             attrs = [datasets[name]["fields"][index.column(k).ordinal]
                      for role,k in view.roles if role.startswith("payload")]
-            child,_ = entity(name,keys,label,index.annotations[view.id],attrs)
+            filtered = enabled("mc")
+            if filtered:
+                from ..verify.populations import population
+                proof = population(index.objects,view)
+                if (not proof or len(physical(view.sources[0]))!=1
+                        or index.fact(index.objects[dict(view.roles)["src"]],"LOGICAL_ID")):
+                    return "UNVERIFIED_POPULATION"
+                clause,size = proof
+                when = clause.sql(lambda f:quote(name)+"."+quote(field(name,f)))
+            child,child_map = entity(name,keys,label,index.annotations[view.id],attrs,conditional=filtered)
             child["extends"] = [parent["concept"]]
             target = child["concept"]
+            if filtered:
+                # A core object or link would also bind the complement of this branch.
+                payload = [p for link in child_map.get("link_mappings",()) for p in link["children"]]
+                populations[target] = dict(parent=parent["concept"],rows=size,payload=payload,
+                                           discriminator=predicate(name,col,value))
             roles = {target:name+"."+keys[0]} if len(keys)==1 else {
                 "by_"+k:name+"."+k for k in keys}
         else:
@@ -1156,11 +1183,15 @@ def ob_views(graph,bindings,doc,coverage,reasons,ledger,critical,*,index=None,do
         coverage[v.id] = state
         if state not in (Loss.EXACT,Loss.RENAMED):
             reasons[v.id] = reason
+    if enabled("mc"):
+        from ..candidates.types import reduce_edges
+        reduce_edges(c for c in on["ontology"] if c["type"]=="EntityType")
     for _,mapping,_ in shared.values():
         if not mapping["link_mappings"]:
             del mapping["link_mappings"]
     if conditions:
-        mp["custom_extensions"] = extension(conditional_mappings=conditions)
+        extra = {"guarded_populations":populations} if populations else {}
+        mp["custom_extensions"] = extension(conditional_mappings=conditions,**extra)
     metrics = sm.get("metrics",[])
     metric_names = {m["name"] for m in metrics}
     join_columns = {(r[side],col) for r in sm.get("relationships",()) for side in ("from","to")
@@ -1199,7 +1230,7 @@ def ob_views(graph,bindings,doc,coverage,reasons,ledger,critical,*,index=None,do
             if emitted==4:
                 break
         signature = signatures.get(name,(None,{}))[1]
-        if signature.get("role")=="timed occurrence":
+        if signature.get("role")=="timed occurrence" or "timed occurrence" in signature.get("facets",()):
             # The verified occurrence grain counts duplicates. Prefer a
             # non-null grain field, then an explicitly totalized binding.
             fields = {h.name:h.safe for h in members[0].headers}
@@ -1456,6 +1487,12 @@ def burr_views(graph,model,coverage,reasons,*,ledger=None):
             term = index.guard(v)
             payload = index.guard_payload(v,term)
             cond = condition(*term) if payload is not None else None
+            if enabled("mc") and v.kind=="GUARDED_SUBTYPE":
+                from ..verify.populations import population
+                # The equality discriminator is equivalent to the native predicate
+                # on the verified source. Never drop a guard to fit the adapter.
+                if not population(index.objects,v):
+                    cond = None
             if term:
                 f,val = term
                 col = attr(f)

@@ -5,6 +5,7 @@ import pyarrow as pa
 
 from ..recovery.datatypes import infer_text
 from .keys import identifier, tokens
+from ..v16_flags import enabled
 
 # Features describe different dimensions of a role. A lookup with a date
 # alone, or a row with an incidental numeric code, supplies no occurrence.
@@ -31,7 +32,7 @@ def temporal_values(name,data):
 
 
 def signature(rel, identity, outgoing, relations, objects):
-    """Return one coherent interpretation with the exact supporting columns."""
+    """Collect independently supported facets. Preserve the exclusive legacy ablation."""
     names = {c:set(tokens(c)) for c in rel.columns}
     def fields(*words):
         return [c for c in names if names[c].intersection(words)]
@@ -55,6 +56,42 @@ def signature(rel, identity, outgoing, relations, objects):
     temporal = [c for c in names if rel.attributes[c].temporal]
     numeric = {c for t in rel.members for c in t.tags.get("numeric_measures",())}
     measures = [c for c in names if c in numeric and c not in roles|key]
+    if enabled("mc"):
+        facets = {}
+        def add(role,cols):
+            if len(set(cols))>=2:
+                facets[role] = list(dict.fromkeys(cols))
+        # Locations and contact details describe participants on a fact row.
+        # They cannot by themselves change the subject of that row.
+        occurrence = bool(relation&_OCCURRENCE or relation & {"event","events","facts","fact"})
+        fact = (occurrence or len(participants)>=2 or measures and
+                (roles or temporal or fields("amount","quantity","revenue","payment","total")))
+        if not fact:
+            if titles and contacts:
+                add("contactable party",titles+contacts)
+            if titles and (latitude and longitude or len(geographic)>=2):
+                add("geographic place",titles+latitude+longitude+geographic)
+            if titles and catalog:
+                add("catalog item",titles+catalog)
+        issued = fields("author","issuer","issued","published")
+        if temporal and issued and (titles or fields("reference","number","version")):
+            add("dated record",temporal+issued+titles)
+        if temporal and (roles and (measures or len(roles)>=2) or occurrence and measures):
+            add("timed occurrence",temporal+sorted(roles)+measures)
+        if temporal and measures and (roles or occurrence) and fields("measurement","reading","value","quantity"):
+            add("quantitative observation",temporal+measures)
+        if len(participants)>=2 and not temporal and set(names)<=endpoints|key|set(measures):
+            add("participant association",sorted(endpoints))
+        if not facets:
+            return
+        columns = list(dict.fromkeys(c for fields_ in facets.values() for c in fields_))
+        anchors = [rel.fields[c].id for c in columns]
+        anchors.extend(participants)
+        strong = bool(identity and measures and len({j.right for j in links if j.kind=="STRICT_FK"})>=2)
+        ctx = rel.context.at_anchors(objects,anchors)
+        return ctx.evidence("ENTITY_SIGNATURE",
+                dict(facets=facets,columns=columns,grain=sorted(key),group=participants,
+                     measures=measures,strong=strong),anchors=tuple(anchors))
     role, support, strong, group = "", [], False, ()
     if titles and contacts and len(set(titles+contacts))>=2:
         role,support = "contactable party",titles+contacts

@@ -161,6 +161,11 @@ def _inheritance(pool, relations, key, solution):
     if not j or not j.declared or j.kind!="STRICT_FK":
         return
     child,parent = relations[j.left],relations[j.right]
+    from ..v16_flags import enabled
+    if enabled("mc"):
+        from ..candidates.types import participant_role
+        if not participant_role(child,parent) or not j.target_unique or j.stats.nulls:
+            return
     if not set(child.columns)-set(parent.columns) or j.matched_distinct>=j.target_ndv:
         return
     for a,b,m,n in _corroboration(child,parent,j):

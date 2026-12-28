@@ -161,6 +161,8 @@ def check_documents(doc, datatypes):
             require(node["expression"] in refs, "expected plain dataset.field")
     if enabled("ma"):
         _check_identities(sm,concepts,mp)
+    populations = _eob(mp).get("guarded_populations",{}) if enabled("mc") else {}
+    pending = set(populations)
     for cm in conditions:
         target = cm["target"]
         require(target in rels or target in concepts, "unknown conditional target")
@@ -172,10 +174,30 @@ def check_documents(doc, datatypes):
             refs_by_role = [subject] if len(keys)==1 else keys
             require(set(refs_by_role)<=cm["roles"].keys(),"incomplete conditional identity")
             expected = [(k,cm["roles"][r]) for k,r in zip(keys,refs_by_role)]
+            owner = subject
+            if enabled("mc") and target in concepts and concepts[target].get("extends"):
+                require(subject not in by_concept,"unconditional guarded subject")
+                require(target in pending,"missing or duplicate conditional subject")
+                pending.remove(target)
+                info = populations[target]
+                owner = info["parent"]
+                require(concepts[target]["extends"]==[owner] and concepts[owner].get("identify_by")==keys
+                        and type(info["rows"]) is int and info["rows"]>0,"invalid conditional subject")
+                scope = {v.split(".")[0] for v in cm["roles"].values()}
+                require(len(scope)==1 and set(refs_by_role)==cm["roles"].keys()
+                        and {v.split(".")[0] for v in _references(cm["when"])}==scope,
+                        "conditional subject outside population")
+                require({v.split(".")[0] for v in _references(_sql(info["discriminator"]))}==scope,
+                        "conditional discriminator outside population")
+                for item in info["payload"]:
+                    ref = item["object_mapping"]["expression"]
+                    require(ref in refs and ref.split(".")[0] in scope
+                            and target+"."+item["relationship"] in rels,"invalid conditional payload")
             require(any([(m["relationship"],m.get("expression")) for m in obj.get("referent_mappings",())]
-                        == expected for obj in by_concept.get(subject,{}).get("object_mappings",())),
+                        == expected for obj in by_concept.get(owner,{}).get("object_mappings",())),
                     "conditional subject differs from concept mapping")
         require(_references(_sql(cm["when"]))<=refs,"unknown conditional field")
+    require(not pending,"missing conditional subject")
     for metric in sm.get("metrics", ()):
         sql = _ansi(metric)
         require(re.search(r"\b(?:count|sum|min|max|avg|median|stddev|variance|quantile_cont)\s*\(", sql, re.I),
@@ -490,6 +512,20 @@ def check_execution(con, doc, bindings, official, samples, prefixes=None, domain
         row = con.execute(f"SELECT {counts} FROM {scope}").fetchone()
         for (i,_),count in zip(batch,row,strict=True):
             conditions[i] = count
+    if enabled("mc"):
+        ext = _eob(mp)
+        for cm,count in zip(ext.get("conditional_mappings",()),conditions,strict=True):
+            pop = ext.get("guarded_populations",{}).get(cm["target"])
+            if pop:
+                require(count==pop["rows"]>0,"filtered population changed")
+                cols = [x.split(".") for x in cm["roles"].values()]
+                table = "core."+quote(cols[0][0])
+                unique(table,[c for _,c in cols],False)
+                guard,reference = _sql(cm["when"]),_sql(pop["discriminator"])
+                if guard!=reference:
+                    diff = _scalar(con,f"SELECT count(*) FROM {table} WHERE "
+                                   f"(({guard}) IS TRUE)<>(({reference}) IS TRUE)")
+                    require(not diff,"conditional population differs from discriminator")
     for metric in sm.get("metrics", ()):
         expr = _ansi(metric)
         scope = _from({s.split(".")[0] for s in _references(expr)}, sm)

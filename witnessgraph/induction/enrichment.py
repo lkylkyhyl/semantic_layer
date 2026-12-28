@@ -152,6 +152,14 @@ class Enrichment:
             if patch.value not in self.pool.domains[patch.slot]:
                 raise ValueError("proposal outside original finite domain")
             choice = self.pool.choices[patch.slot]
+            if (enabled("mc") and choice.kind=="entity_layout" and patch.slot+":explanation" in self.pool.domains
+                    and patch.value!="LOCAL"):
+                # Do not turn an unconstrained model preference into shared identity.
+                if not any(e.test=="ROLE_SPECIALIZATION" for e in choice.evidence) and (
+                        patch.value!="PK_INHERITANCE" or not any(e.test=="DECLARED_SUBSET_ROLES" for e in choice.evidence)):
+                    if not (task.distinction and task.distinction[1].test=="SUBSET_DESCRIPTION"
+                            and task.distinction[1] in evidence):
+                        return
             # _bridge offers COLLAPSE only for an unreferenced, key-covered
             # pair of endpoints with no payload. Neither a vote nor the bonus
             # for its label distinguishes a separate association occurrence.

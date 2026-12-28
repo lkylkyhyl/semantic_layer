@@ -5,12 +5,12 @@ import os
 def modules():
     raw = os.environ.get("WG_V16_MODULES", "all").strip().lower()
     if raw == "all":
-        return frozenset(("ma", "mb"))
+        return frozenset(("ma", "mb", "mc"))
     if raw == "none":
         return frozenset()
     names = frozenset(item.strip() for item in raw.split(","))
-    if not names <= {"ma", "mb"}:
-        raise ValueError("WG_V16_MODULES expects all, none, ma, mb or ma,mb")
+    if not names <= {"ma", "mb", "mc"}:
+        raise ValueError("WG_V16_MODULES expects all, none or a comma-separated subset of ma, mb, mc")
     return names
 
 

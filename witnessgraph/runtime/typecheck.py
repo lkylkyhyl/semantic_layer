@@ -57,6 +57,13 @@ def typecheck(index, order):
             validated_rules(json.loads(o.value_json),index[o.anchors[0]],index)
         if isinstance(o, DecisionSlot) and o.kind in POLICIES:
             check(set(o.domain) <= set(POLICIES[o.kind].split()) | {"OFF", "UNRESOLVED"}, "invalid policy domain")
+        if isinstance(o, View) and o.kind=="GUARDED_SUBTYPE":
+            from ..v16_flags import enabled
+            if enabled("mc"):
+                from ..verify.populations import native_guard
+                query = index[o.q]
+                check(query.op=="FILTER" and query.args[1]==o.guard,"guard scope mismatch")
+                native_guard(index,o.guard,o.sources[0],query.args[0])
         if isinstance(o, View):
             owners[key] = owners.get(o.q, set()) | {key}
         if not isinstance(o, Expr):

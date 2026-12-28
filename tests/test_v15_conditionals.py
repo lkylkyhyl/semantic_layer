@@ -14,6 +14,7 @@ from witnessgraph.induction.tasks import structural
 from witnessgraph.ir import SourceBindingKind as Binding
 from witnessgraph.registry import SourceRegistry
 from witnessgraph.runtime.gates import Gates
+from witnessgraph.v16_flags import enabled
 from wg_experiments.runners.eval_27b_ob_t2 import _ontology_preview
 from wg_experiments.validation.burr_reader import burr_reader
 from wg_experiments.validation.cases.helpers import files, model, views
@@ -66,9 +67,16 @@ def test_subtypes_inherit_subject_and_only_their_populated_payloads(tmp_path):
         literal = "'"+value.replace("'","''")+"'"
         assert cm["when"]=='"items"."kind" = '+literal and cm["roles"]=={name:"items.id"}
         assert concepts[name]["extends"]==["items"] and concepts[name]["identify_by"]==["by_id"]
-        assert mappings[name]["object_mappings"]==mappings["items"]["object_mappings"]
-        link, = mappings[name]["link_mappings"]
-        assert {c["object_mapping"]["expression"] for c in link["children"]}=={"items."+c for c in payloads[value]}
+        if enabled("mc"):
+            assert name not in mappings
+            branch = _eob(doc["mapping"])["guarded_populations"][name]
+            assert branch["parent"]=="items" and branch["rows"]==2
+            props = branch["payload"]
+        else:
+            assert mappings[name]["object_mappings"]==mappings["items"]["object_mappings"]
+            link, = mappings[name]["link_mappings"]
+            props = link["children"]
+        assert {c["object_mapping"]["expression"] for c in props}=={"items."+c for c in payloads[value]}
         assert children[name]["condition"]==["items.kind = "+literal]
         assert children[name]["id"]=="/@@items.id@@" and children[name]["subClassOf"]==["items"]
         assert {p["column"] for p in burr.last_readback["data_properties"]
