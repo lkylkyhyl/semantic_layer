@@ -48,7 +48,12 @@ def lattice(entities, signatures):
             if not (strong & extent and ("timed occurrence",()) in intent):
                 continue
             if len(intent)>1:
-                continue
+                # Coextensive secondary features need not warrant a compound
+                # type. Retain the independently supported occurrence alone.
+                timed = ("timed occurrence",())
+                if any(timed in data[e] for e in data.keys()-extent):
+                    continue
+                intent = frozenset({timed})
         accepted[intent] = extent
     return accepted
 
@@ -104,6 +109,73 @@ def participant_role(child,parent):
         return False
     role,base = (parts[-1] for parts in heads)
     return base in subject and role.removesuffix("s") in roles
+
+
+def shared_description(child, parent, join, pool):
+    """Corroborate a declared dependent key by an independent identifying label."""
+    import pyarrow as pa
+    import pyarrow.compute as pc
+    from .keys import tokens
+    from .identity import _blank
+    from ..registry import _RANK
+    if (len(join.pairs)!=1 or join.matched_distinct<3 or join.target_ndv!=parent.index.rows
+            or join.left_layout or join.right_layout or participant_role(child,parent)):
+        return
+    x,y = join.pairs[0]
+    # An arbitrary ID collision, or the name of a referenced participant,
+    # is insufficient. Require a qualified key and the same named subject.
+    def subject(name):
+        return tuple(s.removesuffix("s") for s in tokens(name))
+    src,dst = subject(child.name),subject(parent.name)
+    if (not dst or src[:len(dst)]!=dst or len(src)<=len(dst)
+            or tokens(x)!=tokens(y) or "".join(dst) not in "".join(tokens(x))
+            or any(j.declared and j.right==child.id for j in pool.joins)):
+        return
+    left,right = child.index.data[x],parent.index.data[y]
+    if (left.type!=right.type or left.null_count or right.null_count or _blank(left) or _blank(right)):
+        return
+    def labels(rel, key):
+        for c in rel.columns:
+            if c==key or c in rel.synthetic or not c.casefold().endswith(("name","title","label")):
+                continue
+            data = rel.index.data[c]
+            if pa.types.is_string(data.type) or pa.types.is_large_string(data.type):
+                yield c
+    positions = pc.index_in(left,value_set=right,skip_nulls=True)
+    if positions.null_count:
+        return
+    matches = []
+    for a in labels(child,x):
+        first = child.index.data[a]
+        for b in labels(parent,y):
+            # A differently qualified label describes a different role. Opaque
+            # compact headings carry no separate qualifier to compare.
+            if tokens(a)[:-1]!=tokens(b)[:-1]:
+                continue
+            second = parent.index.data[b]
+            if first.type!=second.type:
+                continue
+            other = pc.take(second,positions)
+            if first.null_count or other.null_count or not pc.all(pc.equal(first,other)).as_py():
+                if a.casefold()==b.casefold():
+                    return
+                continue
+            if (_blank(first) or pc.count_distinct(first).as_py()!=len(first)
+                    or pc.count_distinct(second).as_py()!=len(second)):
+                continue
+            if (pc.all(pc.match_substring_regex(first,r"^[+-]?[0-9]+$")).as_py()
+                    or first.type==left.type and pc.all(pc.equal(first,left)).as_py()):
+                continue
+            matches.append((a,b))
+    if len(matches)!=1:
+        return
+    a,b = matches[0]
+    ctx = min((child.context,parent.context),key=lambda c:_RANK[c.completeness])
+    roots = child.context.root,parent.context.root
+    fields = child.fields[a].id,parent.fields[b].id
+    return ctx.evidence("SHARED_DESCRIPTION",
+        dict(child=roots[0],parent=roots[1],columns=join.pairs,labels=fields),
+        anchors=roots+fields,support=(join.matched_distinct,join.target_ndv))
 
 
 def specialization(child,parent,join,pool):

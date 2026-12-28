@@ -296,7 +296,7 @@ class Gates:
                 require(set(c.forbidden) <= set(w.support), "clause outside witness support")
                 require(not all(slots[i] == v for i, v in c.forbidden), "violated nogood")
         if enabled("mc"):
-            from ..verify.populations import population
+            from ..verify.populations import population, shared_identity
             order = TopologicalSorter()
             for view in self.index.values():
                 if not isinstance(view,View):
@@ -305,8 +305,10 @@ class Gates:
                     population(self.index,view)
                 elif view.kind=="relationship" and "entity_layout" in dict(view.slots):
                     slot = self.index[dict(view.slots)["entity_layout"]]
+                    reason = self.index.get(dict(view.slots).get("identity_explanation"))
+                    if slot.selected=="SAME_CONCEPT":
+                        require(shared_identity(self.index,view,slot,reason),"unsupported shared identity")
                     if slot.selected=="PK_INHERITANCE":
-                        reason = self.index.get(dict(view.slots).get("identity_explanation"))
                         require(reason and reason.selected=="SPECIALIZATION" and
                                 any(self.index[k].test in ("DECLARED_SUBSET_ROLES","SUBSET_DESCRIPTION",
                                                           "ROLE_SPECIALIZATION") for k in slot.evidence),

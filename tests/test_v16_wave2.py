@@ -223,3 +223,134 @@ def test_guard_size_limit_is_checked_before_materialization():
                  unit=None,nullable=True,lineage=())
     with pytest.raises(ValueError,match="native AST limit"):
         Guard((Term(f,"IN",tuple(range(16))),))
+
+
+@pytest.mark.parametrize("empty",["","   ","\t"])
+def test_blank_observed_key_cannot_identify_a_guarded_population(tmp_path,empty):
+    r = model(tmp_path,entries=f'entry_id,kind,a,b\n01,x,start,\n02,x,begin,\n03,y,,done\n"{empty}",y,,finish')
+    rel, = r.pool.relations
+    assert any(k.columns==("entry_id",) and k.valid for k in rel.keys)
+    assert set(r.pool.domains[rel.id+":identity"])=={"UNRESOLVED"}
+    assert not _eob(compile_ob(r,OfficialOB(r.registry)).project(r.graph).documents["mapping"]).get("guarded_populations")
+
+
+def test_lexical_keys_including_na_and_padded_numbers_remain_distinct(tmp_path):
+    ob = release(tmp_path,entries="entry_id,kind,a,b\n01,x,start,\n1,x,begin,\n03,y,,done\nNA,y,,finish")
+    assert ob.validation["conditional_rows"]==[2,2]
+    assert all(list(c["roles"].values())==["entries.entry_id"]
+               for c in _eob(ob.last_readback["mapping"])["conditional_mappings"])
+
+
+@pytest.mark.parametrize("case",["part","full","swapped","missing","duplicate","unrelated","orphan","wrong_key"])
+def test_shared_identity_needs_independent_keyed_description(tmp_path,case):
+    from witnessgraph.build import compile_burr
+    from witnessgraph.ir import Completeness
+    child = "invoices" if case=="unrelated" else "asset_details"
+    col = "invoice_id" if case=="wrong_key" else "asset_id"
+    desc = {"swapped":"B","missing":"","duplicate":"A"}.get(case,"C")
+    first = "C" if case=="swapped" else "B"
+    last = "9" if case=="orphan" else "3"
+    more = "\n4,D,8" if case=="full" else ""
+    r = model(tmp_path,level=Completeness.SAMPLE,sql=f"""
+        CREATE TABLE assets(asset_id INT PRIMARY KEY,asset_name TEXT);
+        CREATE TABLE {child}({col} INT PRIMARY KEY REFERENCES assets(asset_id),asset_name TEXT,weight INT);""",
+        assets="asset_id,asset_name\n1,A\n2,B\n3,C\n4,D",
+        **{child:f"{col},asset_name,weight\n1,A,5\n2,{first},6\n{last},{desc},7{more}"})
+    key, = (k for k in r.pool.domains if k.endswith(":layout"))
+    same = case in ("part","full")
+    assert r.solver.assignment[key]==("SAME_CONCEPT" if same else "LOCAL")
+    if same:
+        assert r.solver.assignment[key+":explanation"]==(
+            "VERTICAL_PARTITION" if case=="full" else "OPTIONAL_EXTENSION")
+        assert any(e.test=="SHARED_DESCRIPTION" and e.state=="SUPPORTED" for e in r.pool.choices[key].evidence)
+    assert any(getattr(o,"kind",None)=="relationship" for o in r.graph.objects)
+    doc = compile_burr(r,None).project(r.graph).documents
+    classes = {m["name"]:m for m in doc["classes"]}
+    assert not any(m.get("subClassOf") for m in classes.values())
+    assert (classes[child+"_map"]["class"]==classes["assets_map"]["class"]) is same
+    assert bool(doc["object_properties"]) is not same
+
+
+def test_strong_occurrence_retains_its_own_facet_with_secondary_evidence():
+    from witnessgraph.candidates.types import lattice
+    items = {"a":({"concept":"a"},None)}
+    def roles(facets):
+        return {"a":("physical",dict(facets=facets,strong=True,group=()))}
+    single = lattice(items,roles(["timed occurrence"]))
+    assert single and single==lattice(items,roles(["timed occurrence","quantitative observation"]))
+
+
+@pytest.mark.parametrize("case",["control","duplicated_key","incoming","unrelated","conflict","crossed"])
+def test_copied_labels_are_not_automatically_shared_identity(tmp_path,case):
+    child = "asset_transactions" if case=="unrelated" else "asset_master_details"
+    extra = f"CREATE TABLE incoming(entry_id TEXT PRIMARY KEY,ref TEXT REFERENCES {child}(asset_master_id));"
+    files = {"incoming":"entry_id,ref\n1,X\n2,Z"} if case=="incoming" else {}
+    labels = "XYZ" if case=="duplicated_key" else "ABC"
+    name = "manager_name" if case=="crossed" else "asset_name"
+    names = ",display_label TEXT" if case=="conflict" else ""
+    def csv(detail):
+        cols = ["asset_master_id",name if detail else "asset_name"]
+        if names:
+            cols.append("display_label")
+        if detail:
+            cols.append("depth")
+        lines = [",".join(cols)]
+        for i,(key,label) in enumerate(zip("XYZ",labels)):
+            row = [key,label]
+            if names:
+                row.append("Other" if detail and i==1 else "Item"+label)
+            if detail:
+                row.append(str(i))
+            lines.append(",".join(row))
+        return "\n".join(lines)
+    r = model(tmp_path,sql=f"""CREATE TABLE asset_master(asset_master_id TEXT PRIMARY KEY,asset_name TEXT{names});
+        CREATE TABLE {child}(asset_master_id TEXT PRIMARY KEY REFERENCES asset_master(asset_master_id),
+        {name} TEXT{names},depth INT);{extra if files else ""}""",asset_master=csv(False),**{child:csv(True)},**files)
+    key, = (k for k in r.pool.domains if k.endswith(":layout"))
+    assert r.solver.assignment[key]==("SAME_CONCEPT" if case=="control" else "LOCAL")
+    assert any(e.test=="SHARED_DESCRIPTION" for e in r.pool.choices[key].evidence)==(case=="control")
+
+
+def test_wide_guard_keeps_canonical_roles_and_detects_swapped_fields(tmp_path):
+    import json
+    from dataclasses import replace
+    from witnessgraph.verify.populations import population
+    headers = [f"detail{i}" for i in range(13)]
+    rows = [",".join(["id","kind",*headers])]
+    for i in range(4):
+        cells = [f"item{j}" for j in range(len(headers))] if i<2 else [""]*len(headers)
+        rows.append(",".join([str(i),"x" if i<2 else "y",*cells]))
+    r = model(tmp_path/"lake",sql="CREATE TABLE entries(id INT PRIMARY KEY,kind TEXT,"+
+              ",".join(name+" TEXT" for name in headers)+");",entries="\n".join(rows))
+    compiler = compile_ob(r,OfficialOB(r.registry))
+    r.release(tmp_path/"store",compiler)
+    populations = _eob(compiler.last_readback["mapping"])["guarded_populations"]
+    assert sorted(len(p["payload"]) for p in populations.values())==[0,len(headers)]
+    view, = (o for o in r.graph.objects if getattr(o,"kind",None)=="GUARDED_SUBTYPE" and len(o.roles)>1)
+    index = {o.id:o for o in r.graph.objects}
+    ev, = (index[k] for k in view.evidence if index[k].test=="GUARD_POPULATION")
+    claim = json.loads(ev.claim)
+    assert claim["payload"]==[list(t) for t in view.roles if t[0]!="src"]
+    a,b = claim["payload"][:2]
+    a[1],b[1] = b[1],a[1]
+    index[ev.id] = replace(ev,claim=json.dumps(claim))
+    with pytest.raises(ValueError,match="guard population mismatch"):
+        population(index,view)
+
+
+def test_shared_description_cannot_be_rebound_to_different_fields(tmp_path):
+    import json
+    from dataclasses import replace
+    from witnessgraph.runtime.gates import Gates
+    r = model(tmp_path,sql="""CREATE TABLE products(product_id INT PRIMARY KEY,label TEXT);
+        CREATE TABLE product_details(product_id INT PRIMARY KEY REFERENCES products(product_id),label TEXT,size INT);""",
+        products="product_id,label\n1,A\n2,B\n3,C\n4,D",
+        product_details="product_id,label,size\n1,A,9\n2,B,6\n3,C,8")
+    g = Gates(r.graph,r.registry)
+    g.native()
+    proof, = (o for o in g.index.values() if getattr(o,"test",None)=="SHARED_DESCRIPTION")
+    data = json.loads(proof.claim)
+    data["labels"].reverse()
+    g.index[proof.id] = replace(proof,claim=json.dumps(data))
+    with pytest.raises(ValueError,match="unsupported shared identity"):
+        g.G6()

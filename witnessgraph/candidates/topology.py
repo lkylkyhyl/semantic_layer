@@ -105,6 +105,13 @@ class Pool:
 
 def _identity(pool,rel,references):
     possible = [k for k in rel.keys if k.valid is not False and not k.nullable and set(k.columns)<=set(rel.fields)]
+    if enabled("mc") and rel.index.rows and not any(k.kind=="PK" for k in possible):
+        # A blank can be unique on a bag but cannot identify a subject. The
+        # profile is sampled and a model preference can override a soft penalty.
+        from .identity import _blank
+        fields = {c for k in possible if not k.declared for c in k.columns}
+        absent = {c for c in fields if _blank(rel.index.data[c])}
+        possible = [k for k in possible if k.declared or absent.isdisjoint(k.columns)]
     primary = [k for k in possible if k.kind=="PK"]
     def strength(k):
         external = frozenset(k.columns) in references
@@ -328,17 +335,14 @@ def _hierarchy(pool,rel,key,j,target,eligible):
         evidence = (*evidence,ev)
         ratings["PK_INHERITANCE"] = score(s=1)
     if enabled("mc") and len(options)>1:
-        from .types import participant_role, specialization
+        from .types import participant_role, shared_description, specialization
         reason = name+":explanation"
         alternatives = ("REFERENCE","OPTIONAL_EXTENSION","VERTICAL_PARTITION","SPECIALIZATION")
         exact = (j.kind=="STRICT_FK" and j.target_unique and not j.stats.nulls
                  and rel.index.rows==j.matched_distinct>0)
         supported = {("LOCAL","REFERENCE")}
         if exact:
-            if j.matched_distinct==j.target_ndv:
-                supported.add(("SAME_CONCEPT","VERTICAL_PARTITION"))
-            else:
-                supported.add(("LOCAL","OPTIONAL_EXTENSION"))
+            full = j.matched_distinct==j.target_ndv
             if "PK_INHERITANCE" in options:
                 witness = None if ratings else specialization(rel,target,j,pool)
                 if witness:
@@ -347,6 +351,19 @@ def _hierarchy(pool,rel,key,j,target,eligible):
                         ratings["PK_INHERITANCE"] = score(s=1)
                 if witness or ratings or (j.matched_distinct<j.target_ndv and participant_role(rel,target)):
                     supported.add(("PK_INHERITANCE","SPECIALIZATION"))
+                if full:
+                    # Coextensive keys leave a partition possible. Resolve
+                    # ties toward the reference without claiming certainty.
+                    supported.add(("SAME_CONCEPT","VERTICAL_PARTITION"))
+                if not witness and not ratings:
+                    shared = shared_description(rel,target,j,pool)
+                    if shared:
+                        evidence = (*evidence,shared)
+                        ratings["SAME_CONCEPT"] = score(s=1)
+                        if not full:
+                            supported.add(("SAME_CONCEPT","OPTIONAL_EXTENSION"))
+                    elif full:
+                        ratings["LOCAL"] = score(utility=1)
         pool.add(reason,"identity_explanation",rel,dict.fromkeys(alternatives,key),{},evidence)
         pool.factors.append(Factor((name,reason),dict.fromkeys(supported,ZERO)))
     pool.add(name,"entity_layout",rel,dict.fromkeys(options,key),ratings,evidence)

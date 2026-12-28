@@ -237,6 +237,40 @@ def population(index, view):
     return clause,n
 
 
+def shared_identity(index, view, layout, explanation):
+    """Bind a shared subject to its selected PK reference, support and independent anchors."""
+    if (view.guard or len(view.sources)!=2 or not explanation or explanation.kind!="identity_explanation"
+            or explanation.selected not in ("VERTICAL_PARTITION","OPTIONAL_EXTENSION")):
+        return False
+    proofs = [index[k] for k in layout.evidence if index[k].test in ("SHARED_DESCRIPTION","ROLE_SPECIALIZATION")]
+    if len(proofs)!=1:
+        return False
+    proof, = proofs
+    if (proof.id not in explanation.evidence or not proof.support
+            or proof.state not in (EvidenceState.SUPPORTED,EvidenceState.VERIFIED_INSTANCE)):
+        return False
+    n,total = proof.support
+    if not 0<n<=total or (n==total)!=(explanation.selected=="VERTICAL_PARTITION"):
+        return False
+    child,parent = view.sources
+    fact = json.loads(proof.claim)
+    if (fact["child"],fact["parent"])!=(child,parent):
+        return False
+    columns = fact["columns"]
+    if not any(index[k].test=="DDL_FK" and index[k].state==EvidenceState.DECLARED
+               and (fk:=json.loads(index[k].claim))[0]==child and fk[1][:2]==[parent,columns]
+               for k in view.evidence):
+        return False
+    if proof.test=="ROLE_SPECIALIZATION":
+        return n==total and fact["basis"]=="referenced participant"
+    if len(columns)!=1 or len(fact["labels"])!=2 or n<3:
+        return False
+    labels = [index[k] for k in fact["labels"]]
+    return (set(proof.anchors)=={child,parent,*fact["labels"]}
+            and all(isinstance(f,FieldRef) and f.owner==owner and f.name!=key
+                    for f,owner,key in zip(labels,view.sources,columns[0],strict=True)))
+
+
 def definition(text, fields):
     """Read a whole CHECK of the form (role = literal) = (typed conjunction)."""
     from ..evidence.sql_tokens import _balanced, _id, _tokens

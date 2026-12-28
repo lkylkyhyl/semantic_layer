@@ -239,7 +239,8 @@ class Programs:
                 if enabled("mc") and kind=="GUARDED_SUBTYPE" and (n:=plan.counts.get(value)):
                     field = rel.fields[col].id
                     anchors = [field]
-                    claim = dict(predicate=guard,subject=subject,keys=identity,payload=roles[1:],
+                    # View roles are canonicalized by name, including multi-digit suffixes.
+                    claim = dict(predicate=guard,subject=subject,keys=identity,payload=sorted(roles[1:]),
                                  field=field,value=value,count=n)
                     if plan_def:
                         clause,text = plan_def
