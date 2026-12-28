@@ -18,6 +18,7 @@ from ..ir import Completeness as C, SourceBindingKind as Binding
 from ..registry import _RANK
 from ..runtime.typecheck import family
 from ..solver.factors import cardinality_factor, cardinality_states
+from ..verify.indexes import qi
 from ..verify.replay import fk_domain
 from ..verify.structural import _compatible, difference_sets, equality_join, minimal_ucc
 from .keys import identifier, identifier_role, tokens
@@ -144,7 +145,7 @@ def measure(left,right,pairs,*,declared=False,match="SIMPLE",reference=True,fall
             coverage = float(stats.ind_row) if stats.ind_row is not None else None
             inclusion.update(orphans=stats.zero-stats.nulls,nulls=stats.nulls,source_distinct=lf.ndv,
                              target_nulls=rf.nulls,source_nulls=stats.nulls,max_fanout=stats.max_fanout,
-                             scope="non_null" if rf.nulls else "observed",
+                             scope="non_null" if stats.nulls or rf.nulls else "observed",
                              coverage=coverage,ind_row=coverage,matched_rows=support[0],non_null_rows=support[1],
                              ind_key=float(stats.ind_key) if stats.ind_key is not None else None)
         evidence = [ctx.evidence("IND",inclusion,anchors=(ctx.root,right.context.root),valid=valid,support=support)]
@@ -291,6 +292,10 @@ def _namespace(left,x,right,y):
     if (a==b or (a and b and a[-1]==b[-1] and a[-1] in common and len(a[-1])>2
                     and not a[-1].isnumeric())):
         return "ENTITY_NAMESPACE"
+    return _descriptor_namespace(left,x,right,y)
+
+
+def _descriptor_namespace(left,x,right,y):
     for values,taken in _matched_descriptors(left,x,right,y):
         if not values.null_count and pc.count_distinct(values).as_py()>=3 and values.equals(taken):
             return "DESCRIPTOR_NAMESPACE"
@@ -304,7 +309,7 @@ def _matched_descriptors(left,x,right,y):
     idx = None
     for col in left.columns:
         if (col in (x,y) or col not in right.fields or col in left.synthetic|right.synthetic
-                or not set(_parts(col)) & {"name","description","label","title","email"}
+                or not set(_parts(col)) & {"name","description","desc","label","caption","title","email"}
                 or not _compatible_columns(left,col,right,col)):
             continue
         if idx is None:
@@ -495,6 +500,58 @@ def _collision(left,x,right,y):
             or identifier(x) and any(k.columns==(x,) and k.valid for k in left.keys))
 
 
+def _dense_statistic(left,x,right,y):
+    """A dense surrogate range can explain inclusion of unrelated integer payloads."""
+    if (not identifier(y) or identifier(x) or identifier_role(x) or _parts(y)[-1] in {"code","ref","reference"}
+            or not left.profiles.get(x,{}).get("integer") or _match(x,y,right.name,False)
+            or _contained_role(x,y,right)):
+        return False
+    target = _integer_domain(right,y)
+    if not target or not target[2]:
+        return False
+    source = left.index.frequencies((x,))
+    # A shared suffix of table names need not imply the same namespace at
+    # different grains. Require an exact role or corroborating descriptor.
+    return (source.max_frequency>1 and _integer_domain(left,x) is not None
+            and _parts(left.name)!=_parts(right.name)
+            and not _descriptor_namespace(left,x,right,y))
+
+
+def equivalent_label_path(left,right,complete,alternate):
+    """Certify that a same-role label reaches exactly the ID's row on every hit."""
+    if (alternate.declared or complete.kind!="STRICT_FK" or alternate.kind!="PARTIAL_REF"
+            or not complete.reference or not alternate.reference
+            or any(j.guard or j.left_layout or j.right_layout for j in (complete,alternate))
+            or not complete.stats or not alternate.stats or complete.stats.zero
+            or left.context.completeness!=C.COMPLETE
+            or right.context.completeness!=C.COMPLETE):
+        return
+    # Composite paths may share context columns. Only replace one role,
+    # retaining every qualifier (including direction and role numbers).
+    a = set(complete.pairs)-set(alternate.pairs)
+    b = set(alternate.pairs)-set(complete.pairs)
+    if len(a)!=1 or len(b)!=1:
+        return
+    (key,_), = a
+    (label,_), = b
+    k,l = tokens(key),tokens(label)
+    if (len(k)<2 or not l or k[-1] not in _PROXY|{"code","ref","reference","number"}
+            or l[-1] not in {"name","label","title","description","caption"} or k[:-1]!=l[:-1]):
+        return
+    # The alternate has at most one target per row. Comparing the complete
+    # target key on that row avoids relying on similar marginal frequencies.
+    match = " AND ".join(f"l.{qi(x)} = r.{qi(y)}" for x,y in alternate.pairs)
+    differs = " OR ".join(f"l.{qi(x)} IS DISTINCT FROM r.{qi(y)}" for x,y in complete.pairs)
+    con = left.index.con
+    with bindings(con,src=left.index.data,dst=right.index.data) as (src,dst):
+        (hits,errors), = con.execute(f"SELECT count(*), count(*) FILTER (WHERE {differs}) "
+                                     f"FROM {src} l JOIN {dst} r ON {match}").fetchall()
+    if hits and hits==alternate.stats.pairs and not errors:
+        return left.context.evidence("EQUIVALENT_LABEL_PATH",
+            dict(complete=complete.pairs,alternate=alternate.pairs,matched_rows=hits),
+            anchors=(left.context.root,right.context.root),support=(hits,hits))
+
+
 def _refinements(right,relations):
     """Recover minimal two-column keys missed by the bounded global UCC search.
 
@@ -634,6 +691,8 @@ def discover_joins(relations):
         if weak:
             if _conflict(left,x,right,y):
                 risks.add("role_conflict")
+            if not risks and not generic and _dense_statistic(left,x,right,y):
+                risks.add("dense_surrogate_overlap")
             if generic and not risks:
                 ld,rd = _integer_domain(left,x),_integer_domain(right,y)
                 if all(d and d[2] for d in (ld,rd)) or _descriptor_contradiction(left,x,right,y):

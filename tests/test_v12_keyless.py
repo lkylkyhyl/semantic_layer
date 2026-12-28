@@ -5,6 +5,7 @@ import pytest
 
 from witnessgraph.build import build,compile_burr,compile_ob
 from witnessgraph.compiler.semantic import ProgramIndex
+from witnessgraph.compiler.ob_checks import _eob
 from witnessgraph.ir import Completeness, EvidenceState, SourceBindingKind
 from wg_experiments.validation.burr_reader import burr_reader
 from wg_experiments.validation.cases.helpers import files,views
@@ -136,6 +137,7 @@ def test_repeated_described_subject_beats_unique_measure_extension(tmp_path,clie
     ds, = ob["semantic_model"]["datasets"]
     assert "unique_keys" not in ds and "primary_key" not in ds
     assert r.solver.assignment[rel.id+":identity"]==rel.logical.id
+    assert "grain" not in _eob(ds)
 
 
 @pytest.mark.parametrize("client",[None,select])
@@ -186,3 +188,81 @@ def test_schema_only_role_review_names_peers_and_preserves_absence(tmp_path):
     v, = views(r,"SAME_ROW_RELATION")
     assert ProgramIndex(r.graph).fact(v,"LOGICAL_ENDPOINTS")["rows"] is None
     assert not views(r,"relationship")
+
+
+@pytest.mark.parametrize("client",[None,select])
+def test_logical_subject_and_physical_fact_grain_coexist(tmp_path,client):
+    r,ob,doc = release(tmp_path,"CREATE TABLE logs(item_id text,item_name text,year int,quantity int);",
+        {"logs":"item_id,item_name,year,quantity\nX,x,2020,3\nY,y,2020,3\nX,x,2021,5\nY,y,2021,5\n"},client)
+    ds, = ob["semantic_model"]["datasets"]
+    assert doc["classes"][0]["id"]=="/@@logs.item_id@@"
+    assert _eob(ds)["grain_unique"] and set(_eob(ds)["grain"])=={"item_id","year"}
+    assert "primary_key" not in ds and "unique_keys" not in ds
+    assert any(c.get("identify_by")==["by_item_id"] for c in ob["ontology"]["ontology"])
+    rel, = r.pool.relations
+    assert r.solver.assignment[rel.id+":identity"] == rel.logical.id
+
+
+def test_verified_target_composite_survives_logical_identity(tmp_path):
+    r,ob,doc = release(tmp_path,
+        "CREATE TABLE people(person_id text,person_name text,zone text,district text);"
+        "CREATE TABLE entries(entry_id int primary key,person_id text,zone text,"
+        "FOREIGN KEY(person_id,zone) REFERENCES people(person_id,zone));",
+        {"people":"person_id,person_name,zone,district\nA,Al,N,d1\nA,Al,S,d2\nB,Bo,N,d1\nB,Bo,S,d2\n",
+         "entries":"entry_id,person_id,zone\n1,A,N\n2,B,N\n3,A,S\n4,B,S\n5,A,N\n"})
+    ds = next(d for d in ob["semantic_model"]["datasets"] if d["name"]=="people")
+    assert _eob(ds)["grain_unique"] and set(_eob(ds)["grain"])=={"person_id","zone"}
+    assert any(c.get("identify_by")==["by_person_id"] for c in ob["ontology"]["ontology"])
+    assert any(c["id"]=="/@@people.person_id@@" for c in doc["classes"])
+
+
+@pytest.mark.parametrize("level,years",[(Completeness.SAMPLE,[2020,2020,2021,2021]),
+                                         (Completeness.COMPLETE,[None,2020,2021,2021])])
+def test_nullable_or_partial_ucc_is_not_promoted(tmp_path,level,years):
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+    from witnessgraph.registry import SourceRegistry
+    data = pa.table(dict(item_id=["X","Y","X","Y"],item_name=["x","y","x","y"],year=years))
+    pq.write_table(data,tmp_path/"logs.parquet")
+    reg = SourceRegistry(tmp_path).scan(completeness=level)
+    result = build(reg)
+    assert result.pool.relations[0].logical
+    ds, = compile_ob(result,OfficialOB(reg)).project(result.graph).documents["semantic_model"]["datasets"]
+    assert not _eob(ds).get("grain_unique") and "unique_keys" not in ds
+
+
+def test_ambiguous_calendar_extensions_are_not_selected_by_order(tmp_path):
+    _,ob,_ = release(tmp_path,"CREATE TABLE rows(item_id text,item_name text,start_year int,end_year int);",
+        {"rows":"item_id,item_name,start_year,end_year\nA,Al,2010,2020\nB,Bo,2010,2020\n"
+                "A,Al,2011,2021\nB,Bo,2011,2021\n"})
+    ds, = ob["semantic_model"]["datasets"]
+    assert not _eob(ds).get("grain_unique")
+
+
+@pytest.mark.parametrize("second,allowed", [("district",True), ("quantity",False)])
+def test_incoming_key_can_be_independent_of_logical_subject_but_not_a_measure(tmp_path,second,allowed):
+    ddl = (f"CREATE TABLE assignments(person_id text,person_name text,zone text,{second} int);"
+           f"CREATE TABLE entries(entry_id int primary key,zone text,{second} int,"
+           f"FOREIGN KEY(zone,{second}) REFERENCES assignments(zone,{second}));")
+    data = {"assignments":f"person_id,person_name,zone,{second}\nA,Al,N,1\nA,Al,N,2\nB,Bo,S,1\nB,Bo,S,2\n",
+            "entries":f"entry_id,zone,{second}\n1,N,1\n2,N,2\n3,S,1\n4,S,2\n5,N,1\n"}
+    r,ob,_ = release(tmp_path,ddl,data)
+    rel = next(t for t in r.pool.relations if t.name=="assignments")
+    assert r.solver.assignment[rel.id+":identity"] == rel.logical.id
+    ds = next(d for d in ob["semantic_model"]["datasets"] if d["name"]=="assignments")
+    assert any(c.get("identify_by")==["by_person_id"] for c in ob["ontology"]["ontology"])
+    if allowed:
+        assert _eob(ds)["grain_unique"] and set(_eob(ds)["grain"])=={"zone",second}
+    else:
+        assert "grain" not in _eob(ds)
+
+
+def test_semantic_missing_value_cannot_complete_a_physical_grain(tmp_path):
+    _,ob,_ = release(tmp_path,
+        "CREATE TABLE assignments(person_id text,person_name text,zone text);"
+        "CREATE TABLE entries(entry_id int primary key,person_id text,zone text,"
+        "FOREIGN KEY(person_id,zone) REFERENCES assignments(person_id,zone));",
+        {"assignments":"person_id,person_name,zone\nA,Al,N\nA,Al,S\nB,Bo,N\nB,Bo,?\n",
+         "entries":"entry_id,person_id,zone\n1,A,N\n2,B,N\n3,A,S\n4,A,N\n"})
+    ds = next(d for d in ob["semantic_model"]["datasets"] if d["name"]=="assignments")
+    assert "grain" not in _eob(ds)

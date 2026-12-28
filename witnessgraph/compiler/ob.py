@@ -117,6 +117,13 @@ def _parse(binding):
     return kind, parse, raw
 
 
+def _set_grain(ds, columns, unique):
+    """Physical grain is independent of any mapped entity's identity."""
+    if not isinstance(unique,bool):
+        raise ValueError("grain_unique must be boolean")
+    ds["custom_extensions"] = extension(**(_eob(ds) | dict(grain=list(columns),grain_unique=unique)))
+
+
 def _dataset(name, binding, keys, inferred=None):
     kind, parse, raw = _parse(binding)
     t = binding.members[0]
@@ -156,9 +163,9 @@ def _dataset(name, binding, keys, inferred=None):
         ds["primary_key"] = list(keys["primary_key"])
     if "unique_keys" in keys:
         ds["unique_keys"] = [list(k) for k in keys["unique_keys"]]
-    if "grain" in keys:
-        ext.update(grain=list(keys["grain"]), grain_unique=bool(keys.get("grain_unique", False)))
     ds["custom_extensions"] = extension(**ext)
+    if "grain" in keys:
+        _set_grain(ds,keys["grain"],keys.get("grain_unique",False))
     return ds
 
 

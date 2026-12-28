@@ -21,7 +21,7 @@ from ..verify.indexes import qi
 from ..verify.structural import equality_join
 from .bundles import joint_projections
 from .keys import identifier, tokens
-from .measures import aggregate, numeric_value
+from .measures import Measure, aggregate, numeric_value
 
 NA_TOKENS = ("", "-", "?", "n/a", "na", "null", "none", "nan", "unknown")
 
@@ -541,7 +541,7 @@ def discover_guards(rel,missing):
 def _measure_fields(rel,discriminators):
     # Projection runs after the index is closed. Verify each member separately
     # because a folded scan can become several datasets on export.
-    candidates = {}
+    candidates, small_domains = {}, {}
     for col,f in rel.fields.items():
         if col in discriminators or identifier(col) or type_family(f)=="BOOL":
             continue
@@ -553,22 +553,38 @@ def _measure_fields(rel,discriminators):
         if not aggregate(f.raw,unit):
             continue
         if facts and (facts.numeric or facts.formatted):
-            candidates[col] = (unit,facts.formatted,tuple(facts.items.get("na_values",())))
+            items = facts.confirmed_items()
+            missing = tuple(items.get("na_values",()))
+            domain = [x.strip() for x in facts.domain if not missing_token(x) and x not in missing]
+            if domain and all(re.fullmatch(r"[+-]?\d+(?:\.0+)?",x) for x in domain):
+                size = len({int(x.partition(".")[0]) for x in domain})
+                if size<=32:
+                    small_domains[col] = size
+            candidates[col] = Measure(unit,facts.formatted,missing,
+                categorical=bool(facts.codes or items.get("value_labels") or _declared_domain(rel,col)),
+                padded=any(re.match(r"[+-]?0\d",x) for x in domain))
         elif not facts and type_family(f)=="NUMERIC":
-            candidates[col] = (unit,False,())
+            candidates[col] = Measure(unit,False,())
     if not candidates:
         return
-    expressions = [numeric_value(qi(c),formatted,missing) for c,(_,formatted,missing) in candidates.items()]
-    checks = ",".join(f"isfinite(avg({s})) AND isfinite(sum({s}))" for s in expressions)
+    checks = []
+    for c,m in candidates.items():
+        s = numeric_value(qi(c),m.formatted,m.missing)
+        checks.append(f"isfinite(avg({s})) AND isfinite(sum({s}))")
+        # Count actual numerical observations. Missing tokens and physical
+        # nulls supply no evidence of a repeated scale.
+        checks.append(f"count({s}) > {small_domains[c]}" if c in small_domains else "false")
     offset = 0
     for member in rel.members:
         data = rel.index.data.slice(offset,member.rows)
         offset += member.rows
         if member.rows:
-            verified, = rel.index.con.from_arrow(data.select(list(candidates))).aggregate(checks).fetchall()
-            member.tags["numeric_measures"] = {c:candidates[c] for c,ok in zip(candidates,verified) if ok}
+            row, = rel.index.con.from_arrow(data.select(list(candidates))).aggregate(",".join(checks)).fetchall()
+            member.tags["numeric_measures"] = {
+                c:candidates[c]._replace(repeated_integers=repeated)
+                for c,ok,repeated in zip(candidates,row[::2],row[1::2],strict=True) if ok}
             member.tags["nullable_measures"] = tuple(c for c in member.tags["numeric_measures"]
-                if data[c].null_count and not candidates[c][2])
+                if data[c].null_count and not candidates[c].missing)
 
 
 def boolean_families(rel):
@@ -602,6 +618,23 @@ def boolean_families(rel):
 
 
 def _structures(pool,rel,references):
+    if rel.logical and rel.context.completeness==C.COMPLETE:
+        # Preserve structural support before the index closes. These facts
+        # do not participate in the choice of a business identifier.
+        dimensions, excluded = [], []
+        for c,facts in rel.attributes.items():
+            items = facts.confirmed_items()
+            if items.get("na_values") or rel.profiles.get(c,{}).get("blank") or items.get("unit"):
+                excluded.append(c)
+            elif facts.temporal or items.get("value_labels") or _declared_domain(rel,c):
+                dimensions.append(c)
+            elif tokens(c)[-1:]==("year",) and rel.profiles.get(c,{}).get("integer"):
+                years = pc.cast(rel.index.data[c],pa.string())
+                if pc.all(pc.match_substring_regex(years,r"^[1-9][0-9]{3}$")).as_py():
+                    dimensions.append(c)
+        for member in rel.members:
+            member.tags["grain_dimensions"] = tuple(dimensions)
+            member.tags["grain_excluded"] = tuple(excluded)
     if families:=boolean_families(rel):
         pool.boolean_families[rel.id] = families
     _measure_fields(rel,rel.guards)
@@ -815,6 +848,28 @@ def _independent_lookups(items,by_id,paths):
     return proven
 
 
+def _demote_equivalent_paths(pool,by_id):
+    """Keep raw alternatives and their evidence, conditional on actual selection."""
+    from .joins import equivalent_label_path
+    complete,partial = defaultdict(list),[]
+    for slot in pool.links:
+        for item in pool.choices[slot].values.values():
+            if item and item.kind=="STRICT_FK":
+                complete[item.left,item.right].append((slot,item))
+            elif item and item.kind=="PARTIAL_REF" and not item.declared:
+                partial.append((slot,item))
+    for slot,alternate in partial:
+        left,right = by_id[alternate.left],by_id[alternate.right]
+        for other,full in complete[left.id,right.id]:
+            if slot==other:
+                continue
+            proof = equivalent_label_path(left,right,full,alternate)
+            if proof:
+                pool.choices[slot].evidence += (proof,)
+                pool.factors.append(tabulate(pool.domains,(other,slot),
+                    lambda a,b: None if a==full.id and b==alternate.id else ZERO))
+
+
 def generate(relations,joins):
     joins,stars = _stars(relations,joins)
     pool = Pool(tuple(relations),tuple(joins))
@@ -867,6 +922,7 @@ def generate(relations,joins):
                 (item.declared or not unresolved and item.kind=="STRICT_FK")):
             outgoing[item.left].append((key,item))
         _hierarchy(pool,rel,key,item,by_id[item.right],eligible)
+    _demote_equivalent_paths(pool,by_id)
     for rel in relations:
         for bundle in rel.bundles:
             if bundle.mode!="TRANSPOSE_TABLE":

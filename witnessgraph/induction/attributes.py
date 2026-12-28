@@ -17,6 +17,11 @@ class ColumnItems:
     unit_symbol: str | None
     origin: str
     extra: dict
+    omitted: frozenset = frozenset()
+
+    @property
+    def candidate_count(self):
+        return len(self.facts)-len(self.omitted)+bool(self.codes)+bool(self.unit_symbol)
 
 
 def _explicit_symbol(field):
@@ -46,12 +51,14 @@ def field_items(reg,rel,refs,observations,dictionary,units):
     for key in refs[1:]:
         f = reg.symbols[key]
         local = rel.attributes[f.name]
-        facts = local.items.copy()
-        extra = {}
+        observed,extra = {},{}
+        conflicts = set(local.conflict)
         anchors = [f.id]
         for items,origins in observations.get(f.id,()):
             anchors.extend(origins)
-            facts.update(items)
+            conflicts.update(k for k,v in items.items() if k in observed and observed[k]!=v)
+            observed.update(items)
+        facts = observed | local.confirmed_items()
         if f.id in dictionary and "value_labels" not in local.conflict:
             mapping,doc,_ = dictionary[f.id]
             labels = _document_pairs(mapping,local.domain)
@@ -71,7 +78,12 @@ def field_items(reg,rel,refs,observations,dictionary,units):
                 extra["unit"] = doc
             else:
                 facts.pop("unit",None)
-        candidates = facts.copy()
+        # Keep the full facts for grounding and code/symbol eligibility. Only
+        # skip an identical, uncontested assertion already published at L0.
+        omitted = frozenset(k for k in ("unit","na_values","value_labels")
+                            if k in facts and k in observed and facts[k]==observed[k]
+                            and k not in conflicts and extra.get(k) is None)
+        candidates = {k:v for k,v in facts.items() if k not in omitted}
         codes = local.codes if (len(local.codes)<=16 and "value_labels" not in facts and
                                 "value_labels" not in local.conflict) else ()
         if codes:
@@ -104,7 +116,7 @@ def field_items(reg,rel,refs,observations,dictionary,units):
             visible["enum"] = {"domain_size":len(visible["enum"])}
         text = canonical_json([key,visible])
         origin = reg.add_evidence(ev,"DDL" if declared else "DOC" if extra else "STAT",text)
-        result[key] = ColumnItems(f,facts,codes,symbol,origin,extra)
+        result[key] = ColumnItems(f,facts,codes,symbol,origin,extra,omitted)
     return result
 
 
@@ -141,6 +153,8 @@ def _decode(item, pairs):
 
 
 def accepted(item,kind,proposed):
+    if kind in item.omitted:
+        return None
     default = item.facts.get(kind)
     if proposed is None:
         return default
@@ -153,7 +167,7 @@ def accepted(item,kind,proposed):
         if default is not None:
             return default if len(proposed)==len(default) and dict(proposed)==default else None
         return _decode(item,proposed)
-    if kind=="na_values" and default and set(proposed)<=set(default):
+    if kind=="na_values" and default and proposed and set(proposed)<=set(default):
         return sorted(set(proposed))
     if kind=="enum" and default and set(proposed)==set(default):
         return default
@@ -170,7 +184,7 @@ def selections(task,response,info):
         # still get separate decisions, counterexamples, and acceptance.
         if not reg.options[response["pick"]].patch.metadata:
             return
-        rows = [(s,k,c.origin) for s,c in items.items() for k in c.facts]
+        rows = [(s,k,c.origin) for s,c in items.items() for k in c.facts if k not in c.omitted]
     else:
         rows = []
         for i,row in enumerate(response["items"]):

@@ -354,6 +354,38 @@ def test_program_entity_preserves_all_label_batches(tmp_path, monkeypatch):
                                 for c, f in rel.fields.items()}
 
 
+def test_profile_keeps_unconfirmed_constraint_after_skipping_observed_facts(tmp_path, monkeypatch):
+    from wg_experiments.validation.cases.helpers import files
+    monkeypatch.setenv("WG_M2", "1")
+    monkeypatch.setenv("WG_M2_PROFILE", str(Path(__file__).resolve().parents[1] / "m2_profile_v3.json"))
+    monkeypatch.setenv("WG_M2_BUDGET_RATIO", "0")
+    registry = files(tmp_path, {
+        "observations.csv": "record_id,amount_usd,mass_kg\n1,4,30\n2,6,?\n3,4,15\n4,6,25\n",
+        "schema.sql": "CREATE TABLE observations(record_id INT PRIMARY KEY,amount_usd INT "
+                      "CHECK(amount_usd IN ('4','6')),mass_kg INT);",
+    })
+    calls = []
+
+    def choose(req, **kwargs):
+        calls.append((req, kwargs))
+        return {"pick": "o0", "cite": ["e0"], "alt": []}
+
+    result = build(registry, mode="wg_27b_strict", llm_client=choose, workers=1)
+    (request, options), = calls
+    assert options == {"action": "27B"} and request["task"] == "AttrSemanticsExtraction"
+    assert [json.loads(e[2])[1] for e in request["evidence"][1:]] == [{"enum": ["4", "6"]}]
+    info = result.epochs[1].telemetry
+    assert {d["reason"] for d in info["m2_router"]["decisions"]} == {"program_entity_name", "protected_structure"}
+    assert info["attribute_items"] == dict(candidates=1, proposed=1, accepted=1, rejected=0)
+    index = ProgramIndex(result.graph)
+    rel, = result.pool.relations
+    amount, mass = (rel.fields[n].id for n in ("amount_usd", "mass_kg"))
+    assert index.observed == {amount: {"unit": "usd"}, mass: {"unit": "kg", "na_values": ["?"]}}
+    assert index.properties[amount]["enum"] == ["4", "6"]
+    entity, = (v for v in index.views if v.kind == "entity")
+    assert index.annotations[entity.id]["label"] == "Observation"
+
+
 def test_program_entity_requires_a_grounded_name(tmp_path):
     (tmp_path / "orders.csv").write_text("id,quantity\n1,3\n2,5\n")
     result = build(SourceRegistry(tmp_path).scan())

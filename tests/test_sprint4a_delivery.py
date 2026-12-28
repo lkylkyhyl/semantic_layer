@@ -27,6 +27,28 @@ def scalar_contract(dtype):
                 catalog=[dict(id="q",name="query amount",kind="constraint")])
 
 
+@pytest.mark.parametrize("view",["readable","readable_indexed"])
+def test_displayed_catalog_title_resolves_only_when_unique(view):
+    doc = dict(nodes=[dict(id="rule",op="LIT",args=[1],kind="scalar_rule",null_policy="WILDCARD")],
+               catalog=[dict(id="entry",root="rule",name="Rate",aliases=["cost rule"],kind="constraint")])
+    layer = WitnessGraphLayer(doc,view)
+    item, = layer.browse()["items"]
+    assert item["name"]!="Rate"
+    for mention in (item["name"].swapcase(),"Rate","COST RULE","entry","rule"):
+        answer = layer.resolve(mention)
+        assert answer["complete"] and answer["delivery"]["returned_roots"]==["rule"]
+    assert not WitnessGraphLayer(doc,"raw").resolve(item["name"])["complete"]
+
+    doc["nodes"].append(dict(doc["nodes"][0],id="other"))
+    doc["catalog"].append(dict(id="duplicate",root="other",name="rate",kind="constraint"))
+    ambiguous = WitnessGraphLayer(doc,view)
+    assert len({row["name"].casefold() for row in ambiguous.browse()["items"]})==1
+    missing = ambiguous.resolve(item["name"])
+    assert not missing["complete"] and not missing["delivery"]["returned_roots"]
+    assert missing["missing"]==[item["name"]]
+    assert ambiguous.resolve("entry")["delivery"]["returned_roots"]==["rule"]
+
+
 @pytest.mark.parametrize("dtype,valid,invalid",[
     ("DECIMAL", ["2.1",Decimal("4.2"),1,1.25], ["bad",True,[],float("nan"),"NaN","1e999"]),
     ("DECIMAL(5,2)", ["9.87","999.99","999.9900"], ["1000","1.234",1000]),

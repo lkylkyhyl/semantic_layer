@@ -127,6 +127,7 @@ def check_documents(doc, datatypes):
                 _sql(dialect["expression"])
         for key in [ds.get("primary_key", []), *ds.get("unique_keys", []), ext.get("grain", [])]:
             require(isinstance(key, list) and set(key) <= fields[name] and len(key) == len(set(key)), "invalid key")
+        require(isinstance(ext.get("grain_unique",False),bool),"invalid grain uniqueness")
         if ext.get("grain_unique"):
             require(ext.get("grain"), "missing grain")
     _source_dependencies(sm["datasets"])
@@ -184,6 +185,11 @@ def check_documents(doc, datatypes):
         ext = _eob(r)
         require(ext.get("cardinality") in ("one_to_one","one_to_many","many_to_one","many_to_many"), "cardinality")
         require(ext.get("join_type") in ("equi", "non_equi"), "invalid join type")
+        if "source_filter" in ext:
+            predicate = _sql(ext["source_filter"])
+            source = {r["from"]+"."+c for c in fields[r["from"]]}
+            require(ext["join_type"]=="non_equi" and _sql(ext.get("condition")).endswith(f" AND ({predicate})")
+                    and set() < _references(predicate) <= source,"invalid join source filter")
         if ext["join_type"] == "non_equi":
             condition = _sql(ext.get("condition"))
             for l, u in zip(a, b):
@@ -375,7 +381,7 @@ def _check_layout(con,name,ext,binding,n):
 def check_execution(con, doc, bindings, official, samples, prefixes=None):
     sm, on, mp = (doc[k] for k in ("semantic_model", "ontology", "mapping"))
     rows, verified = {}, set()
-    prefix_rows,layouts = {},{}
+    prefix_rows,layouts,grains = {},{},{}
     def unique(table,cols,nulls):
         key = table,tuple(sorted(cols))
         if (key,False) not in verified and (key,nulls) not in verified:
@@ -414,6 +420,7 @@ def check_execution(con, doc, bindings, official, samples, prefixes=None):
             unique(table, ds["primary_key"], False)
         if ext.get("grain_unique"):
             unique(table, ext["grain"], False)
+            grains[name] = ext["grain"]
         for key in ds.get("unique_keys", ()):
             unique(table, key, True)
     matches = {}
@@ -426,15 +433,22 @@ def check_execution(con, doc, bindings, official, samples, prefixes=None):
             pred = _aliases(pred,r)
         sql = f"SELECT count(*) FROM core.{quote(left)} l JOIN core.{quote(right)} r ON {pred}"
         matches[r["name"]] = _scalar(con, sql)
-        if ext.get("reference_kind") in ("PARTIAL_REF","NULLABLE_LOOKUP") and "coverage" in ext:
-            where = " AND ".join(quote(c)+" IS NOT NULL" for c in r["from_columns"])
-            total = _scalar(con, f"SELECT count(*) FROM core.{quote(left)} WHERE {where}")
+        scoped = ext.get("reference_kind") in ("PARTIAL_REF","NULLABLE_LOOKUP") and "coverage" in ext
+        if scoped or "source_nulls" in ext:
+            present = " AND ".join(quote(c)+" IS NOT NULL" for c in r["from_columns"])
+            where = " WHERE "+ext["source_filter"] if "source_filter" in ext else ""
+            size,total = con.execute(f"SELECT count(*),count(*) FILTER (WHERE {present}) "
+                                     f"FROM core.{quote(left)}{where}").fetchone()
+            if "source_nulls" in ext:
+                require(size-total==ext["source_nulls"],"nullable source scope changed")
+        if "target_nulls" in ext:
+            present = " AND ".join(quote(c)+" IS NOT NULL" for c in r["to_columns"])
+            nonnull = _scalar(con,f"SELECT count(*) FROM core.{quote(right)} WHERE {present}")
+            require(rows[right]-nonnull==ext["target_nulls"],"nullable lookup scope changed")
+        if scoped:
             matched = matches[r["name"]]
             if ext["reference_kind"]=="NULLABLE_LOOKUP":
-                present = " AND ".join(quote(c)+" IS NOT NULL" for c in r["to_columns"])
-                nonnull = _scalar(con,f"SELECT count(*) FROM core.{quote(right)} WHERE {present}")
-                require(rows[left]-total==ext["source_nulls"] and rows[right]-nonnull==ext["target_nulls"],
-                        "nullable lookup scope changed")
+                require("source_nulls" in ext and "target_nulls" in ext,"missing nullable lookup scope")
             require(total and total-matched==ext.get("orphans") and matched/total==ext["coverage"],
                     "partial reference coverage changed during projection")
         for ds, cols, card in zip((left,right), (r["from_columns"],r["to_columns"]), ext["cardinality"].split("_to_")):
@@ -465,5 +479,5 @@ def check_execution(con, doc, bindings, official, samples, prefixes=None):
         value,equivalent = con.execute(sql).fetchone()
         require(equivalent, "metric changed under identifier quoting")
         metrics[metric["name"]] = value
-    return dict(rows=rows, eof_equivalent=prefix_rows, layouts=layouts, matches=matches, requires=_check_requires(con, on, mp, samples),
+    return dict(rows=rows, verified_grains=grains, eof_equivalent=prefix_rows, layouts=layouts, matches=matches, requires=_check_requires(con, on, mp, samples),
                 conditional_rows=conditions, metrics=metrics)

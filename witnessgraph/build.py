@@ -9,7 +9,7 @@ import duckdb
 import pyarrow as pa
 
 from .candidates.bundles import discover_bundles
-from .candidates.attributes import observe_attributes
+from .candidates.attributes import ground_numeric_attributes, observe_attributes
 from .candidates.contracts import synthesize
 from .candidates.joins import discover_joins, discover_logical
 from .candidates.keys import Context, Relation, discover_keys
@@ -108,6 +108,7 @@ def _full(dm,con):
             del missing
             if len(rel.members)==1 and not rel.ddl:
                 rel.diagnostics["transpose"] = transpose_candidate(rel.members[0])
+        ground_numeric_attributes(relations,dm.recovered)
         times["keys_bundles"] = perf_counter()-start
         start = perf_counter()
         joins = discover_joins(relations)

@@ -5,22 +5,25 @@ Protocol guarantees:
 2. Symmetric single-question protocol (`--max-batch-size 1`, `max_turns=8`, plus identical final-turn output-file
    guard across `none`, `pred:wg_27b_auto-qwen27b`, and `gold`) so multi-question lakes in FDABench/KramaBench
    never starve later questions of turns.
-3. Complete structured Ossie YAML preview: parses all 3 YAML files (`semantic_model.yaml`, `ontology.yaml`,
-   `mapping.yaml`) identically for `pred` and `gold` instead of truncating raw YAML at char 4500, surfacing all
-   datasets (raw paths, parse hints, PKs/unique keys, PERIOD/TRANSPOSE layout views, field units/labels/NA codes),
-   all relationships (with exact vs PARTIAL_REF distinction and automatic Chasm/Fan-Out warnings), and metrics.
+3. Bounded structured preview of the three sanitized Ossie YAML files, rendered identically for both arms.
 4. Unmodified official scoring: invokes `eob_t2.evaluate` and `score_t2_official.py` (10,000-permutation paired test).
 """
 from __future__ import annotations
 
 import argparse
-from collections import defaultdict
+from collections import defaultdict, deque
 from concurrent.futures import ThreadPoolExecutor, as_completed
+import csv
+import hashlib
+import http.client
 import json
+import math
 import os
 from pathlib import Path
 import re
+import selectors
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -30,21 +33,19 @@ import yaml
 
 from ..validation.isolated import ROOT
 from ..validation.official import BASE, FOLLOWUP, LAKES, O
-from .phase3 import PYTHON, save
+from .phase3 import PYTHON, fingerprint, save
 
 T2_BLIND = FOLLOWUP / "OntologyBench-Data/downstream/questions_blind.jsonl"
 T2_GOLD_QUESTIONS = FOLLOWUP / "OntologyBench-Data/downstream/questions.jsonl"
 AGENT_PY = FOLLOWUP / ".home/envs/agent/bin/python"
-SCRATCH_T2 = Path("/tmp/yanmy_wg_datasets/ob_t2_work")
-_LOCK = Lock()
-
-_MEASURE_WORDS = {
-    "amount", "amt", "price", "cost", "total", "sum", "count", "cnt", "num", "qty", "quantity",
-    "score", "points", "pts", "runs", "wickets", "lost", "won", "wins", "losses", "goals",
-    "assists", "minutes", "seconds", "rank", "rating", "age", "weight", "height", "level",
-    "rate", "ratio", "pct", "percent", "salary", "revenue", "profit", "value", "volume",
-}
-_ID_SUFFIXES = ("id", "_key", "_code", "_no", "_num", "uuid", "guid", "_ref", "_fk", "_pk", "code", "key")
+SCRATCH_T2 = ROOT / ".tmp" / "ob_t2_work"
+_RESOLVE_LOCK = Lock()
+_TOOL_TIMEOUT = 45
+_STDOUT_LIMIT = 4000
+_STDERR_LIMIT = 1400
+_MODEL = "qwen27b"
+_COMPLETION_OPTIONS = dict(max_tokens=2048, temperature=0.0)
+_MODEL_TIMEOUT = 180.0
 
 
 def _load_blind_questions(smoke: bool = False) -> list[dict]:
@@ -52,12 +53,7 @@ def _load_blind_questions(smoke: bool = False) -> list[dict]:
     for r in rows:
         if {"gt", "gt_tables", "gt_files", "gt_variants", "orig_gt"} & r.keys():
             raise PermissionError("Ground-truth field detected in blind T2 file!")
-    if smoke:
-        picked = [r for r in rows if r["qid"] in ("106024162", "107951886")]
-        if len(picked) < 2:
-            picked = rows[:2]
-        return picked
-    return rows
+    return rows[:2] if smoke else rows
 
 
 _TOOL_RUN_PYTHON = {
@@ -73,21 +69,33 @@ _TOOL_RUN_PYTHON = {
             "type": "object",
             "properties": {"code": {"type": "string", "description": "Self-contained Python 3 script to execute"}},
             "required": ["code"],
+            "additionalProperties": False,
         },
     },
 }
 
 
-def _exec_python_in_workdir(code: str, workdir: Path, timeout_s: int = 45) -> str:
+def _exec_python_in_workdir(code: str, workdir: Path, timeout_s: int = _TOOL_TIMEOUT, *,
+                            read_lake: Path) -> dict:
+    from eob_t1.sandbox import Profile, python_roots, wrap
+    if (workdir/"lake").resolve(strict=True) != read_lake.resolve(strict=True):
+        raise ValueError("Unexpected tool lake link")
+    scratch, output = workdir / "tmp", workdir / "out"
+    for path in (scratch, output):
+        if path.is_symlink():
+            raise ValueError("Unexpected tool directory link")
+        path.mkdir(exist_ok=True)
     py = str(AGENT_PY if AGENT_PY.is_file() else PYTHON)
     script_file = workdir / "_step_exec.py"
-    script_file.write_text(code, encoding="utf-8")
+    script_file.unlink(missing_ok=True)
+    with script_file.open("x", encoding="utf-8") as script:
+        script.write(code)
     env = {
         "PATH": f"{Path(py).parent}:/usr/local/bin:/usr/bin:/bin",
-        "HOME": str(workdir),
-        "TMPDIR": str(workdir),
-        "TEMP": str(workdir),
-        "TMP": str(workdir),
+        "HOME": str(scratch),
+        "TMPDIR": str(scratch),
+        "TEMP": str(scratch),
+        "TMP": str(scratch),
         "PYTHONDONTWRITEBYTECODE": "1",
         "PYTHONNOUSERSITE": "1",
         "OPENBLAS_NUM_THREADS": "1",
@@ -95,21 +103,128 @@ def _exec_python_in_workdir(code: str, workdir: Path, timeout_s: int = 45) -> st
         "LANG": "C.UTF-8",
     }
     try:
-        proc = subprocess.run(
-            [py, "-B", str(script_file)],
-            cwd=str(workdir),
-            env=env,
-            capture_output=True,
-            text=True,
-            timeout=timeout_s,
-        )
-        out = (proc.stdout or "") + ("\n[STDERR]\n" + proc.stderr if proc.stderr else "")
-        out = out.strip() or "(no stdout)"
-        return f"exit_code={proc.returncode}\n{out[:5500]}"
-    except subprocess.TimeoutExpired:
-        return f"exit_code=124\nTimeoutExpired after {timeout_s}s"
+        command = [py, "-B", str(script_file)]
+        profile = Profile(read_roots=[str(workdir), str(read_lake.resolve()), *python_roots(py)],
+                          write_roots=[str(output), str(scratch)], network="deny", cwd=str(workdir))
+        with tempfile.TemporaryDirectory(dir=workdir.parent, prefix="profile_") as directory:
+            command = wrap(command, profile, directory, backend="landlock")
+            result = _tool_result(command, workdir, env, timeout_s)
+            failed = result["exit_code"] == 125 and result["stderr"].startswith("SANDBOX_SETUP_FAILED:")
+            result["isolation"] = "failed" if failed else "landlock"
+            return result
     finally:
         script_file.unlink(missing_ok=True)
+
+
+def _tool_result(command, workdir, env, timeout_s):
+    """Drain both pipes without buffering unbounded output in memory or on disk."""
+    stdout, stderr = bytearray(), bytearray()
+    with subprocess.Popen(command, cwd=workdir, env=env, stdin=subprocess.DEVNULL, start_new_session=True,
+                          stdout=subprocess.PIPE, stderr=subprocess.PIPE) as proc, selectors.DefaultSelector() as pipes:
+        pipes.register(proc.stdout, selectors.EVENT_READ, (stdout, _STDOUT_LIMIT))
+        pipes.register(proc.stderr, selectors.EVENT_READ, (stderr, _STDERR_LIMIT))
+        deadline = perf_counter()+timeout_s
+        try:
+            while pipes.get_map():
+                remaining = deadline-perf_counter()
+                if remaining <= 0:
+                    raise subprocess.TimeoutExpired(command, timeout_s)
+                for key, _ in pipes.select(remaining):
+                    buf, limit = key.data
+                    chunk = key.fileobj.read1(65536)
+                    if not chunk:
+                        pipes.unregister(key.fileobj)
+                    elif len(buf) <= limit:
+                        buf.extend(chunk[:limit+1-len(buf)])
+            proc.wait(timeout=max(0, deadline-perf_counter()))
+            exit_code, timed_out = proc.returncode, False
+        except subprocess.TimeoutExpired:
+            # Descendants may still hold pipes or be writing output files.
+            try:
+                os.killpg(proc.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            proc.wait()
+            exit_code, timed_out = 124, True
+    return dict(exit_code=exit_code, timed_out=timed_out,
+                stdout=stdout[:_STDOUT_LIMIT].decode("utf-8", "replace"),
+                stderr=stderr[:_STDERR_LIMIT].decode("utf-8", "replace"),
+                stdout_truncated=len(stdout)>_STDOUT_LIMIT, stderr_truncated=len(stderr)>_STDERR_LIMIT)
+
+
+def _strict_json(raw):
+    def unique(pairs):
+        obj = {}
+        for k, v in pairs:
+            if k in obj:
+                raise ValueError("duplicate JSON key")
+            obj[k] = v
+        return obj
+
+    def invalid_constant(_):
+        raise ValueError("non-finite JSON number")
+
+    def finite_float(token):
+        number = float(token)
+        if not math.isfinite(number):
+            invalid_constant(token)
+        return number
+
+    return json.loads(raw, object_pairs_hook=unique, parse_constant=invalid_constant, parse_float=finite_float)
+
+
+def _tool_code(call):
+    fn = call.get("function")
+    if (call.get("type", "function") != "function" or not isinstance(fn, dict)
+            or fn.get("name") != "run_python"):
+        raise ValueError("expected the run_python function")
+    args = fn.get("arguments")
+    if isinstance(args, str):
+        args = _strict_json(args)
+    if not isinstance(args, dict) or set(args) != {"code"}:
+        raise ValueError("arguments must be a JSON object containing only code")
+    if not isinstance(args["code"], str) or not args["code"].strip():
+        raise ValueError("code must be a nonempty string")
+    return args["code"]
+
+
+def _dispatch_tool(call, work, lake, *, turn, final):
+    """One transport and execution contract for every turn, including the guard."""
+    fn = call.get("function")
+    entry = dict(turn=turn, final=final, tool_call_id=call["id"],
+                 name=fn.get("name") if isinstance(fn, dict) else None,
+                 parse_status="ok", execution_status="not_executed", isolation="not_executed",
+                 exit_code=None, timed_out=False, stdout="", stderr="",
+                 stdout_truncated=False, stderr_truncated=False)
+    try:
+        code = _tool_code(call)
+    except (ValueError, RecursionError) as exc:
+        entry.update(parse_status="error", stderr=f"Tool argument error: {exc}"[:_STDERR_LIMIT])
+    else:
+        try:
+            entry.update(_exec_python_in_workdir(code, work, timeout_s=_TOOL_TIMEOUT, read_lake=lake))
+            if entry["isolation"] == "failed":
+                entry["execution_status"] = "isolation_error"
+            elif entry["timed_out"]:
+                entry["execution_status"] = "timeout"
+            else:
+                entry["execution_status"] = "ok" if entry["exit_code"] == 0 else "error"
+        except (OSError, RuntimeError, ValueError, ImportError, subprocess.SubprocessError) as exc:
+            entry.update(execution_status="launch_error", isolation="failed",
+                         stderr=f"Tool launch error: {type(exc).__name__}: {exc}"[:_STDERR_LIMIT])
+    entry["truncated"] = entry["stdout_truncated"] or entry["stderr_truncated"]
+    lines = [f"exit_code={entry['exit_code']} status={entry['execution_status']}"]
+    if entry["timed_out"]:
+        lines.append(f"TimeoutExpired after {_TOOL_TIMEOUT}s")
+    lines.append(entry["stdout"] or "(no stdout)")
+    if entry["stdout_truncated"]:
+        lines.append("[stdout truncated]")
+    if entry["stderr"]:
+        lines.extend(("[STDERR]", entry["stderr"]))
+    if entry["stderr_truncated"]:
+        lines.append("[stderr truncated]")
+    message = dict(role="tool", tool_call_id=call["id"], content="\n".join(lines))
+    return message, entry
 
 
 def _lake_overview(lake_dir: Path) -> str:
@@ -120,253 +235,791 @@ def _lake_overview(lake_dir: Path) -> str:
 
 
 def _parse_eob_ext(obj: dict) -> dict:
-    for item in (obj.get("custom_extensions") or ()):
-        if isinstance(item, dict) and item.get("vendor_name") == "EOB":
-            raw = item.get("data")
-            if isinstance(raw, dict):
-                return raw
-            if isinstance(raw, str):
-                try:
-                    return json.loads(raw)
-                except Exception:
-                    return {}
-    return {}
+    """Both native and sanitized Ossie documents may contain JSON strings."""
+    result = {}
+    for item in obj.get("custom_extensions") or ():
+        if not isinstance(item, dict) or item.get("vendor_name") != "EOB":
+            continue
+        raw = item.get("data")
+        if isinstance(raw, str):
+            try:
+                raw = json.loads(raw)
+            except json.JSONDecodeError:
+                continue
+        if isinstance(raw, dict):
+            result.update(raw)
+    return result
 
 
 def _toks(name: str) -> set[str]:
-    parts = re.sub(r"([a-z0-9])([A-Z])", r"\1_\2", str(name)).lower()
-    return {t for t in re.split(r"[^a-z0-9]+", parts) if t}
+    parts = re.sub(r"([a-z0-9])([A-Z])", r"\1_\2", str(name)).casefold()
+    return set(re.findall(r"[^\W_]+", parts))
 
 
-def _ontology_preview(onto_dir: Path, onto_files: list[str], question_text: str = "") -> str:
-    """Symmetric structured digest of Ossie semantic_model + ontology + mapping YAMLs."""
-    if not onto_files:
-        return "No ontology provided (`none`). Inspect `./lake/` directly via Python."
+def _items(value):
+    if isinstance(value, (list, tuple)):
+        return value
+    return () if value is None else (value,)
 
-    sm_doc, on_doc, mp_doc = {}, {}, {}
-    for fn in onto_files:
-        p = onto_dir / fn
-        if not p.is_file():
+
+def _readable(value):
+    if isinstance(value, dict):
+        if "dialects" in value and (sql := _sql_text(value)):
+            return sql
+        return ", ".join(f"{k}={_readable(v)}" for k, v in value.items())
+    if isinstance(value, (list, tuple)):
+        return ", ".join(_readable(v) for v in value)
+    return " ".join(str(value).strip().splitlines()) if value is not None else ""
+
+
+def _notes(obj):
+    notes = [_readable(obj.get("description"))]
+    ctx = obj.get("ai_context")
+    if isinstance(ctx, dict):
+        notes.append(_readable(ctx.get("instructions")))
+        for key in ("synonyms", "examples"):
+            if ctx.get(key):
+                notes.append(f"{key}={_readable(ctx[key])}")
+    elif ctx:
+        notes.append(_readable(ctx))
+    for key in ("synonyms", "requires"):
+        if obj.get(key):
+            notes.append(f"{key}={_readable(obj[key])}")
+    return " | ".join(dict.fromkeys(filter(None, notes)))
+
+
+def _sql_text(expression):
+    if isinstance(expression, str):
+        return expression.strip()
+    if not isinstance(expression, dict):
+        return ""
+    dialects = expression.get("dialects")
+    if isinstance(dialects, dict):
+        dialects = [dict(dialect=k, expression=v) for k, v in dialects.items()]
+    options = [v for v in _items(dialects) if isinstance(v, dict) and v.get("expression")]
+    if options:
+        return _sql_text(next((v for v in options if v.get("dialect") == "ANSI_SQL"), options[0])["expression"])
+    return _sql_text(expression.get("expression") or expression.get("sql"))
+
+
+def _location(lake, ds, ext):
+    raw, parse = ext.get("raw") or {}, ext.get("parse") or {}
+    path = raw.get("path")
+    if path:
+        relative = Path(path)
+        mounted = False
+        if not relative.is_absolute() and ".." not in relative.parts:
+            try:
+                files = lake.glob(path) if any(c in path for c in "*?[") else [lake / path]
+                mounted = any(p.is_file() and p.resolve().is_relative_to(lake.resolve()) for p in files)
+            except (OSError, ValueError, RuntimeError):
+                pass
+        location = f"`./lake/{path}`" if mounted else f"source metadata `{path}` (not mounted)"
+        if raw.get("table") and (not mounted or ext.get("source_kind") == "sqlite"):
+            location += f" table={raw['table']}"
+    else:
+        location = "source metadata " + _readable(ds.get("source"))
+    notes = []
+    if sheet := raw.get("sheet", parse.get("sheet")):
+        notes.append(f"sheet={sheet}")
+    if parse.get("delimiter") and parse["delimiter"] != ",":
+        notes.append("delimiter=" + json.dumps(parse["delimiter"], ensure_ascii=False))
+    for key in ("skiprows", "skip_rows", "nrows", "encoding", "header", "keep_default_na",
+                "na_values", "na_strings"):
+        if key in parse:
+            notes.append(f"{key}={_readable(parse[key])}")
+    if "na_values" in ext:
+        notes.append("na_values=" + _readable(ext["na_values"]))
+    return " | ".join([location, *notes])
+
+
+def _cardinality(value):
+    """Interpret both Ossie directions and the IR's unique/many pair codes."""
+    token = re.sub(r"[\s-]+", "_", str(value or "").strip().casefold())
+    for direction, aliases in (
+        ("many_to_one", ("nu", "n:1", "m:1", "*:1", "n_to_1", "m_to_1")),
+        ("one_to_many", ("un", "1:n", "1:m", "1:*", "1_to_n", "1_to_m")),
+        ("many_to_many", ("nn", "m:n", "n:m", "n:n", "*:*", "m_to_n", "n_to_m")),
+        ("one_to_one", ("uu", "1:1", "1_to_1")),
+    ):
+        if token == direction or token in aliases:
+            return direction
+    return "unknown"
+
+
+def _tuple_text(columns):
+    return "(" + ", ".join(map(str, columns)) + ")"
+
+
+def _join_preview(relationships, keys, families, nullable_fields, add):
+    by_parent = defaultdict(dict)
+    for rel in relationships:
+        if not isinstance(rel, dict):
             continue
-        try:
-            loaded = yaml.safe_load(p.read_text(encoding="utf-8", errors="replace")) or {}
-        except Exception:
-            loaded = {}
-        if not isinstance(loaded, dict):
+        left, right = rel.get("from") or rel.get("left"), rel.get("to") or rel.get("right")
+        xs = _items(rel.get("from_columns") or rel.get("left_columns"))
+        ys = _items(rel.get("to_columns") or rel.get("right_columns"))
+        if not left or not right or not xs or len(xs) != len(ys):
             continue
-        if "semantic_model" in fn:
-            sm_doc = loaded
-        elif "ontology" in fn:
-            on_doc = loaded
-        elif "mapping" in fn:
-            mp_doc = loaded
-
-    q_toks = _toks(question_text)
-    sections = [f"Ontology YAML files in `./ontology/`: {', '.join(onto_files)} (full structured digest below; inspect `./ontology/` in Python if needed)"]
-
-    if sm_doc.get("ai_context") or sm_doc.get("description"):
-        ctx = sm_doc.get("ai_context") or sm_doc.get("description")
-        sections.append(f"### Global Notes\n{str(ctx)[:800]}")
-
-    # 1. Datasets, Raw File Paths, Grains/PKs, Layout Unpivots, and Field Semantics
-    datasets = sm_doc.get("datasets") or []
-    ds_uks: dict[str, set[tuple[str, ...]]] = defaultdict(set)
-
-    def _ds_score(ds: dict) -> tuple[int, str]:
-        nm = str(ds.get("name") or "")
-        ext = _parse_eob_ext(ds)
-        rpath = str((ext.get("raw") or {}).get("path") or "")
-        hit = 2 if (nm.lower() in question_text.lower()) else (1 if ((_toks(nm) | _toks(rpath)) & q_toks) else 0)
-        is_layout = 1 if ext.get("logical_layout") else 0
-        return (-(hit + is_layout), nm)
-
-    ds_lines = []
-    layout_lines = []
-    field_sem_lines = []
-
-    for ds in sorted(datasets, key=_ds_score):
-        nm = str(ds.get("name") or "")
-        ext = _parse_eob_ext(ds)
-        raw_info = ext.get("raw") or {}
-        rpath = raw_info.get("path") or ""
-        sheet = raw_info.get("sheet") or (ext.get("parse") or {}).get("sheet") or ""
-        pks = []
-        if ds.get("primary_key"):
-            pk = ds["primary_key"] if isinstance(ds["primary_key"], list) else [ds["primary_key"]]
-            pks.append(pk)
-            ds_uks[nm].add(tuple(str(x) for x in pk))
-        for uk in (ds.get("unique_keys") or ()):
-            uk_l = uk if isinstance(uk, list) else [uk]
-            if uk_l not in pks:
-                pks.append(uk_l)
-            ds_uks[nm].add(tuple(str(x) for x in uk_l))
-
-        fnames = [str(f.get("name") or "") for f in (ds.get("fields") or ()) if isinstance(f, dict)]
-        ll = ext.get("logical_layout")
-        if isinstance(ll, dict) and ll.get("kind") in ("PERIOD", "TRANSPOSE"):
-            lkind = ll["kind"]
-            labels = ll.get("label_text") or []
-            lbl_preview = f"{labels[0]} .. {labels[-1]} ({len(labels)} periods)" if len(labels) >= 2 else str(labels[:4])
-            layout_lines.append(
-                f"- **Logical {lkind} View `{nm}`**: wide/transposed columns represent `{lbl_preview}` -> unpivoted fields `{fnames[:8]}`. "
-                f"When answering per-date/period/entity questions, melt/unpivot the wide columns into long rows rather than returning wide rows!"
-            )
+        info = rel | _parse_eob_ext(rel)
+        card = _cardinality(info.get("cardinality"))
+        kind = str(info.get("reference_kind") or "").upper()
+        flags = [card]
+        if kind:
+            flags.append(kind)
+        scope = str(info.get("scope") or "").casefold()
+        partial = kind in {"PARTIAL_REF", "PARTIAL"} or scope == "partial" or bool(info.get("partial"))
+        nullable = kind in {"NULLABLE_LOOKUP", "NULLABLE"} or scope in {"non_null", "nullable"} or any(
+            info.get(k) for k in ("nullable", "source_nullable", "target_nullable", "source_nulls", "target_nulls",
+                                  "family_source_nulls", "family_target_nulls"))
+        nullable |= any((table, col) in nullable_fields for table, cols in ((left, xs), (right, ys)) for col in cols)
+        for prefix in ("", "family_"):
+            coverage = info.get(prefix+"coverage")
+            if coverage is not None:
+                partial |= coverage != 1
+            partial |= bool(info.get(prefix+"orphans"))
+        if partial:
+            flags.append("partial")
+        if nullable:
+            flags.append("nullable")
+        for key in ("scope", "coverage", "orphans", "family_coverage", "family_orphans",
+                    "source_nulls", "target_nulls", "family_source_nulls", "family_target_nulls", "max_fanout"):
+            if key in info:
+                flags.append(f"{key}={_readable(info[key])}")
+        condition = info.get("condition") or info.get("predicate") or info.get("when") or info.get("guard")
+        conditional = (condition or info.get("conditional") or kind in {"CONDITIONAL", "GUARDED"}
+                       or scope in {"conditional", "guarded"}
+                       or str(info.get("join_type", "equi")).casefold() != "equi")
+        if conditional:
+            flags.append("conditional" + (" on " + (_sql_text(condition) or _readable(condition)) if condition else ""))
+        if card == "many_to_many":
+            flags.append("both sides may multiply rows")
+        a, b = left + _tuple_text(xs), right + _tuple_text(ys)
+        notes = _notes(rel)
+        line = f"`{a}` -> `{b}` [{', '.join(flags)}]"
+        add("Join paths", line + (f" | {notes}" if notes else ""), left)
+        if partial or nullable or conditional or card == "unknown" or card == "many_to_many":
             continue
+        # Pair order is significant within a mapping, but not for uniqueness.
+        if card == "one_to_many":
+            left, right, xs, ys = right, left, ys, xs
+        parent = right + _tuple_text(ys)
+        fanout = info.get("max_fanout")
+        if (info.get("target_duplicates") or isinstance(fanout, (int, float)) and fanout > 1) and card != "one_to_many":
+            add("Join fan-out and grain", f"Observed multiple matches on `{parent}`. Check the matching rows.", right)
+            continue
+        if not any(k <= frozenset(ys) for k in keys.get(right, ())):
+            add("Join fan-out and grain", f"Uniqueness of `{parent}` is not published as a key. "
+                "Check the data before assuming either uniqueness or duplicates.", right)
+        if card == "one_to_one" or left == right:
+            continue
+        pairs = sorted(zip(ys, xs))
+        group = right, tuple(y for y, _ in pairs)
+        child = left + _tuple_text(x for _, x in pairs)
+        by_parent[group][child] = families.get(left, left)
+    for (table, columns), children in sorted(by_parent.items()):
+        if len(set(children.values())) < 2:
+            continue
+        details = ", ".join(f"`{name}`" for name in children)
+        add("Join fan-out and grain",
+            f"Joining {details} through `{table}{_tuple_text(columns)}` can multiply rows. "
+            "Check the requested output grain and each table's natural key. Preserve individual records "
+            "needed for predicates and entity counts. Independent measures may require different grouping.", table)
 
-        loc = f"`./lake/{rpath}`" + (f" [sheet={sheet}]" if sheet else "") if rpath else f"SQL=`{str(ds.get('source',''))[:100]}`"
-        pk_str = ("; ".join("(" + ", ".join(str(c) for c in k) + ")" for k in pks[:2])) if pks else "none verified (check duplicates before joining)"
-        parse_info = ext.get("parse") or {}
-        p_notes = []
-        if parse_info.get("delimiter") and parse_info.get("delimiter") != ",":
-            p_notes.append(f"sep={repr(parse_info['delimiter'])}")
-        if parse_info.get("skip_rows"):
-            p_notes.append(f"skip_rows={parse_info['skip_rows']}")
-        p_note_s = f" ({', '.join(p_notes)})" if p_notes else ""
-        cols_preview = ", ".join(fnames[:14]) + (f", ... (+{len(fnames)-14} cols)" if len(fnames) > 14 else "")
-        desc_s = ""
-        if ds.get("ai_context"):
-            desc_s = f" | Note: {str(ds['ai_context'])[:180]}"
-        elif ds.get("description"):
-            desc_s = f" | {str(ds['description'])[:120]}"
-        ds_lines.append(f"- `{nm}` -> {loc}{p_note_s} | Key/Grain: `{pk_str}` | Cols: [{cols_preview}]{desc_s}")
 
-        for f in (ds.get("fields") or ()):
-            if not isinstance(f, dict):
+def _bounded_sections(header, sections, query, budget):
+    """Interleave datasets within sections, then share space across sections."""
+    query = query.casefold()
+    words = _toks(query)
+
+    def relevance(text):
+        return (-int(bool(text) and text.casefold() in query), -len(_toks(text) & words)) if words else (0, 0)
+
+    ordered = {}
+    for title, groups in sections.items():
+        ranked = {g: sorted(dict.fromkeys(groups[g]), key=relevance) for g in groups}
+        order = sorted(groups, key=lambda g: min(relevance(g), relevance(ranked[g][0])))
+        queues = [deque(ranked[g]) for g in order]
+        lines = []
+        while queues:
+            lines.extend(q.popleft() for q in queues)
+            queues = [q for q in queues if q]
+        ordered[title] = lines
+
+    def omitted(n):
+        return f"(... {n} more omitted)"
+
+    def render(included):
+        blocks = [header]
+        for title, entries in ordered.items():
+            rows = included[title]
+            missing = len(entries)-len(rows)
+            blocks.append("\n".join([f"### {title}", *rows, *([omitted(missing)] if missing else [])]))
+        return "\n\n".join(blocks)
+
+    full = render(ordered)
+    if len(full) <= budget:
+        return full
+    included = {t: [] for t in ordered}
+    remaining = budget - len(render(included))
+    if remaining < 0:
+        marker = omitted(sum(map(len, ordered.values())))
+        if len(header)+2+len(marker) <= budget:
+            return header+"\n\n"+marker
+        return marker if len(marker) <= budget else ""
+    # Reserve headings and omitted counts up front. A long item can be
+    # skipped without splitting it or losing every subsequent section.
+    pending = {t: deque(rows) for t, rows in ordered.items()}
+    while pending:
+        share = remaining // len(pending)
+        if all(len(q[0])+1 > share for q in pending.values()):
+            share = remaining
+        for title, queue in list(pending.items()):
+            while queue and len(queue[0])+1 > remaining:
+                queue.popleft()
+            if not queue:
+                del pending[title]
                 continue
-            fext = _parse_eob_ext(f)
-            fmeta = []
-            if fext.get("unit") or f.get("unit"):
-                fmeta.append(f"unit={fext.get('unit') or f.get('unit')}")
-            if fext.get("na_values"):
-                fmeta.append(f"na_values={fext['na_values']}")
-            if fext.get("value_labels"):
-                fmeta.append(f"labels={str(fext['value_labels'])[:120]}")
-            if f.get("ai_context"):
-                fmeta.append(str(f["ai_context"])[:140])
-            if fmeta:
-                field_sem_lines.append(f"- `{nm}.{f.get('name')}`: {'; '.join(fmeta)}")
+            if len(queue[0])+1 <= min(share, remaining):
+                line = queue.popleft()
+                included[title].append(line)
+                remaining -= len(line)+1
+                if not queue:
+                    del pending[title]
+    return render(included)
 
-    if layout_lines:
-        sections.append("### 1. Non-Normalized Wide / Transposed Table Alerts\n" + "\n".join(layout_lines[:10]))
-    if ds_lines:
-        sections.append("### 2. Datasets, File Paths & Verified Grains\n" + "\n".join(ds_lines[:35]))
-    if field_sem_lines:
-        sections.append("### 3. Field Units, Missing-Value Sentinels & Value Labels\n" + "\n".join(field_sem_lines[:25]))
 
-    # 2. Relationships / Joins + Spurious Measure-Join Filter + Chasm / Non-Unique Fan-Out Warnings
-    rels = sm_doc.get("relationships") or sm_doc.get("joins") or []
-    exact_j_lines = []
-    partial_j_lines = []
-    by_target: dict[tuple[str, tuple[str, ...]], list[str]] = defaultdict(list)
-    non_uk_warnings = []
+def _mapping_text(mapping):
+    if not isinstance(mapping, dict):
+        return _readable(mapping)
+    if expr := _sql_text(mapping.get("expression")):
+        return expr
+    parts = []
+    for ref in mapping.get("referent_mappings") or ():
+        parts.append(f"{ref.get('relationship')}={_mapping_text(ref)}")
+    return ", ".join(parts) or _readable(mapping)
 
-    for r in rels:
-        if not isinstance(r, dict):
-            continue
-        ft = str(r.get("from") or r.get("left") or "")
-        tt = str(r.get("to") or r.get("right") or "")
-        fcs = [str(c) for c in (r.get("from_columns") or r.get("left_columns") or ())]
-        tcs = [str(c) for c in (r.get("to_columns") or r.get("right_columns") or ())]
-        if not (ft and tt and fcs and tcs):
-            continue
-        rext = _parse_eob_ext(r)
-        card = str(rext.get("cardinality") or r.get("cardinality") or "many_to_one")
-        ref_kind = str(rext.get("reference_kind") or "")
-        orphans = rext.get("orphans", 0) or 0
-        cov = rext.get("coverage")
-        ai_inst = ""
-        if isinstance(r.get("ai_context"), dict) and r["ai_context"].get("instructions"):
-            ai_inst = f" — Note: {str(r['ai_context']['instructions'])[:200]}"
-        elif r.get("ai_context"):
-            ai_inst = f" — Note: {str(r['ai_context'])[:200]}"
 
-        # Check if measure-like column coincidentally matched an unrelated surrogate `id`
-        sc, dc = fcs[0].lower(), tcs[0].lower()
-        sc_toks = _toks(sc)
-        dst_toks = _toks(tt) | _toks(dc)
-        has_id_cue = sc == dc or sc.endswith(_ID_SUFFIXES) or ("id" in sc_toks) or bool(sc_toks & (dst_toks - {"id", "key", "table", "data"}))
-        is_suspicious_measure = len(fcs) == 1 and ((bool(sc_toks & _MEASURE_WORDS) and not has_id_cue) or (dc == "id" and not has_id_cue and ref_kind == "PARTIAL_REF"))
-        if is_suspicious_measure and not ai_inst:
-            continue
-
-        fc_s, tc_s = ", ".join(fcs), ", ".join(tcs)
-        if ref_kind == "PARTIAL_REF" or (isinstance(cov, (int, float)) and cov < 0.999) or orphans:
-            cov_s = f"cov={cov:.3f}, orphans={orphans}" if isinstance(cov, (int, float)) else f"orphans={orphans}"
-            partial_j_lines.append(f"- `{ft}({fc_s})` -> `{tt}({tc_s})` [{card}, partial {cov_s}: prefer LEFT JOIN or verify overlap]{ai_inst}")
+def _concept_preview(ontology, mapping, fields, add):
+    concepts = {c["concept"]: c for c in ontology.get("ontology") or () if isinstance(c, dict) and c.get("concept")}
+    described = set()
+    entries = [m for m in mapping.get("concept_mappings") or () if isinstance(m, dict)]
+    identities = {}
+    for entry in entries:
+        name = entry.get("concept")
+        objects = entry.get("object_mappings") or ()
+        if len(objects) == 1 and isinstance(objects[0], dict):
+            refs = objects[0].get("referent_mappings")
+            if refs and [r.get("relationship") for r in refs] == concepts.get(name, {}).get("identify_by"):
+                identities[name] = objects[0]
+    for name, item in concepts.items():
+        parts = [_notes(item)]
+        if item.get("extends"):
+            parts.append("extends=" + _readable(item["extends"]))
+        if item.get("identify_by"):
+            roles = _mapping_text(identities[name]) if name in identities else _readable(item["identify_by"])
+            parts.append("identify_by " + roles)
+        if any(parts):
+            described.add(name)
+            add("Concepts and constraints", f"`{name}` | " + " | ".join(filter(None, parts)), name)
+    direct = defaultdict(list)
+    for item in entries:
+        concept = item.get("concept", "")
+        for obj in item.get("object_mappings") or ():
+            if obj is identities.get(concept):
+                continue
+            ref = _mapping_text(obj)
+            dataset, _, column = ref.partition(".")
+            if (column in fields.get(dataset, ()) and concept == dataset+"__"+column
+                    and concept not in described):
+                direct[dataset, None].append(column)
+            elif ref:
+                add("Concept mappings", f"`{concept}` <- `{ref}`", dataset.split("=")[-1])
+        for link in item.get("link_mappings") or ():
+            for child in link.get("children") or ():
+                obj = child.get("object_mapping") or {}
+                ref = _mapping_text(obj)
+                role = child.get("relationship")
+                if not ref or not role:
+                    continue
+                target = obj.get("concept") if isinstance(obj, dict) else None
+                dataset, _, column = ref.partition(".")
+                if (role == column and column in fields.get(dataset, ())
+                        and target in (None, dataset+"__"+column)):
+                    direct[dataset, concept].append(column)
+                else:
+                    suffix = f" (target `{target}`)" if target else ""
+                    add("Concept mappings", f"`{concept}.{role}` <- `{ref}`"+suffix, concept)
+    # Collapse only mechanically reversible copies of the column list.
+    # Non-trivial aliases, predicates and constrained concepts stay explicit.
+    if len(fields) >= 3 and all(set(direct.get((d, None), ())) == cols for d, cols in fields.items()):
+        add("Concept mappings", "Each value concept `<dataset>__<column>` maps to `<dataset>.<column>`.")
+        for d in fields:
+            del direct[d, None]
+    for (dataset, owner), columns in direct.items():
+        pattern = f"`{owner}.<column>`" if owner else f"`{dataset}__<column>`"
+        excluded = sorted(fields[dataset] - set(columns))
+        if len(columns) > 2 and len(excluded) < min(5, len(columns)):
+            suffix = " except " + ", ".join(excluded) if excluded else ""
+            add("Concept mappings", f"{pattern} <- all columns of `{dataset}`"+suffix, dataset)
         else:
-            exact_j_lines.append(f"- `{ft}({fc_s})` -> `{tt}({tc_s})` [{card}]{ai_inst}")
+            for i in range(0, len(columns), 12):
+                cols = columns[i:i+12]
+                if len(cols) == 1:
+                    text = pattern.replace("<column>", cols[0])+f" <- `{dataset}.{cols[0]}`"
+                else:
+                    text = f"{pattern} <- `{dataset}` columns " + ", ".join(cols)
+                add("Concept mappings", text, dataset)
+    conditions = _parse_eob_ext(mapping).get("conditional_mappings") or mapping.get("conditional_mappings") or ()
+    for item in conditions:
+        if isinstance(item, dict):
+            name = item.get("target") or item.get("concept", "")
+            when = item.get("when") or item.get("condition")
+            add("Conditional mappings", f"`{name}` when `{_sql_text(when) or _readable(when)}`"
+                + (" | " + _readable(item["roles"]) if item.get("roles") else ""), name)
 
-        if "many" in card or "N" in card:
-            by_target[(tt, tuple(tcs))].append(ft)
-        if ds_uks.get(tt) and tuple(tcs) not in ds_uks[tt] and not ai_inst:
-            non_uk_warnings.append(f"- `{tt}({tc_s})` is NOT a verified unique key of `{tt}` — check/deduplicate `{tt}` on `({tc_s})` to avoid duplicate fan-out!")
 
-    if exact_j_lines or partial_j_lines:
-        j_block = exact_j_lines[:28] + partial_j_lines[:10]
-        sections.append("### 4. Verified Cross-Table Join Paths\n" + "\n".join(j_block))
+def _ontology_preview(onto_dir: Path, onto_files: list[str], question_text: str = "", *,
+                      lake_dir: Path | None = None, max_chars: int = 10500) -> str:
+    """Symmetric digest of the three sanitized Ossie documents and mounted paths."""
+    if not onto_files:
+        notice = "No ontology provided (`none`). Inspect `./lake/` directly via Python."
+        return notice if len(notice) <= max_chars else ""
+    lake = lake_dir if lake_dir is not None else onto_dir.parent / "lake"
+    header = (f"Read the files in `./ontology/` first ({', '.join(onto_files)}). "
+              "Verify calculations directly against `./lake/` with Python.")
+    sections = defaultdict(lambda: defaultdict(list))
 
-    fanout_warns = []
-    for (ptbl, pcols), children in sorted(by_target.items()):
-        dch = sorted(set(children) - {ptbl})
-        if len(dch) >= 2:
-            pcol_s = ", ".join(pcols)
-            fanout_warns.append(
-                f"- CHASM TRAP on `{ptbl}({pcol_s})`: `{', '.join(dch[:6])}` are ALL many-to-one detail tables of `{ptbl}`. "
-                f"Pre-aggregate or deduplicate each detail table by `({pcol_s})` BEFORE joining them!"
-            )
-    all_warns = fanout_warns[:6] + list(dict.fromkeys(non_uk_warnings))[:6]
-    if all_warns:
-        sections.append("### 5. Join Fan-Out & Grain Warnings\n" + "\n".join(all_warns))
+    def add(section, text, group=""):
+        if text:
+            sections[section][group].append("- " + text)
 
-    # 3. Metrics & Conditional Mappings
-    metrics = sm_doc.get("metrics") or []
-    conds = _parse_eob_ext(mp_doc).get("conditional_mappings") or mp_doc.get("conditional_mappings") or []
-    m_lines = []
-    for m in metrics[:12]:
-        if isinstance(m, dict):
-            m_lines.append(f"- Metric `{m.get('name')}`: `{m.get('expression') or m.get('sql') or m}`")
-    for cm in conds[:8]:
-        if isinstance(cm, dict):
-            m_lines.append(f"- Conditional `{cm.get('target') or cm.get('concept')}`: `{str(cm)[:180]}`")
-    if m_lines:
-        sections.append("### 6. Defined Metrics & Conditional Mappings\n" + "\n".join(m_lines))
+    docs = {}
+    for fn in onto_files:
+        try:
+            loaded = yaml.safe_load((onto_dir / fn).read_text(encoding="utf-8"))
+        except (OSError, UnicodeError, yaml.YAMLError):
+            add("Notes", f"Could not read `{fn}`. Inspect the file directly.")
+            continue
+        if isinstance(loaded, dict):
+            docs[Path(fn).stem.split(".")[-1]] = loaded
+            add("Notes", _notes(loaded))
+    model = docs.get("semantic_model", {})
+    keys, grains, families, fields = defaultdict(set), {}, {}, defaultdict(set)
+    nullable_fields = set()
+    for ds in model.get("datasets") or ():
+        if not isinstance(ds, dict) or not ds.get("name"):
+            continue
+        name = ds["name"]
+        ext = _parse_eob_ext(ds)
+        if ext.get("family_members"):
+            families[name] = frozenset(_items(ext["family_members"]))
+        details = [_location(lake, ds, ext)]
+        for kind, entries in (("primary key", [ds.get("primary_key")]), ("unique key", ds.get("unique_keys") or ())):
+            for key in entries:
+                if key and frozenset(_items(key)) not in keys[name]:
+                    columns = _items(key)
+                    keys[name].add(frozenset(columns))
+                    grains.setdefault(name, columns)
+                    details.append(kind + " " + _tuple_text(columns))
+        grain = ext.get("grain") or ds.get("grain")
+        if grain:
+            grains[name] = _items(grain)
+            unique = ext.get("grain_unique", ds.get("grain_unique")) is True
+            if unique:
+                keys[name].add(frozenset(grains[name]))
+            details.append("grain " + _tuple_text(grains[name]) + (" (unique)" if unique else " (uniqueness unspecified)"))
+        if not keys[name]:
+            details.append("no unique key published")
+        if name in families:
+            details.append("member of a shared source family")
+        add("Datasets, paths and grain", f"`{name}` | " + " | ".join(details), name)
+        if notes := _notes(ds):
+            add("Dataset notes", f"`{name}` | {notes}", name)
+        layout = ext.get("logical_layout") or ext.get("unpivot_plan")
+        if isinstance(layout, dict):
+            labels = layout.get("label_text") or ()
+            periods = f" | {labels[0]} to {labels[-1]} ({len(labels)} labels)" if labels else ""
+            add("Logical layouts", f"`{name}` | {layout.get('kind')} | Check the long-form layout "
+                f"before using wide or transposed values{periods}", name)
+        columns = []
+        anchors = {a.get("internal_safe_name"): a for a in ext.get("column_anchors") or ()}
+        for field in ds.get("fields") or ():
+            if not isinstance(field, dict) or not field.get("name"):
+                continue
+            col = field["name"]
+            fields[name].add(col)
+            info = field | _parse_eob_ext(field)
+            if info.get("nullable") or info.get("null_count") or info.get("nulls"):
+                nullable_fields.add((name, col))
+            expr = _sql_text(field.get("expression"))
+            physical = expr[1:-1].replace('""', '"') if expr.startswith('"') and expr.endswith('"') else expr
+            physical = anchors.get(col, {}).get("raw_header") or info.get("physical_column") or physical
+            columns.append(f"{col} (physical `{physical}`)" if physical and physical != col else col)
+            field_notes = [_notes(field)]
+            if field.get("label") and field["label"] != col:
+                field_notes.append("label=" + _readable(field["label"]))
+            for key in ("unit", "na_values", "value_labels", "requires"):
+                value = info.get(key, (info.get("parse") or {}).get(key))
+                if key == "requires" and field.get("requires"):
+                    continue
+                if value:
+                    field_notes.append(f"{key}={_readable(value)}")
+            if any(field_notes):
+                add("Field semantics", f"`{name}.{col}` | " + " | ".join(filter(None, field_notes)), name)
+        # A wide schema can be split between fields, never inside an alias.
+        for pos in range(0, len(columns), 12):
+            add("Columns", f"`{name}` | " + ", ".join(columns[pos:pos+12]), name)
 
-    return "\n\n".join(sections)[:10500]
+    _join_preview(model.get("relationships") or model.get("joins") or (), keys, families, nullable_fields, add)
+    for metric in model.get("metrics") or ():
+        if not isinstance(metric, dict):
+            continue
+        sql = _sql_text(metric.get("expression") or metric.get("sql"))
+        if not sql:
+            continue
+        ext = _parse_eob_ext(metric)
+        inputs = _items(ext.get("input_dataset") or metric.get("dataset"))
+        if not inputs:
+            from witnessgraph.compiler.ob_checks import _references
+            inputs = sorted({ref.split(".")[0] for ref in _references(sql)})
+        scopes = []
+        for dataset in inputs:
+            grain = ext.get("input_grain") or grains.get(dataset)
+            scopes.append(dataset + (" grain " + _tuple_text(grain) if grain else " rows (grain unspecified)"))
+        notes = _notes(metric)
+        inferred = ext.get("inferred", not notes)
+        add("Inferred calculations" if inferred else "Ontology calculations",
+            f"`{metric.get('name')}` | input {', '.join(scopes) or 'unspecified'} | `{sql}`"
+            + (f" | {notes}" if notes else ""), ", ".join(inputs))
+    _concept_preview(docs.get("ontology", {}), docs.get("mapping", {}), fields, add)
+    return _bounded_sections(header, sections, question_text, max_chars)
 
 
 def _token_counts(response: dict) -> tuple[int, int]:
     """ChatClient returns flat counts. Also accept an OpenAI-style usage object."""
-    usage = response.get("usage") or {}
-    return (
-        int(response.get("prompt_tokens", usage.get("prompt_tokens")) or 0),
-        int(response.get("completion_tokens", usage.get("completion_tokens")) or 0),
-    )
+    usage = response.get("usage")
+    if usage is None:
+        usage = {}
+    if not isinstance(usage, dict):
+        raise ValueError("Invalid usage object")
+
+    def count(key):
+        value = response.get(key, usage.get(key))
+        if value is None:
+            return 0
+        if isinstance(value, str) and value.isdecimal():
+            value = int(value)
+        if type(value) is not int or value < 0:
+            raise ValueError("Invalid model token count")
+        return value
+
+    return count("prompt_tokens"), count("completion_tokens")
 
 
-def _completed_batch(run_dir: Path, batch_qs: list[dict], ontology_spec: str, max_turns: int) -> dict | None:
-    """Resume intact outcomes, including a model that used its whole budget without answering."""
+def _normalized_usage(usage):
+    return dict(input_total=usage["input_tokens"], input_uncached=usage["uncached_input_tokens"],
+                cache_read=0, output_total=usage["output_tokens"], model_calls=usage["calls"], cost_usd=0.0)
+
+
+def _file_digest(path):
+    with path.open("rb") as f:
+        return hashlib.file_digest(f, "sha256").hexdigest()
+
+
+def _validate_answer(directory, question):
+    """Check only the public delivery contract. No answer key is consulted."""
+    qid, kind = question["qid"], question["answer_type"]
+    jf, cf = directory / f"{qid}.json", directory / f"{qid}.csv"
+    if directory.is_symlink() or jf.is_symlink() or cf.is_symlink():
+        return dict(status="invalid", error="output must not be a symlink")
+    if not jf.exists() and not cf.exists():
+        return dict(status="missing", error="missing answer JSON")
+    if not jf.is_file():
+        return dict(status="invalid", error="expected a regular answer JSON file")
+
+    def number(value):
+        return type(value) is int or type(value) is float and math.isfinite(value)
+
+    def text(value):
+        return isinstance(value, str) and bool(value.strip())
+
+    try:
+        raw = jf.read_bytes()
+        answer = _strict_json(raw.decode("utf-8"))
+        if not isinstance(answer, dict) or answer.get("id") != qid:
+            raise ValueError("expected a JSON object with the matching question id")
+        details = dict(status="ok", json_sha256=hashlib.sha256(raw).hexdigest())
+        value = answer.get("answer")
+        if kind == "table":
+            if answer.get("csv_file") != cf.name or not cf.is_file():
+                raise ValueError(f"expected csv_file={cf.name} and a regular CSV file")
+            with cf.open("r", encoding="utf-8-sig", newline="") as stream:
+                rows = csv.reader(stream, strict=True)
+                header = next(rows, None)
+                if not header or not all(col.strip() and "\x00" not in col for col in header):
+                    raise ValueError("CSV requires a nonempty header row")
+                for row in rows:
+                    if len(row) != len(header) or any("\x00" in cell for cell in row):
+                        raise ValueError("invalid CSV row or width")
+            # The CSV is authoritative. The JSON may omit inline columns and rows.
+            details["csv_sha256"] = _file_digest(cf)
+            return details
+        valid = (kind == "scalar" and (number(value) or text(value))
+                 or kind in ("numeric_exact", "numeric_approximate") and number(value)
+                 or kind in ("string_exact", "string_approximate") and text(value)
+                 or kind in ("list_exact", "list_approximate") and isinstance(value, list)
+                 and all(number(v) or isinstance(v, str) for v in value))
+        if not valid:
+            raise ValueError(f"expected an answer of type {kind}")
+        if answer.get("csv_file") or cf.exists():
+            raise ValueError("unexpected CSV for a non-table answer")
+        return details
+    except (OSError, ValueError, csv.Error, RecursionError) as exc:
+        return dict(status="invalid", error=str(exc)[:300])
+
+
+def _validate_delivery(directory, questions):
+    return {q["qid"]: _validate_answer(directory, q) for q in questions}
+
+
+def _controller_config(max_turns):
+    harness = ["eob_t2/agent_view.py", "eob_t2/evaluate.py", "eob_t2/runner.py",
+               "eob_t1/sandbox/__init__.py", "eob_t1/sandbox/launch.py"]
+    limits = dict(**_COMPLETION_OPTIONS, timeout=_MODEL_TIMEOUT, enable_thinking=False)
+    return dict(max_turns=max_turns, final_turns=1, tool_timeout_s=_TOOL_TIMEOUT,
+                stdout_limit=_STDOUT_LIMIT, stderr_limit=_STDERR_LIMIT, tool=_TOOL_RUN_PYTHON,
+                sandbox="landlock", network="deny", model_options=limits,
+                controller=_file_digest(Path(__file__)),
+                harness={p:_file_digest(O/p) for p in harness if (O/p).is_file()})
+
+
+def _checkpoint_digest(record):
+    return fingerprint(*(record.get(k) for k in ("controller_config", "model", "run_revision",
+        "question_uids", "ontology_spec", "ontology_status", "ontology_digest", "prompt_digest")))
+
+
+def _valid_trace(rec, max_turns):
+    """Check the call ledger before admitting a completed checkpoint."""
+    usage, turns, trace = rec["usage"], rec["turns"], rec["tool_calls"]
+    calls = usage["calls"]
+    if (usage["failed_calls"] != 0 or type(calls) is not int or not 1 <= calls <= max_turns+1
+            or usage["uncached_input_tokens"] != usage["input_tokens"] or rec["usage_norm"] != _normalized_usage(usage)
+            or not isinstance(turns, list) or len(turns) != calls or not isinstance(trace, list)
+            or turns[0]["prompt_digest"] != rec["prompt_digest"] or rec["model"] != _MODEL):
+        return False
+    expected = []
+    for i, event in enumerate(turns, 1):
+        ids = event["tool_call_ids"]
+        if (event["turn"] != i or event["final"] is not (i == max_turns+1) or event["ok"] is not True
+                or not isinstance(ids, list) or len(set(ids)) != len(ids)
+                or not all(isinstance(cid, str) and cid.strip() for cid in ids)
+                or not re.fullmatch("[0-9a-f]{64}", event["prompt_digest"])
+                or any(type(event[k]) is not int or event[k] < 0 for k in ("prompt_tokens", "completion_tokens"))):
+            return False
+        expected.extend((event, cid) for cid in ids)
+    if (len(trace) != len(expected)
+            or sum(t["prompt_tokens"] for t in turns) != usage["input_tokens"]
+            or sum(t["completion_tokens"] for t in turns) != usage["output_tokens"]):
+        return False
+    isolated = 0
+    for entry, (event, cid) in zip(trace, expected):
+        if (any(entry[k] != event[k] for k in ("turn", "final", "prompt_digest"))
+                or entry["tool_call_id"] != cid
+                or entry["answer_validation"].keys() != rec["answer_validation"].keys()
+                or any(type(entry[k]) is not bool for k in
+                       ("timed_out", "stdout_truncated", "stderr_truncated", "truncated"))
+                or entry["truncated"] != (entry["stdout_truncated"] or entry["stderr_truncated"])
+                or not isinstance(entry["stdout"], str) or len(entry["stdout"]) > _STDOUT_LIMIT
+                or not isinstance(entry["stderr"], str) or len(entry["stderr"]) > _STDERR_LIMIT):
+            return False
+        status, code = entry["execution_status"], entry["exit_code"]
+        if entry["parse_status"] == "error":
+            if (status != "not_executed" or code is not None or entry["timed_out"]
+                    or entry["isolation"] != "not_executed" or not entry["stderr"]):
+                return False
+            continue
+        if (entry["parse_status"] != "ok" or entry["name"] != "run_python" or type(code) is not int
+                or entry["isolation"] != "landlock" or entry["timed_out"] and code != 124
+                or status != ("timeout" if entry["timed_out"] else "error" if code else "ok")):
+            return False
+        isolated += 1
+    return (rec["isolation"] == dict(landlock=isolated, failed=0)
+            and rec["post_hoc_audit"] == "not_run" and rec["audit_clean"] is None
+            and (not trace or trace[-1]["answer_validation"] == rec["answer_validation"])
+            and (isolated or not rec["n_answer_files"])
+            and rec["outcome"] == _outcome(usage, trace, rec["answer_validation"], max_turns))
+
+
+def _completed_batch(run_dir: Path, batch_qs: list[dict], ontology_spec: str, max_turns: int,
+                     expected_digest: str | None = None) -> dict | None:
+    """Resume validated answers or proven exhaustion of the symmetric budget."""
     answers = run_dir / "answers"
-    if not answers.is_dir():
+    if not answers.is_dir() or answers.is_symlink():
         return None
     try:
-        rec = json.loads((run_dir / "run.json").read_bytes())
-    except (FileNotFoundError, json.JSONDecodeError, UnicodeDecodeError):
+        rec = _strict_json((run_dir / "run.json").read_bytes())
+    except (OSError, ValueError, RecursionError):
+        return None
+    if not isinstance(rec, dict):
         return None
     uids = [f"{q['dataset']}/{q['unit']}/{q['qid']}" for q in batch_qs]
-    if rec.get("question_uids") != uids or rec.get("ontology_spec") != ontology_spec:
+    if rec.get("question_uids", uids) != uids or rec.get("ontology_spec", ontology_spec) != ontology_spec:
         raise ValueError(f"T2 checkpoint belongs to a different batch or ontology: {run_dir}")
-    delivered = sum((answers / f"{q['qid']}.json").is_file() for q in batch_qs)
-    if rec.get("n_questions") != len(uids) or rec.get("n_answer_files") != delivered:
+    if "question_uids" not in rec or "ontology_spec" not in rec:
         return None
-    if rec.get("status") == "ok" and delivered == len(uids):
+    try:
+        if (rec["checkpoint_fingerprint"] != _checkpoint_digest(rec)
+                or expected_digest is not None and rec["checkpoint_fingerprint"] != expected_digest
+                or rec["controller_config"]["max_turns"] != max_turns
+                or not re.fullmatch("[0-9a-f]{64}", rec["ontology_digest"])
+                or not _valid_trace(rec, max_turns)):
+            return None
+    except (KeyError, TypeError, ValueError, AttributeError):
+        # A torn or legacy record is not evidence of a completed run.
+        return None
+    validation = _validate_delivery(answers, batch_qs)
+    delivered = sum(item["status"] == "ok" for item in validation.values())
+    recorded = rec["answer_validation"]
+    # Only valid answers are copied into answers/; invalid or missing outputs
+    # must remain absent from the official scoring directory.
+    synced = (isinstance(recorded, dict) and recorded.keys() == validation.keys()
+              and all(validation[q] == v if v.get("status") == "ok" else validation[q]["status"] == "missing"
+                      for q, v in recorded.items()))
+    if not synced or rec.get("n_questions") != len(uids) or rec["n_answer_files"] != delivered:
+        return None
+    if rec.get("outcome") == "delivered" and rec.get("status") == "ok" and delivered == len(uids):
         return rec
-    # A final write attempt follows the ordinary turns. Only preserve a missing
-    # answer if we can distinguish budget exhaustion from a failed request.
-    usage = rec.get("usage") or {}
-    if (rec.get("status") in ("no_output", "partial") and
-            usage.get("calls") == max_turns + 1 and usage.get("failed_calls") == 0):
-        return rec
+    if rec["usage"]["calls"] == max_turns + 1:
+        if (rec["outcome"] == "invalid_delivery" and rec.get("status") == "invalid"
+                and any(v["status"] == "invalid" for v in recorded.values())):
+            return rec
+        if (rec["outcome"] in ("budget_exhausted", "tool_failure") and delivered < len(uids)
+                and rec.get("status") == ("partial" if delivered else "no_output")
+                and all(v["status"] != "invalid" for v in recorded.values())):
+            return rec
     return None
+
+
+_SYSTEM_PROMPT = """You are an enterprise data analyst. Use `run_python` to answer every question in `./tasks.json`.
+If provided, read `./ontology/` first to understand parsing, field meanings, grain and joins. Verify calculations directly against the read-only `./lake/`. Inspect file formats, keys, duplicates, missing values and units. Do not guess or use the network.
+Write one JSON object to `./out/<qid>.json` with the exact `"id": "<qid>"` and a brief optional `notes` field. Use the requested answer type.
+- For `numeric_exact` and `numeric_approximate` write a JSON number in `answer`.
+- For `scalar` write a JSON number or a string for a nonnumeric answer.
+- For `string_exact` and `string_approximate` write a concise string in `answer`.
+- For `list_exact` and `list_approximate` write a JSON array of numbers or strings in `answer`.
+- For `table` write the full result with a header row to `./out/<qid>.csv` and set `"csv_file": "<qid>.csv"` in the JSON. The CSV is authoritative. Inline `answer` columns and rows are optional. Include only the requested columns.
+Do not round unless the question requests it. Write only under `./out/`. Verify the files in Python before replying `DONE`."""
+
+
+def _run_turns(client, messages, questions, work, lake, max_turns):
+    """Keep the final write guard inside the same metered and validated loop."""
+    trace, turns = [], []
+    usage = dict(input_tokens=0, uncached_input_tokens=0, output_tokens=0, calls=0, failed_calls=0)
+    validation = _validate_delivery(work/"out", questions)
+    for turn in range(1, max_turns+2):
+        final = turn == max_turns+1
+        errors = {qid:v["error"] for qid,v in validation.items() if v["status"] != "ok"}
+        if final and not errors:
+            break
+        if final or (turn > 1 and messages[-1]["role"] != "tool" and errors):
+            messages.append(dict(role="user", content=("FINAL STEP. " if final else "") +
+                f"Delivery checks failed for {json.dumps(errors, ensure_ascii=False)}. "
+                "Use run_python to compute and write the required valid JSON and any required CSV with a header now."))
+        event = dict(turn=turn, final=final, prompt_digest=fingerprint(messages, _TOOL_RUN_PYTHON),
+                     tool_call_ids=[])
+        turns.append(event)
+        usage["calls"] += 1
+        prompt = completion = 0
+        try:
+            resp = client.complete(messages, tools=[_TOOL_RUN_PYTHON], **_COMPLETION_OPTIONS)
+            if not isinstance(resp, dict):
+                raise ValueError("Missing model response")
+            prompt, completion = _token_counts(resp)
+            assistant = resp.get("message", {"role":"assistant","content":resp.get("content")})
+            if not isinstance(assistant, dict) or assistant.get("role", "assistant") != "assistant":
+                raise ValueError("Invalid assistant message")
+            assistant = {"role":"assistant", **assistant}
+            calls = resp.get("tool_calls", assistant.get("tool_calls"))
+            if calls is None:
+                calls = []
+            if not isinstance(calls, list):
+                raise ValueError("Invalid tool-call envelope")
+            content = assistant.get("content")
+            if resp.get("ok") is True and not calls and not (isinstance(content, str) and content.strip()):
+                raise ValueError("Empty assistant message")
+        except (OSError, http.client.HTTPException, ValueError, RuntimeError, TypeError, OverflowError) as exc:
+            resp = dict(ok=False, error=type(exc).__name__)
+        usage["input_tokens"] += prompt
+        usage["uncached_input_tokens"] += prompt
+        usage["output_tokens"] += completion
+        event.update(ok=resp.get("ok") is True, prompt_tokens=prompt, completion_tokens=completion)
+        if not event["ok"]:
+            event["error"] = str(resp.get("error") or "model request failed")[:300]
+            usage["failed_calls"] += 1
+            break
+        if not calls:
+            messages.append(assistant)
+            if not errors:
+                break
+            continue
+        # Some clients omit IDs. Use the same generated ID in the assistant
+        # message, tool observation and durable trace, including multi-call turns.
+        assistant["tool_calls"] = []
+        for i, raw in enumerate(calls):
+            call = dict(raw) if isinstance(raw, dict) else {}
+            cid = call.get("id")
+            if not isinstance(cid, str) or not cid.strip() or cid in event["tool_call_ids"]:
+                cid = f"tc_{turn}_{i}"
+                while cid in event["tool_call_ids"]:
+                    cid += "_"
+                call["id"] = cid
+            event["tool_call_ids"].append(cid)
+            assistant["tool_calls"].append(call)
+        messages.append(assistant)
+        for call in assistant["tool_calls"]:
+            observation, entry = _dispatch_tool(call, work, lake, turn=turn, final=final)
+            validation = _validate_delivery(work/"out", questions)
+            entry["answer_validation"] = validation
+            entry["prompt_digest"] = event["prompt_digest"]
+            trace.append(entry)
+            invalid = {k:v["error"] for k,v in validation.items() if v["status"] == "invalid"}
+            if invalid:
+                observation["content"] += "\nDelivery errors: " + json.dumps(invalid, ensure_ascii=False)
+            messages.append(observation)
+            if entry["isolation"] == "failed":
+                return usage, turns, trace, validation
+    return usage, turns, trace, validation
+
+
+def _outcome(usage, trace, validation, max_turns):
+    delivered = sum(v["status"] == "ok" for v in validation.values())
+    if usage["failed_calls"]:
+        return "model_failure"
+    if any(t["isolation"] == "failed" for t in trace):
+        return "isolation_failure"
+    if any(v["status"] == "invalid" for v in validation.values()):
+        return "invalid_delivery"
+    if delivered == len(validation):
+        return "delivered"
+    if usage["calls"] == max_turns + 1:
+        final_turn = [t for t in trace if t["turn"] == usage["calls"]]
+        if any(t["execution_status"] != "ok" for t in final_turn):
+            return "tool_failure"
+        return "budget_exhausted"
+    raise ValueError("Incomplete T2 controller outcome")
+
+
+def _resolve_ontology(av, spec, dataset, unit, t1_dir):
+    # The official resolver uses a process-global index. Keep its cache and
+    # paths scoped to one resolution, even when several arms start together.
+    with _RESOLVE_LOCK:
+        previous = av.T1, av.GOLD, av._T1_INDEX
+        try:
+            av.T1, av.GOLD, av._T1_INDEX = t1_dir, FOLLOWUP / "OntologyBench-Data/gold-ontology", None
+            return av.resolve_ontology_dir(spec, dataset, unit)
+        finally:
+            av.T1, av.GOLD, av._T1_INDEX = previous
 
 
 def _solve_batch(
@@ -378,23 +1031,16 @@ def _solve_batch(
     run_dir: Path,
     endpoint_url: str,
     max_turns: int = 8,
+    run_revision: str | None = None,
 ) -> dict:
-    from dabstep_eval.llm import ChatClient
-
     if str(O) not in sys.path:
         sys.path.insert(0, str(O))
-    os.environ["EOB_T1_DIR"] = str(t1_dir)
-    os.environ["EOB_GOLD_DIR"] = str(FOLLOWUP / "OntologyBench-Data/gold-ontology")
     import eob_t2.agent_view as av
-    av.T1 = Path(str(t1_dir))
-    av.GOLD = FOLLOWUP / "OntologyBench-Data/gold-ontology"
-    av._T1_INDEX = None
 
     ans_dir = run_dir / "answers"
-    cached = _completed_batch(run_dir, batch_qs, ontology_spec, max_turns)
-    if cached is not None:
-        return cached
-
+    if (not batch_qs or len({q["qid"] for q in batch_qs}) != len(batch_qs)
+            or any(not q["qid"] or Path(q["qid"]).name != q["qid"] for q in batch_qs)):
+        raise ValueError("Expected a nonempty batch with safe output names")
     SCRATCH_T2.mkdir(parents=True, exist_ok=True)
     work = Path(tempfile.mkdtemp(prefix=f"t2_{dataset}_{unit}_", dir=str(SCRATCH_T2)))
     t0 = perf_counter()
@@ -402,8 +1048,7 @@ def _solve_batch(
         (work / "out").mkdir(parents=True, exist_ok=True)
         unit_lake = LAKES / dataset / unit
         os.symlink(unit_lake, work / "lake")
-
-        onto_src, onto_status = av.resolve_ontology_dir(ontology_spec, dataset, unit)
+        onto_src, onto_status = _resolve_ontology(av, ontology_spec, dataset, unit, t1_dir)
         onto_files: list[str] = []
         if onto_src is not None:
             onto_files = av.export_agent_view(onto_src, work / "ontology", unit)
@@ -415,157 +1060,64 @@ def _solve_batch(
         (work / "tasks.json").write_text(json.dumps(tasks_payload, ensure_ascii=False, indent=2), encoding="utf-8")
         combined_q_text = " ".join(q["question"] for q in batch_qs)
 
-        sys_prompt = (
-            "You are an expert enterprise data analyst answering questions over `./lake/` (read-only).\n"
-            "Use `run_python` to inspect files, schemas, string/currency formatting, join keys, fan-out/duplicates, and compute exact answers.\n"
-            "For EVERY question in `./tasks.json`, you MUST write `./out/<qid>.json`:\n"
-            '  {"id": "<qid>", "answer": <value>, "csv_file": "<qid>.csv (required when answer_type is table)", "notes": "..."}\n'
-            "Format rules by `answer_type`:\n"
-            "- `numeric_exact` / `numeric_approximate` / `scalar`: JSON float/int number (strip currency symbols/commas before numeric aggregation; follow requested rounding).\n"
-            "- `string_exact` / `string_approximate`: single concise string.\n"
-            "- `list_exact` / `list_approximate`: JSON array of numbers or strings.\n"
-            "- `table`: write the full result table WITH HEADER ROW to `./out/<qid>.csv` AND set `\"csv_file\": \"<qid>.csv\"` in `./out/<qid>.json` "
-            "(also set `\"answer\": {\"columns\": [...], \"rows\": [...]}`). Keep ONLY the columns requested by the question; for wide date/year tables, unpivot into long rows when the question asks for values per date/year.\n"
-            "Always write `./out/<qid>.json` (and `.csv` for table questions) in Python as soon as you compute the verified result, then reply `DONE`."
-        )
         user_prompt = (
-            f"Dataset: `{dataset}` | Data Lake Unit: `{unit}`\n"
-            f"Files in `./lake/`: {_lake_overview(unit_lake)}\n\n"
-            f"## Ontology Context\n{_ontology_preview(work / 'ontology', onto_files, combined_q_text)}\n\n"
-            f"## Question (`./tasks.json`)\n{json.dumps(tasks_payload, ensure_ascii=False, indent=2)}"
+            f"Dataset `{dataset}` | Lake unit `{unit}`\n"
+            f"Files in `./lake/` include {_lake_overview(unit_lake)}\n\n"
+            f"## Ontology context\n{_ontology_preview(work / 'ontology', onto_files, combined_q_text)}\n\n"
+            f"## Questions (`./tasks.json`)\n{json.dumps(tasks_payload, ensure_ascii=False, indent=2)}"
         )
+        messages = [dict(role="system", content=_SYSTEM_PROMPT), dict(role="user", content=user_prompt)]
+        # Digest the entire sanitized view, including entries omitted from the
+        # bounded prompt. No private source annotations enter the checkpoint.
+        rec = dict(model=_MODEL, run_revision=run_revision, ontology_spec=ontology_spec,
+                   ontology_status=onto_status,
+                   question_uids=[f"{q['dataset']}/{q['unit']}/{q['qid']}" for q in batch_qs],
+                   prompt_digest=fingerprint(messages, _TOOL_RUN_PYTHON),
+                   ontology_digest=fingerprint({fn:_file_digest(work/"ontology"/fn) for fn in onto_files}),
+                   controller_config=_controller_config(max_turns))
+        rec["checkpoint_fingerprint"] = _checkpoint_digest(rec)
+        cached = _completed_batch(run_dir, batch_qs, ontology_spec, max_turns, rec["checkpoint_fingerprint"])
+        if cached is not None:
+            return cached
 
-        client = ChatClient(endpoint_url=endpoint_url, enable_thinking=False, timeout=180.0)
-        messages: list[dict] = [
-            {"role": "system", "content": sys_prompt},
-            {"role": "user", "content": user_prompt},
-        ]
-
-        total_in = 0
-        total_out = 0
-        calls = 0
-        failed_calls = 0
-
-        def _missing_outputs() -> list[str]:
-            miss = []
-            for q in batch_qs:
-                jf = work / "out" / f"{q['qid']}.json"
-                cf = work / "out" / f"{q['qid']}.csv"
-                if not jf.is_file() or (q.get("answer_type") == "table" and not cf.is_file()):
-                    miss.append(q["qid"])
-            return miss
-
-        for turn in range(max_turns):
-            resp = client.complete(messages, tools=[_TOOL_RUN_PYTHON], max_tokens=2048, temperature=0.0)
-            calls += 1
-            prompt, completion = _token_counts(resp)
-            total_in += prompt
-            total_out += completion
-            if not resp["ok"]:
-                failed_calls += 1
-                break
-            messages.append(resp["message"])
-            tcalls = resp["tool_calls"]
-            if not tcalls:
-                missing_qids = _missing_outputs()
-                if not missing_qids:
-                    break
-                messages.append(
-                    {
-                        "role": "user",
-                        "content": f"Missing output files for: {missing_qids}. Call `run_python` immediately to write `./out/<qid>.json` (and `./out/<qid>.csv` if answer_type is 'table').",
-                    }
-                )
-                continue
-
-            for tc in tcalls:
-                raw_args = (tc.get("function") or {}).get("arguments") or "{}"
-                try:
-                    fargs = json.loads(raw_args) if isinstance(raw_args, str) else raw_args
-                except Exception:
-                    fargs = {}
-                code = str(fargs.get("code") or "")
-                obs = _exec_python_in_workdir(code, work)
-                messages.append({"role": "tool", "tool_call_id": tc.get("id", f"tc_{turn}"), "content": obs})
-
-        # Symmetric final-turn forced write guard if turn budget exhausted before writing ./out/<qid>.json
-        missing_end = _missing_outputs()
-        if missing_end:
-            messages.append(
-                {
-                    "role": "user",
-                    "content": (
-                        f"FINAL STEP: Output files for {missing_end} are still missing on disk! "
-                        "Immediately call `run_python` to compute and write `./out/<qid>.json` "
-                        "(and `./out/<qid>.csv` with header if `answer_type == 'table'`) using everything you discovered so far."
-                    ),
-                }
-            )
-            resp = client.complete(messages, tools=[_TOOL_RUN_PYTHON], max_tokens=2048, temperature=0.0)
-            calls += 1
-            prompt, completion = _token_counts(resp)
-            total_in += prompt
-            total_out += completion
-            failed_calls += int(not resp.get("ok"))
-            if resp.get("ok"):
-                for tc in (resp.get("tool_calls") or []):
-                    raw_args = (tc.get("function") or {}).get("arguments") or "{}"
-                    try:
-                        fargs = json.loads(raw_args) if isinstance(raw_args, str) else raw_args
-                    except Exception:
-                        fargs = {}
-                    code = str(fargs.get("code") or "")
-                    if code:
-                        _exec_python_in_workdir(code, work)
-
-        run_dir.mkdir(parents=True, exist_ok=True)
+        from dabstep_eval.llm import ChatClient
+        client = ChatClient(endpoint_url=endpoint_url, enable_thinking=False, timeout=_MODEL_TIMEOUT)
+        usage, turns, trace, validation = _run_turns(client, messages, batch_qs, work, unit_lake, max_turns)
+        outcome = _outcome(usage, trace, validation, max_turns)
+        if ans_dir.is_symlink():
+            raise ValueError("Unexpected T2 checkpoint directory link")
         if ans_dir.exists():
             shutil.rmtree(ans_dir)
-        ans_dir.mkdir(parents=True, exist_ok=True)
+        ans_dir.mkdir(parents=True)
+        # Only valid files enter the official scoring directory. Keep invalid
+        # delivery diagnostics in run.json so partial files cannot be scored.
         delivered = 0
-        for q in batch_qs:
-            jf = work / "out" / f"{q['qid']}.json"
-            cf = work / "out" / f"{q['qid']}.csv"
-            if jf.is_file():
-                shutil.copy2(jf, ans_dir / jf.name)
-                delivered += 1
-            if cf.is_file():
-                shutil.copy2(cf, ans_dir / cf.name)
-
-        status = "ok" if delivered == len(batch_qs) else ("partial" if delivered > 0 else "no_output")
-        wall_val = round(perf_counter() - t0, 2)
-        rec = {
-            "config": f"wgreact-qwen27b__{ontology_spec}",
-            "method": "wgreact",
-            "model": "qwen27b",
-            "effort": "high",
-            "dataset": dataset,
-            "unit": unit,
-            "ontology_spec": ontology_spec,
-            "ontology_status": onto_status,
-            "status": status,
-            "audit_clean": True,
-            "n_questions": len(batch_qs),
-            "n_answer_files": delivered,
-            "question_uids": [f"{q['dataset']}/{q['unit']}/{q['qid']}" for q in batch_qs],
-            "wall_s": wall_val,
-            "wall_seconds": wall_val,
-            "usage": {
-                "input_tokens": total_in,
-                "uncached_input_tokens": total_in,
-                "output_tokens": total_out,
-                "calls": calls,
-                "failed_calls": failed_calls,
-            },
-            "usage_norm": {
-                "input_total": total_in,
-                "input_uncached": total_in,
-                "cache_read": 0,
-                "output_total": total_out,
-                "model_calls": calls,
-                "cost_usd": 0.0,
-            },
-        }
+        for qid, check in validation.items():
+            if check["status"] != "ok":
+                continue
+            for suffix in ("json", "csv"):
+                if suffix+"_sha256" in check:
+                    file = work / "out" / f"{qid}.{suffix}"
+                    shutil.copyfile(file, ans_dir/file.name, follow_symlinks=False)
+                    if (ans_dir/file.name).is_symlink() or _file_digest(ans_dir/file.name) != check[suffix+"_sha256"]:
+                        raise ValueError("Answer changed during delivery")
+            delivered += 1
+        status = "partial" if delivered else "no_output"
+        if outcome == "delivered":
+            status = "ok"
+        elif outcome == "invalid_delivery" or delivered == len(batch_qs):
+            status = "invalid"
+        wall = round(perf_counter()-t0, 2)
+        rec.update(config=f"wgreact-{_MODEL}__{ontology_spec}", method="wgreact", effort="high",
+                   dataset=dataset, unit=unit, status=status, outcome=outcome, n_questions=len(batch_qs),
+                   n_answer_files=delivered, answer_validation=validation, turns=turns, tool_calls=trace,
+                   wall_s=wall, wall_seconds=wall, usage=usage,
+                   # This controller enforces an execution sandbox. It has no
+                   # official CLI transcript on which to run a post-hoc audit.
+                   audit_clean=None, post_hoc_audit="not_run",
+                   isolation=dict(landlock=sum(t["isolation"] == "landlock" for t in trace),
+                                  failed=sum(t["isolation"] == "failed" for t in trace)),
+                   usage_norm=_normalized_usage(usage))
         save(run_dir / "run.json", rec)
         return rec
     finally:
@@ -617,7 +1169,7 @@ def main() -> None:
             batch = qs[off : off + args.max_batch_size]
             slug = f"{ds}-{unit}" + (f"__b{off // args.max_batch_size + 1:02d}" if len(qs) > args.max_batch_size else "")
             for onto in args.ontologies:
-                arm_dir = f"wgreact-qwen27b__{onto.replace(':', '_')}"
+                arm_dir = f"wgreact-{_MODEL}__{onto.replace(':', '_')}"
                 jobs.append((ds, unit, batch, onto, args.runs_dir / arm_dir / slug))
 
     print(f"OntologyBench T2: {len(questions)} questions -> {len(jobs)} unit-batches across {args.ontologies}", flush=True)
@@ -625,18 +1177,23 @@ def main() -> None:
     args.out_dir.mkdir(parents=True, exist_ok=True)
 
     done_cnt = 0
+    incomplete = defaultdict(int)
     with ThreadPoolExecutor(max_workers=args.workers) as pool:
         futs = {
-            pool.submit(_solve_batch, ds, unit, batch, onto, args.t1_dir, rdir, endpoint_url, args.max_turns): (ds, unit, onto)
+            pool.submit(_solve_batch, ds, unit, batch, onto, args.t1_dir, rdir, endpoint_url,
+                        args.max_turns): (ds, unit, onto)
             for (ds, unit, batch, onto, rdir) in jobs
         }
         for fut in as_completed(futs):
             rec = fut.result()
-            with _LOCK:
-                done_cnt += 1
-                if done_cnt % 25 == 0 or done_cnt == len(jobs):
-                    print(f"[T2] completed {done_cnt}/{len(jobs)} jobs (last: {rec['ontology_spec']} {rec['dataset']}/{rec['unit']} -> {rec['n_answer_files']}/{rec['n_questions']})", flush=True)
+            if rec["outcome"] in ("model_failure", "isolation_failure"):
+                incomplete[rec["outcome"]] += 1
+            done_cnt += 1
+            if done_cnt % 25 == 0 or done_cnt == len(jobs):
+                print(f"[T2] completed {done_cnt}/{len(jobs)} jobs (last: {rec['ontology_spec']} {rec['dataset']}/{rec['unit']} -> {rec['n_answer_files']}/{rec['n_questions']})", flush=True)
 
+    if incomplete:
+        raise ValueError(f"Retry incomplete T2 batches before scoring: {dict(incomplete)}")
     py = str(AGENT_PY if AGENT_PY.is_file() else PYTHON)
     env = os.environ.copy()
     env["PYTHONPATH"] = str(O)
@@ -659,6 +1216,7 @@ def main() -> None:
         args.out_dir / "summary.json",
         {
             "n_questions": len(questions),
+            "model": _MODEL,
             "ontologies": args.ontologies,
             "t1_dir": str(args.t1_dir),
             "summary_md": (args.runs_dir / "summary.md").read_text(encoding="utf-8"),

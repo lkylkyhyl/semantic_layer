@@ -12,7 +12,7 @@ from ..config import COUNT_LIMIT
 from ..candidates.attributes import distinct_items
 from ..candidates.keys import identifier
 from ..candidates.hierarchy import extend, groups as abstract_groups
-from ..candidates.measures import aggregate, numeric_value
+from ..candidates.measures import aggregate, numeric_marker, numeric_value, publication_aggregate
 from ..ir import Backbone, Completeness, DecisionSlot, EvidenceState, ExposurePolicy, FieldRef, SourceRef, View
 from ..recovery.detect import safe_name
 from ..runtime.gates import guard_term
@@ -199,6 +199,60 @@ class ProgramIndex:
             evidence = self.objects[key]
             if evidence.test==test:
                 return json.loads(evidence.claim)
+
+    def physical_grain(self,view,binding):
+        """Recover a supported UCC from the same slot as a repeated subject."""
+        owner, = view.sources
+        members = binding.members
+        rows = sum(t.rows for t in members)
+        if (not rows or self.objects[owner].completeness!=Completeness.COMPLETE or
+                set(self.files[owner])!={t.locator for t in members}):
+            return
+        headers = {h.name:h for h in members[0].headers}
+        subject = {self.column(k).name for k in view.k}
+        identifiers = {c for c in headers if identifier(c)}
+        dimensions = set(members[0].tags.get("grain_dimensions",()))
+        excluded = set(members[0].tags.get("grain_excluded",()))
+        participants = set()
+        incoming = set()
+        for edge in self.views:
+            if edge.kind!="relationship" or owner not in edge.sources or edge.guard:
+                continue
+            if not any(self.objects[k].test=="IND" and self.objects[k].state==EvidenceState.VERIFIED_INSTANCE
+                       for k in edge.evidence):
+                continue
+            ref = self.inclusion(edge)
+            if ref.get("kind")!="STRICT_FK" or ref.get("source_nulls") or not ref.get("target_unique"):
+                continue
+            pairs = self.pairs(edge)
+            if pairs[0][0].owner==owner:
+                participants.update(x.name for x,_ in pairs)
+            if pairs[0][1].owner==owner and len(pairs)>1:
+                incoming.add(frozenset(y.name for _,y in pairs))
+        slot = self.objects[dict(view.slots)["identity"]]
+        supported = {}
+        for key in slot.evidence:
+            ev = self.objects[key]
+            # Only minimal, non-null full-bag observations carry this support.
+            # A nullable SQL UNIQUE or a sampled tuple is insufficient.
+            if (ev.test!="UCC" or ev.root!=owner or ev.state!=EvidenceState.VERIFIED_INSTANCE or
+                    ev.completeness!=Completeness.COMPLETE or ev.support!=(rows,rows)):
+                continue
+            columns = json.loads(ev.claim)
+            group = frozenset(columns)
+            if (not group <= headers.keys() or group & excluded
+                    or any(aggregate(headers[c].raw) for c in group)):
+                continue
+            # An incoming composite reference anchors a physical key even
+            # when its columns do not include the chosen subject identifier.
+            supported_parts = group <= identifiers | participants | dimensions
+            linked = group & participants or (subject < group and group & identifiers)
+            if group in incoming or (supported_parts and linked):
+                supported[group] = [headers[c].safe for c in columns]
+        # An incoming reference can distinguish an otherwise ambiguous UCC.
+        strongest = (incoming & supported.keys()) or supported.keys()
+        if len(strongest)==1:
+            return supported[next(iter(strongest))]
 
     def selected(self,view,role):
         return self.objects[dict(view.slots)[role]].selected
@@ -402,7 +456,7 @@ def member_partitions(graph):
 
 
 def ob_views(graph,bindings,doc,coverage,reasons,ledger,critical):
-    from .ob import expression,extension,relationship
+    from .ob import _set_grain,expression,extension,relationship
     index = ProgramIndex(graph)
     sm,on,mp = doc["semantic_model"],doc["ontology"],doc["mapping"]
     datasets = {ds["name"]:ds for ds in sm["datasets"]}
@@ -482,8 +536,14 @@ def ob_views(graph,bindings,doc,coverage,reasons,ledger,critical):
                     ext["unit"] = {"fixed":unit}
             if meta.get("value_labels"):
                 ext["value_labels"] = meta["value_labels"]
-            if meta.get("na_values"):
-                ext["na_values"] = meta["na_values"]
+            # Keep independently documented numeric exclusions in both the
+            # field and the formula, even if an optional label was declined.
+            confirmed = index.observed.get(fid,{}).get("na_values",())
+            missing = {x for x in meta.get("na_values",()) if not numeric_marker(x)}
+            missing.update(x for x in confirmed if numeric_marker(x))
+            missing.difference_update(meta.get("value_labels",{}))
+            if missing:
+                ext["na_values"] = sorted(missing)
             if ext:
                 target["custom_extensions"] = extension(**ext)
             requires = []
@@ -611,13 +671,22 @@ def ob_views(graph,bindings,doc,coverage,reasons,ledger,critical):
         cols = [field(name,index.column(k)) for k in keys]
         projections = _projections(index,group,cols,lambda f:field(name,f)) if group else ()
         if base:
+            family = physical(base.sources[0])
+            if len(family)>1:
+                ds["custom_extensions"] = extension(**_eob(ds),family_members=family)
             for key in base.evidence:
                 obs = index.objects[key]
                 if obs.test=="ENTITY_SIGNATURE" and obs.state in (EvidenceState.VERIFIED_INSTANCE,
                                                                   EvidenceState.SUPPORTED):
                     signatures[name] = base.sources[0],json.loads(obs.claim)
             meta = index.annotations[base.id]
+            label = index.name(base,name)
             if meta:
+                if len(index.files[base.sources[0]])>1:
+                    # The annotation was proposed on the union's first header.
+                    # A split physical member has its own source name.
+                    label = name
+                    meta = dict(meta,description=name.replace("_"," "))
                 ds["description"] = meta["description"]
             if base.k and index.rows[base.sources[0]] and not index.fact(base,"LOGICAL_ID"):
                 slot = index.objects[dict(base.slots)["identity"]]
@@ -625,11 +694,13 @@ def ob_views(graph,bindings,doc,coverage,reasons,ledger,critical):
                     ds["primary_key"] = cols
                 else:
                     ds.setdefault("unique_keys",[]).append(cols)
+            elif base.k and (grain:=index.physical_grain(base,bindings[name])):
+                _set_grain(ds,grain,True)
             attrs = ds["fields"]
             if projections and base.k:
                 owned = {c for p in projections for c in p.owned}
                 attrs = [f for f in attrs if f["name"] not in owned]
-            entities[name] = entity(name,cols,index.name(base,name),meta,attrs)
+            entities[name] = entity(name,cols,label,meta,attrs)
             coverage[base.id] = Loss.RENAMED if cols else Loss.STRUCTURAL_LOSS
             if not cols:
                 reasons[base.id] = "MISSING_BUSINESS_IDENTITY"
@@ -749,17 +820,24 @@ def ob_views(graph,bindings,doc,coverage,reasons,ledger,critical):
                 label = _unique(index.name(v,f"link_{len(rels)}"),relationships)
                 when = predicate(a,*term) if term else None
                 rels.append(relationship(label,a,b,cols,card,predicate=when))
+                ref = {}
                 if inclusion.get("kind") in ("PARTIAL_REF","NULLABLE_LOOKUP"):
                     # Counts on a split family cover its union. Mark every
                     # path, without claiming each fragment has the same IND.
-                    ref = dict(reference_kind=inclusion["kind"])
-                    if inclusion["kind"]=="NULLABLE_LOOKUP":
-                        ref.update(target_nulls=inclusion["target_nulls"],source_nulls=inclusion["source_nulls"],
-                                   scope="non_null")
+                    ref["reference_kind"] = inclusion["kind"]
                     if len(left)==len(right)==1:
                         ref.update(coverage=inclusion["coverage"],orphans=inclusion["orphans"])
                     else:
                         ref.update(family_coverage=inclusion["coverage"],family_orphans=inclusion["orphans"])
+                for field_name,members in (("source_nulls",left),("target_nulls",right)):
+                    if inclusion.get(field_name) or inclusion.get("kind")=="NULLABLE_LOOKUP":
+                        ref["scope"] = "non_null"
+                        ref[field_name if len(members)==1 else "family_"+field_name] = inclusion[field_name]
+                if ref:
+                    # The IND denominator was measured on the filtered source.
+                    # Keep that predicate separate from the join equalities.
+                    if when:
+                        ref["source_filter"] = when
                     rels[-1]["custom_extensions"] = extension(**_eob(rels[-1]),**ref)
                 if (not when and len(cols)==1 and inclusion.get("kind")=="STRICT_FK" and not inclusion.get("orphans")
                         and identifier(pairs[0][0].name) and identifier(pairs[0][1].name)
@@ -829,8 +907,13 @@ def ob_views(graph,bindings,doc,coverage,reasons,ledger,critical):
                     if all(item.get(c)==spec for item in checked[1:])} if checked else {}
         keys = set(ds.get("primary_key",()))
         keys.update(c for group in ds.get("unique_keys",()) for c in group)
+        keys.update(_eob(ds).get("grain",()))
         if name in entities:
             keys.update(k.removeprefix("by_") for k in entities[name][0].get("identify_by",()))
+        grain = _eob(ds).get("grain") or ds.get("primary_key") or next(iter(ds.get("unique_keys",())),None)
+        def calculation(label,sql):
+            ext = extension(inferred=True,input_dataset=name,**({"input_grain":grain} if grain else {}))
+            metrics.append(dict(name=_unique(label,metric_names),expression=expression(sql),custom_extensions=ext))
         emitted = 0
         for h,f in zip(members[0].headers,ds["fields"]):
             if h.name not in measures or h.safe in keys or (name,h.safe) in join_columns:
@@ -838,14 +921,13 @@ def ob_views(graph,bindings,doc,coverage,reasons,ledger,critical):
             meta = _eob(f)
             # Arithmetic uses the verified physical domain even when the
             # optional presentation of a unit or sentinel was declined.
-            unit,formatted,missing = measures[h.name]
-            op = aggregate(h.raw,meta.get("unit",{}).get("fixed",unit))
+            measure = measures[h.name]
+            op = publication_aggregate(h.raw,measure,meta)
             if not op:
                 continue
-            ref = numeric_value(metric_ref(name,h.safe),formatted,missing)
+            ref = numeric_value(metric_ref(name,h.safe),measure.formatted,measure.missing)
             sql = f"{op}({ref})"
-            metrics.append(dict(name=_unique(f"{op.lower()}_{name}_{h.safe}",metric_names),
-                                expression=expression(sql)))
+            calculation(f"{op.lower()}_{name}_{h.safe}",sql)
             emitted += 1
             if emitted==4:
                 break
@@ -866,7 +948,7 @@ def ob_views(graph,bindings,doc,coverage,reasons,ledger,critical):
             for token in sorted(identities.get(name,()) if emitted else ()):
                 counts.append((f"distinct_{name}_{token}",f"COUNT(DISTINCT {metric_ref(name,token)})"))
             for label,sql in counts[:COUNT_LIMIT]:
-                metrics.append(dict(name=_unique(label,metric_names),expression=expression(sql)))
+                calculation(label,sql)
     if metrics:
         sm["metrics"] = metrics
     _unmapped(graph,coverage,reasons)

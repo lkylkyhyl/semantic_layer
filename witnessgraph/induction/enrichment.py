@@ -146,17 +146,25 @@ class Enrichment:
         self.pool.checks.append(Check(key,(key,),(self.scope,plan),fn))
 
     def propose(self,task,patch,evidence):
+        prefer = True
         if patch.slot:
             if patch.value not in self.pool.domains[patch.slot]:
                 raise ValueError("proposal outside original finite domain")
+            choice = self.pool.choices[patch.slot]
+            # _bridge offers COLLAPSE only for an unreferenced, key-covered
+            # pair of endpoints with no payload. Neither a vote nor the bonus
+            # for its label distinguishes a separate association occurrence.
+            if (choice.kind=="association" and "COLLAPSE" in choice.values
+                    and patch.value=="REIFY" and not choice.declared):
+                prefer = False
             if task.distinction and patch.value==task.distinction[0]:
                 # Only an independent, candidate-specific test performed by
                 # the review planner earns a new evidence coordinate.
                 witness = task.distinction[1]
-                choice = self.pool.choices[patch.slot]
                 trace = self.pool.traces.get(patch.slot)
                 if (witness in evidence and witness not in choice.evidence
                         and not (trace and witness.id in trace.new_evidence)):
+                    prefer = True
                     if trace:
                         test = "T4" if witness.scope=="DOCUMENT" else witness.test
                         trace.attempt(test)
@@ -178,14 +186,16 @@ class Enrichment:
             if patch.slot in self.pool.contested and patch.value!="OFF":
                 self._prefer(patch.slot,patch.value,Fraction(1,2))
                 return
-            self._prefer(patch.slot,patch.value,2)
+            if prefer:
+                self._prefer(patch.slot,patch.value,2)
         if patch.metadata is None:
             return
         key = "annotation:"+task.key
         text = canonical_json(patch.metadata)
         self._add(key,"annotation",("OFF",text),evidence)
         self.annotations[task.target].append(key)
-        self._prefer(key,text)
+        if prefer:
+            self._prefer(key,text)
         if patch.slot:
             self.pool.factors.append(tabulate(self.pool.domains,(key,patch.slot),
                        lambda label,v: ZERO if label=="OFF" or v==patch.value else None))

@@ -261,7 +261,7 @@ class WitnessGraphLayer:
             self._names[key] = (item["name"] if view=="raw" else title(node,item["name"],renderer))
             aliases = [item["name"], *item.get("aliases", ())]
             words = _tokens(" ".join(aliases + [item.get("dtype", ""), item.get("kind", "")]))
-            self._aliases[key] = {s.casefold() for s in aliases}
+            self._aliases[key] = {s.casefold() for s in (*aliases, self._names[key])}
             self._lengths[key] = len(words)
             weights = Counter(words)
             for word in _tokens(item.get("description","")):

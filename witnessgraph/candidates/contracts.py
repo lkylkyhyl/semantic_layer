@@ -7,7 +7,7 @@ from ..canonical import canonical_json, digest
 from ..ir import (Atom, Backbone, ConflictClause, ConflictWitness, DecisionSlot, EvidenceState as E,
                   ExposurePolicy as X, Expr, FieldRef, ParamPolicy as P, SourceBindingKind as B, View, make)
 from ..runtime.typecheck import family
-from .attributes import distinct_items, linked_facts
+from .attributes import linked_facts
 from .hierarchy import signature
 
 
@@ -126,7 +126,7 @@ class Programs:
         if key and key.kind=="LOGICAL":
             evidence.extend(key.evidence)
         for name,facts in linked_facts(rel,self.outgoing[rel.id],self.relations).items():
-            items = {k:v for k,v in distinct_items(facts.items).items() if k in ("unit","na_values","value_labels")}
+            items = {k:v for k,v in facts.confirmed_items().items() if k in ("unit","na_values","value_labels")}
             if items:
                 field = rel.fields[name].id
                 anchors = dict.fromkeys([field,*(a for k in items for a in facts.anchors[k])])

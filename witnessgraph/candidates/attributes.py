@@ -1,4 +1,5 @@
 """Column-local, full-domain witnesses for units, missing tokens and codebooks."""
+from collections import defaultdict
 from dataclasses import dataclass, field, replace
 import re
 
@@ -8,12 +9,13 @@ import pyarrow.compute as pc
 from ..ir import Completeness
 from .hierarchy import temporal_values
 from .keys import identifier, tokens
-from .measures import aggregate
+from .measures import CATEGORY_TERMS, SUSPECT_NUMBER, numeric_marker
 from .topology import _declared_domain, missing_strings, missing_token, numeric_strings
 
 # An empty CSV cell is part of the physical encoding. Only explicit nonempty
 # lexemes can be a semantic sentinel. Keep the actual spelling for publication.
-_SENTINEL = r"(?i)^\s*(?:\?|n/?a|null|none|nan|unknown|not available|not applicable|-9{3,5}(?:\.0+)?)\s*$"
+_SENTINEL = r"(?i)^\s*(?:\?|n/?a|null|none|nan|unknown|not available|not applicable)\s*$"
+_MISSING = r"(?:missing(?: values?| data)?|not (?:available|applicable|reported)|no data|n/?a|null)(?: code| sentinel)?"
 _CURRENCY = set("usd eur gbp aud cad nzd chf jpy cny rmb inr krw hkd sgd zar brl mxn sek nok dkk pln try rub".split())
 _UNITS = set("""
     kg g mg ug μg µg lb lbs oz tonne tonnes ton tons
@@ -33,7 +35,6 @@ _CURRENCY_SIGNS = {"$":"usd","€":"eur","£":"gbp","₹":"inr"}
 _AMOUNT = {"amount","price","cost","sales","revenue","fee","charge","payment","expense","tax",
            "balance","income","profit","wage","salary","total","spend","value","amt"}
 _DESCR = {"name","label","description","desc","meaning","caption","title","text"}
-_CODE = {"code","cd","abbreviation","abbr","category","type","status","kind","flag","indicator"}
 _PLACEHOLDER = {"unknown","unspecified","undefined","n/a","na","none","null","other","missing","tbd",
                 "not available","placeholder","not applicable"}
 _NUM = r"[+-]?(?:(?:\d+|[1-9]\d{0,2}(?:,\d{3})+)(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?"
@@ -46,11 +47,32 @@ class FieldFacts:
     items: dict = field(default_factory=dict)
     codes: tuple = ()
     domain: tuple = ()
+    suspect_missing: tuple = ()
+    marker_meanings: dict = field(default_factory=dict)
     anchors: dict = field(default_factory=dict)
     numeric: bool = False
     formatted: bool = False
     temporal: bool = False
     conflict: set = field(default_factory=set)
+
+    def confirmed_items(self):
+        """A code's spelling is never evidence that the code means missing."""
+        items = self.items.copy()
+        missing = {x for x in items.pop("na_values",()) if not numeric_marker(x)}
+        missing.update(x for x in self.suspect_missing
+                       if self.marker_meanings.get(numeric_marker(x))=={True})
+        if missing:
+            items["na_values"] = sorted(missing)
+        return distinct_items(items)
+
+    def define_marker(self, code, meaning, source):
+        """Conflicting independent definitions veto just the affected token."""
+        marker = numeric_marker(code)
+        if marker and any(numeric_marker(x)==marker for x in self.suspect_missing):
+            missing = bool(re.fullmatch(_MISSING,meaning.strip(),re.I))
+            self.marker_meanings.setdefault(marker,set()).add(missing)
+            if missing:
+                self.anchors["na_values"] = tuple(dict.fromkeys((*self.anchors.get("na_values",()),source)))
 
     def add(self, kind, value, *anchors):
         if kind in self.conflict:
@@ -131,7 +153,8 @@ def genuine_label(code, text):
     if not isinstance(text,str) or not (2<=len(text.strip())<=120):
         return False
     s = text.strip().casefold()
-    if s in _PLACEHOLDER or not any(c.isalpha() for c in s) or any(ord(c)<32 for c in text):
+    if (s in _PLACEHOLDER or re.fullmatch(_MISSING,s) or not any(c.isalpha() for c in s)
+            or any(ord(c)<32 for c in text)):
         return False
     key = re.sub(r"[\W_]+","",str(code).casefold())
     if not key or re.sub(r"[\W_]+","",s)==key:
@@ -157,10 +180,8 @@ def _domain_code(name, domain):
         return False
     if not all(re.fullmatch(r"[\w.+-]{1,10}",x) for x in domain):
         return False
-    if terms & _CODE:
+    if terms & CATEGORY_TERMS:
         return True
-    if aggregate(name) and not terms & {"is","has"}:
-        return False
     return (len(domain)<=16 and max(map(len,domain))<=3 and
             (any(x.isalpha() for x in domain) or bool(terms & {"is","has","can","enabled","active"})))
 
@@ -169,7 +190,8 @@ def _lookup_domains(name, facts):
     # Short codes can coincide with a sentinel spelling. Give an actual
     # lookup the opportunity to explain the whole domain before filtering.
     full = tuple(c for c in facts.domain if c.strip())
-    if full!=facts.codes and _domain_code(name,full):
+    if full!=facts.codes and (_domain_code(name,full) or
+            facts.numeric and 2<=len(full)<=_MAX_CODES and all(re.fullmatch(r"[+-]?\d+",x) for x in full)):
         yield full
     if facts.codes:
         yield facts.codes
@@ -217,15 +239,20 @@ def _observe(rel, f, data, missing):
         hits = pc.match_substring_regex(data,_SENTINEL)
         if pc.any(hits).as_py():
             facts.add("na_values",sorted(pc.unique(pc.filter(data,hits)).to_pylist()))
+        suspects = pc.match_substring_regex(data,r"^\s*"+SUSPECT_NUMBER+r"\s*$")
+        if pc.any(suspects).as_py():
+            facts.suspect_missing = tuple(sorted(pc.unique(pc.filter(data,suspects)).to_pylist()))
     elif number:
-        # Test fixed numeric sentinels without converting the entire array to text.
+        # Keep observations separate from confirmed encodings. In particular,
+        # never pass large signed integers through a lossy float cast.
         if (low:=pc.min(data).as_py()) is not None and low<=-999:
             if pa.types.is_integer(data.type):
                 sentinels = pc.is_in(pc.cast(data,pa.int64()),value_set=pa.array([-999,-9999,-99999],type=pa.int64()))
             else:
                 sentinels = pc.is_in(pc.cast(data,pa.float64(),safe=False),value_set=pa.array([-999.,-9999.,-99999.]))
             if pc.any(sentinels).as_py():
-                facts.add("na_values",sorted(map(str,pc.unique(pc.filter(data,sentinels)).to_pylist())))
+                values = pc.unique(pc.filter(data,sentinels)).to_pylist()
+                facts.suspect_missing = tuple(sorted(str(v) for v in values if numeric_marker(v)))
     observed = tuple(x for x in domain if not missing_token(x) and x not in facts.items.get("na_values",()))
     if _domain_code(f.name,observed):
         facts.codes = observed
@@ -253,6 +280,59 @@ def _observe(rel, f, data, missing):
     return facts
 
 
+def _numeric_definitions(text):
+    """Only explicit field-local definitions can explain a numeric code."""
+    text = text.replace(chr(96),"").replace("**","").strip()
+    if text.startswith("|"):
+        for row in text.splitlines()[2:]:
+            cells = [s.strip() for s in row.strip().strip("|").split("|")]
+            if len(cells)==2 and re.fullmatch(_NUM,cells[0]):
+                yield tuple(cells)
+        return
+    for part in re.split(r"[,;\n]|\.\s+",text.partition(":")[2]):
+        part = part.strip().rstrip(".")
+        code = rf"['\"]?({_NUM})['\"]?"
+        match = re.fullmatch(code+r"\s*(?:=|:|means|indicates|denotes|represents|is|for)\s*(.+)",part,re.I)
+        if match:
+            yield match[1],match[2].strip(" '\"")
+        elif match:=re.fullmatch(rf"({_MISSING})\s*(?:=|:|is|are|(?:is |are )?(?:encoded|coded|represented) as)\s*"+code,part,re.I):
+            yield match[2],match[1]
+
+
+def ground_numeric_attributes(relations, recovered):
+    """Bind numerical declarations to observed values using the document section resolver."""
+    # A declaration about one named member does not cover an entire folded scan.
+    candidates = {r.fields[c].id:f for r in relations if len(r.members)==1
+                  for c,f in r.attributes.items() if f.suspect_missing or f.numeric and f.domain}
+    docs = [d for d in recovered.values() if d.status=="TEXT_RESOURCE" and d.metadata.get("decoded")]
+    if not candidates or not docs:
+        return
+    from ..induction.documents import _unit_text
+    from ..induction.reconcile import slice_clauses
+    from ..induction.sections import infer_sections
+    by_name = defaultdict(list)
+    for rel in relations:
+        for f in rel.fields.values():
+            by_name[" ".join(tokens(f.name))].append((rel,f))
+    clauses = [(c,c.evidence(doc.source,relations[0].context.scope))
+               for doc in docs for c in slice_clauses(doc.source,doc.metadata["decoded"])]
+    for _,section in infer_sections(clauses,relations,by_name):
+        for clause,ev in section.entries:
+            col = section.definitions.get(ev.id)
+            if not col or col.id not in candidates or clause.classification=="EXAMPLE":
+                continue
+            facts = candidates[col.id]
+            if facts.numeric and unit_field(col.name) and (unit:=_unit_text(clause)) and _unit(unit):
+                facts.add("unit",unit,ev.root)
+            labels = {}
+            for code,meaning in _numeric_definitions(clause.text):
+                facts.define_marker(code,meaning,ev.root)
+                if code in facts.domain and genuine_label(code,meaning):
+                    labels[code] = meaning
+            if len(set(labels.values()))>=2:
+                facts.add("value_labels",labels,ev.root)
+
+
 def _book(codes, descriptions, domain):
     """Test an exact functional dependency on every non-missing code."""
     if not (pa.types.is_string(descriptions.type) or pa.types.is_large_string(descriptions.type)):
@@ -266,7 +346,8 @@ def _book(codes, descriptions, domain):
     if not pc.all(pc.equal(y,pc.take(y,first))).as_py():
         return None
     labels = pc.take(y,pc.index_in(pa.array(domain),value_set=x)).to_pylist()
-    if not all(genuine_label(c,t) for c,t in zip(domain,labels)):
+    if not all(genuine_label(c,t) or (numeric_marker(c) and t and re.fullmatch(_MISSING,t.strip(),re.I))
+               for c,t in zip(domain,labels)):
         return None
     if len(set(t.casefold().strip() for t in labels))<2:
         return None
@@ -290,12 +371,17 @@ def observe_attributes(rel,missing=None):
         if domains:
             stem = tuple(t for t in parts[c] if t not in {"code","cd","abbr","abbreviation"})
             named = [k for k in labels if k!=c and parts[k][:-1]==stem]
-            if not named and (set(parts[c])&_CODE or len(parts)==2) and len(labels)==1:
+            if not named and (set(parts[c])&CATEGORY_TERMS or len(parts)==2) and len(labels)==1:
                 named = [k for k in labels if k!=c and len(parts[k])==1]
             for k in named:
                 for domain in domains:
                     if mapping:=_book(data[c],data[k],domain):
-                        facts.add("value_labels",mapping,rel.fields[k].id)
+                        if parts[k][:-1]==stem or set(parts[c])&CATEGORY_TERMS:
+                            for code,meaning in mapping.items():
+                                facts.define_marker(code,meaning,rel.fields[k].id)
+                        decoded = {code:text for code,text in mapping.items() if genuine_label(code,text)}
+                        if len(set(v.casefold().strip() for v in decoded.values()))>=2:
+                            facts.add("value_labels",decoded,rel.fields[k].id)
                         break
         if c not in numeric or c in units:
             continue

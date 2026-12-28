@@ -145,7 +145,7 @@ def induce(direct,full,mode,client,workers):
                 *docs.review(programs,conflicts,observations)]
             info["policy_sha256"] = POLICY_SHA256
             info["structural_reviews"] = sum(t.distinction is not None for t in tasks)
-        info["attribute_items"] = dict(candidates=sum(len(c.facts)+bool(c.codes)+bool(c.unit_symbol) for t in tasks
+        info["attribute_items"] = dict(candidates=sum(c.candidate_count for t in tasks
             for c in (t.attributes or {}).values()),proposed=0,accepted=0,rejected=0)
         current = {}
         model_tasks, actions = tasks, None

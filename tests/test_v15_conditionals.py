@@ -1,6 +1,8 @@
 """Conditional membership, unary facts and source-filtered references on synthetic rows."""
 from dataclasses import replace
 
+import pyarrow as pa
+import pyarrow.parquet as pq
 import pytest
 
 from witnessgraph.build import build, compile_burr, compile_ob
@@ -10,10 +12,12 @@ from witnessgraph.compiler.ob_checks import _eob, check_documents
 from witnessgraph.compiler.semantic import ProgramIndex
 from witnessgraph.induction.tasks import structural
 from witnessgraph.ir import SourceBindingKind as Binding
+from witnessgraph.registry import SourceRegistry
 from witnessgraph.runtime.gates import Gates
+from wg_experiments.runners.eval_27b_ob_t2 import _ontology_preview
 from wg_experiments.validation.burr_reader import burr_reader
 from wg_experiments.validation.cases.helpers import files, model, views
-from wg_experiments.validation.official import OfficialOB
+from wg_experiments.validation.official import O, OfficialOB
 
 
 def release(result,path):
@@ -233,6 +237,65 @@ def test_composite_guarded_join_cannot_truncate_a_target_key(tmp_path):
     assert ob.project(r.graph).coverage[v.id]==Loss.STRUCTURAL_LOSS
     prop, = burr.last_readback["object_properties"]
     assert prop["condition"]==["facts.kind = 'b'"] and prop["join"]==["facts.zone = nodes.zone","facts.node_id = nodes.id"]
+
+
+def test_nullable_composite_counts_only_rows_in_the_guard(tmp_path):
+    lake = tmp_path/"lake"
+    lake.mkdir()
+    pq.write_table(pa.table(dict(id=range(1,6),kind=["a","a","b","b","b"],
+                                  zone=["x","y","x","y",None],node_id=[None,None,7,8,7])),lake/"facts.parquet")
+    pq.write_table(pa.table(dict(zone=["x","y","x","y"],node_id=[7,8,8,7])),lake/"nodes.parquet")
+    r = build(SourceRegistry(lake).scan())
+    v, = views(r,"relationship")
+    index = ProgramIndex(r.graph)
+    assert index.supported_guard(v) and index.inclusion(v)["scope"]=="non_null"
+    ob = compile_ob(r,OfficialOB(r.registry))
+    r.release(tmp_path/"store",ob)
+    edge, = ob.last_readback["semantic_model"]["relationships"]
+    info = _eob(edge)
+    assert info["source_filter"]=='"facts"."kind" = \'b\'' and info["source_nulls"]==1
+    assert info["scope"]=="non_null" and ob.validation["matches"]=={edge["name"]:2}
+    # Using all three incomplete tuples would silently change the denominator.
+    projection = ob.project(r.graph)
+    edge, = projection.documents["semantic_model"]["relationships"]
+    edge["custom_extensions"] = extension(**(info | {"source_nulls":3}))
+    folder = tmp_path/"altered"
+    folder.mkdir()
+    ob.serialize(projection,folder)
+    with pytest.raises(ValueError,match="nullable source scope changed"):
+        ob.validate(folder)
+    edge["custom_extensions"] = extension(**(info | {"source_filter":'"facts"."kind" = \'a\''}))
+    with pytest.raises(ValueError,match="invalid join source filter"):
+        check_documents(projection.documents,DATATYPES)
+
+
+def test_guard_subject_and_payload_survive_sentinel_grounding_and_preview(tmp_path,monkeypatch):
+    r = build(files(tmp_path/"lake",{
+        "schema.sql":"CREATE TABLE nodes(id INT PRIMARY KEY); CREATE TABLE facts(id INT PRIMARY KEY,"
+                     "kind TEXT,node_id INT REFERENCES nodes(id),amount_usd INT);",
+        "facts.csv":"id,kind,node_id,amount_usd\n1,Local,,10\n2,Local,,-999\n3,Remote,7,5\n4,Remote,8,8\n5,Local,,2\n",
+        "nodes.csv":"id\n7\n8\n","guide.md":"amount_usd: -999 means missing.\n"}))
+    index = ProgramIndex(r.graph)
+    remote, = (v for v in views(r,"GUARDED_SUBTYPE") if index.guard(v)[1]=="Remote")
+    assert [f.name for f in index.guard_payload(remote,index.guard(remote))]==["node_id"]
+    ob,burr = release(r,tmp_path)
+    sm = ob.last_readback["semantic_model"]
+    edge, = sm["relationships"]
+    metric, = sm["metrics"]
+    assert _eob(metric)==dict(inferred=True,input_dataset="facts",input_grain=["id"])
+    assert ob.validation["metrics"]=={metric["name"]:25}
+    cm, = (m for m in conditions(ob) if m["target"]=="facts."+edge["name"])
+    assert cm["roles"]=={"facts":"facts.id","related":"facts.node_id"}
+    prop, = burr.last_readback["object_properties"]
+    assert prop["condition"]==["facts.kind = 'Remote'"] and prop["join"]==["facts.node_id = nodes.id"]
+    monkeypatch.syspath_prepend(str(O))
+    from eob_t2.agent_view import export_agent_view
+    source, = (tmp_path/"store"/"snapshots").glob("*/ob")
+    folder = tmp_path/"ontology"
+    preview = _ontology_preview(folder,export_agent_view(source,folder,"sample"))
+    assert "unit=fixed=usd" in preview and "na_values=-999" in preview and "SUM(NULLIF(" in preview
+    assert "conditional on "+_eob(edge)["condition"] in preview
+    assert cm["when"] in preview and "facts=facts.id, related=facts.node_id" in preview
 
 
 def test_branch_witness_never_resurrects_filtered_role_conflicts(tmp_path):

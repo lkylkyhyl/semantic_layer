@@ -11,6 +11,7 @@ from witnessgraph.canonical import semantic_id
 from witnessgraph.candidates.bundles import Bundle
 from witnessgraph.candidates.joins import measure
 from witnessgraph.compiler.base import Loss
+from witnessgraph.compiler.ob_checks import _eob
 from witnessgraph.compiler.semantic import ProgramIndex
 from witnessgraph.induction.tasks import structural
 from witnessgraph.ir import Backbone, Completeness as C, View
@@ -107,6 +108,30 @@ def test_orthogonal_projections_share_a_choice_and_keep_their_own_evidence(tmp_p
                       ("orders.region_id = regions.id",):(customer,"regions_map")}
     assert {(e["belongsToClassMap"],e["refersToClassMap"]) for e in doc["object_properties"]
             if "join" not in e}=={("orders_map",customer),("orders_map",product)}
+
+
+def test_repeated_projection_identity_is_independent_of_verified_metric_grain(tmp_path):
+    rows = ["item_id,item_name,year,region,quantity"]
+    rows.extend(f"K{i%12},item{i%12},{2000+i//12},R{i%4},{i%7+1}" for i in range(240))
+    r = model(tmp_path/"lake",sql="CREATE TABLE logs(item_id TEXT,item_name TEXT,year INT,region TEXT,quantity INT);",
+              logs="\n".join(rows))
+    index = ProgramIndex(r.graph)
+    base, = views(r,"entity")
+    projection, = views(r,"ENTITY_PROJECTION")
+    assert index.fact(base,"LOGICAL_ID") and projection.k==base.k
+    ob,burr = release(r,tmp_path)
+    doc = ob.last_readback
+    ds, = doc["semantic_model"]["datasets"]
+    metric, = doc["semantic_model"]["metrics"]
+    grain = _eob(ds)["grain"]
+    assert set(grain)=={"item_id","year"} and ob.validation["verified_grains"]=={"logs":grain}
+    assert "primary_key" not in ds and "unique_keys" not in ds
+    assert _eob(metric)==dict(inferred=True,input_dataset="logs",input_grain=grain)
+    assert ob.validation["metrics"]=={metric["name"]:sum(i%7+1 for i in range(240))}
+    subject, = entities(doc).values()
+    assert subject["identify_by"]==["by_item_id"]
+    owner, = burr.last_readback["classes"]
+    assert owner["id"]=="/@@logs.item_id@@"
 
 
 def test_target_uses_projected_identity_even_if_join_precedes_its_view(tmp_path,monkeypatch):
