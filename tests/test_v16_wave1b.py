@@ -569,6 +569,11 @@ def test_calendar_evidence_is_bound_to_its_field_and_scope(tmp_path,change):
     ("signal_level",("0","1","?"),False),
     ("status",("0","1","?"),False),
     ("binary_score",("0","1","?"),False),
+    ("binary_volume",("0","1"),False),
+    ("boolean_total",("0","1"),False),
+    ("binary_payload",("0","1"),False),
+    ("binary_quantity",("0","1"),False),
+    ("opt_in_boolean",("0","1"),True),
     ("binary",("0","1","-999"),False),
     ("binary",("1","2","?"),False),
     ("boolean_flag",("01","1","?"),False),
@@ -598,3 +603,150 @@ def test_boolean_count_accepts_cardinalities_beyond_one(tmp_path):
     sql, = rules
     with duckdb.connect() as db:
         assert separates(db,sql,"2",["-1","0.5"])
+
+
+@pytest.mark.parametrize("name",["alias","area","record_label","abbreviation","entry_key"])
+@pytest.mark.parametrize("literal",["NA","Nan","None"])
+def test_words_are_not_missing_on_spelling_alone(tmp_path,name,literal):
+    raw = f"id,{name}\n1,Teal\n2,Indigo\n3,{literal}\n4,Teal\n"
+    r,c = release(tmp_path,raw)
+    field = c.last_readback["semantic_model"]["datasets"][0]["fields"][1]
+    assert "na_values" not in _eob(field)
+    assert literal in r.pool.relations[0].attributes[name].domain
+
+
+def test_large_unprofiled_names_preserve_homographs(tmp_path):
+    raw = "id,alias\n"+"".join(f"{i},T{i}\n" for i in range(160))+"160,NA\n161,Null\n"
+    r,c = release(tmp_path,raw)
+    assert not r.pool.relations[0].attributes["alias"].domain
+    assert "na_values" not in _eob(c.last_readback["semantic_model"]["datasets"][0]["fields"][1])
+
+
+def test_lexical_homograph_cannot_create_a_guard(tmp_path):
+    raw = "id,kind,alias\n1,A,NA\n2,A,NA\n3,B,Ocean\n4,B,River\n"
+    r,c = release(tmp_path,raw)
+    assert not any(getattr(e,"test",None)=="BRANCH_PRESENCE" for e in r.graph.objects)
+    assert not any(g.payloads for g in r.pool.relations[0].guards.values())
+
+
+def test_declared_tokens_have_priority_over_sentinel_heuristics(tmp_path):
+    raw = "id,symbol\n1,?\n2,NA\n3,N/A\n4,A\n"
+    sql = "CREATE TABLE samples(id INT PRIMARY KEY, symbol TEXT CHECK(symbol IN ('?', 'NA', 'N/A', 'A')));"
+    r,c = release(tmp_path,raw,sql=sql)
+    assert "na_values" not in _eob(c.last_readback["semantic_model"]["datasets"][0]["fields"][1])
+    assert set(r.pool.relations[0].attributes["symbol"].items["enum"])=={"?","NA","N/A","A"}
+
+
+@pytest.mark.parametrize("clause",["1,234 means missing.","-12,234 denotes missing.","0,234 = missing."])
+def test_numeric_definition_cannot_drop_a_grouping_prefix(tmp_path,clause):
+    raw = "id,amount\n1,234\n2,4\n3,9\n"
+    r,c = release(tmp_path,raw,doc="amount: "+clause+"\n")
+    assert "na_values" not in r.pool.relations[0].attributes["amount"].confirmed_items()
+    assert c.validation["metrics"]["sum_samples_amount"]==247
+
+
+@pytest.mark.parametrize("clause",["missing values are coded as 1,234.","missing = 1, 234."])
+def test_numeric_definition_cannot_drop_a_grouping_suffix(tmp_path,clause):
+    raw = "id,amount\n1,1\n2,4\n3,9\n"
+    r,c = release(tmp_path,raw,doc="amount: "+clause+"\n")
+    assert "na_values" not in r.pool.relations[0].attributes["amount"].confirmed_items()
+    assert c.validation["metrics"]["sum_samples_amount"]==14
+
+
+def test_separate_numeric_definitions_still_ground_literal_markers(tmp_path):
+    raw = "id,amount\n1,234\n2,-2\n3,-3\n4,9\n"
+    r,c = release(tmp_path,raw,doc="amount: -2 means missing, -3 means not applicable.\n")
+    assert r.pool.relations[0].attributes["amount"].confirmed_items()["na_values"]==["-2","-3"]
+    assert c.validation["metrics"]["sum_samples_amount"]==243
+
+
+@pytest.mark.parametrize("key",["PRIMARY KEY","UNIQUE"])
+def test_declared_key_symbol_is_not_an_exclusion(tmp_path,key):
+    raw = "symbol,reading\n?,4\nN/A,7\nNA,12\n"
+    r,c = release(tmp_path,raw,sql=f"CREATE TABLE samples(symbol TEXT {key}, reading INT);")
+    assert "na_values" not in r.pool.relations[0].attributes["symbol"].confirmed_items()
+    assert "na_values" not in _eob(c.last_readback["semantic_model"]["datasets"][0]["fields"][0])
+
+
+def test_reference_preserves_literal_key_on_both_sides(tmp_path):
+    reg = files(tmp_path/"source",{
+        "bands.csv":"symbol,label\n?,First\nN/A,Second\nV,Third\n",
+        "observations.csv":"id,bucket\n1,N/A\n2,?\n3,V\n4,?\n",
+        "schema.sql":"CREATE TABLE bands(symbol TEXT PRIMARY KEY,label TEXT);"
+                     "CREATE TABLE observations(id INT PRIMARY KEY,bucket TEXT REFERENCES bands(symbol));"})
+    r = build(reg)
+    for rel in r.pool.relations:
+        key = "symbol" if rel.name=="bands" else "bucket"
+        assert "na_values" not in rel.attributes[key].confirmed_items()
+
+
+def test_numbered_role_preserves_alphanumeric_tokens(tmp_path):
+    raw = "id,item_id_2\n1,1\n2,NA\n3,11\n"
+    r,c = release(tmp_path,raw)
+    assert "na_values" not in r.pool.relations[0].attributes["item_id_2"].confirmed_items()
+
+
+def test_declared_vocabulary_needs_no_alphabetic_sibling(tmp_path):
+    raw = "id,symbol\n1,?\n2,NA\n3,2\n4,1\n"
+    sql = "CREATE TABLE samples(id INT PRIMARY KEY, symbol TEXT CHECK(symbol IN ('?', 'NA', '1', '2')));"
+    r,c = release(tmp_path,raw,sql=sql)
+    assert "na_values" not in _eob(c.last_readback["semantic_model"]["datasets"][0]["fields"][1])
+    assert "na_values" not in r.pool.relations[0].attributes["symbol"].confirmed_items()
+
+
+@pytest.mark.parametrize("name",["number_of_visits","count_of_visits","total_number_of_visits",
+                                "total_count_of_visits","headcount","total_headcount"])
+def test_cardinality_phrases_have_one_law(name):
+    assert quantity(name,None)==(P(">=","0"),P("step","1"))
+
+
+@pytest.mark.parametrize("name,unit",[
+    ("population",None),("total_population",None),("weight (kg)","kg"),("mass_g","g"),
+])
+def test_absolute_stocks_and_physical_mass_allow_fractional_values(name,unit):
+    assert quantity(name,unit)==(P(">=","0"),)
+
+
+@pytest.mark.parametrize("name,unit",[
+    ("population_growth",None),("population_change",None),("population_index",None),
+    ("population_score",None),("population_balance",None),("population_density",None),
+    ("predicted_population",None),("population","%"),("reports_per_population",None),
+    ("relative_population",None),("mean_headcount",None),("weighted_headcount",None),
+    ("count_of_sales",None),("total_number_of_net_changes",None),("count_of_visits_per_day",None),
+    ("count_of_distances","km"),("number_of_days_from_origin",None),
+    ("total_count_of_days_until_expiry",None),("count_of_weighted_items",None),
+    ("weight",None),("weight","%"),("weight","km"),("portfolio_weight",None),
+    ("weight","kg"),("mass","g"),("weight_kg","g"),("mass_kg","km"),
+    ("net_weight_kg","kg"),("mass_delta_g","g"),("adjusted_mass","kg"),
+])
+def test_stock_and_count_words_do_not_override_sign_or_dimension(name,unit):
+    assert not quantity(name,unit)
+
+
+def test_quantity_laws_replay_non_null_values_and_never_sample_bounds(tmp_path):
+    raw = ("id,population,total_headcount,mass_kg,total_number_of_events\n"
+           "1,22,4,2.5,7\n2,23,4.5,-0.01,12\n3,24,5,4.5,8\n")
+    r,c = release(tmp_path,raw)
+    assert set(emitted(c))=={"samples__population","samples__total_number_of_events"}
+    with duckdb.connect() as con:
+        for field,positive in [("population","0.5"),("total_number_of_events","100")]:
+            sql, = emitted(c)["samples__"+field]
+            assert separates(con,sql,positive,["-1"])
+    assert r.pool.relations[0].attributes["mass_kg"].items["unit"]=="kg"
+
+
+@pytest.mark.parametrize("name,markers",[
+    ("review_comments",["?","NA"]),("audit_memo",["?","NA"]),
+    ("alias",["?"]),("comment_code",["?"]),("item_label",["?"]),
+])
+def test_mixed_placeholders_need_a_narrative_role(tmp_path,name,markers):
+    raw = f"id,{name}\n1,NA\n2,?\n3,\n4,Azure\n5,Orange\n"
+    r,c = release(tmp_path,raw)
+    assert r.pool.relations[0].attributes[name].confirmed_items()["na_values"]==markers
+    assert _eob(c.last_readback["semantic_model"]["datasets"][0]["fields"][1])["na_values"]==markers
+
+
+@pytest.mark.parametrize("other",["?",""])
+def test_prose_role_alone_cannot_erase_a_word(tmp_path,other):
+    r,c = release(tmp_path,f"id,remarks\n1,NA\n2,Text\n3,{other}\n")
+    assert "NA" not in r.pool.relations[0].attributes["remarks"].confirmed_items().get("na_values",[])

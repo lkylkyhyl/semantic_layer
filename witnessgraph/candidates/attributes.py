@@ -260,6 +260,33 @@ def _typed_observations(facts, values):
                for v in values)
 
 
+def _protected_lexemes(rel, f, data, hits, values):
+    """An ordinary word or declared symbol can resemble a null marker."""
+    if rel.ddl:
+        references = {c for fk in rel.ddl.foreign_keys for c in fk.columns}
+        if (any(k.declared and f.name in k.columns for k in rel.keys)
+                or f.name in rel.physical(references)):
+            return set(values)
+    declared = set(_declared_domain(rel,f.name))
+    parts = tokens(f.name)
+    category = not unit_field(f.name) or bool(set(parts) & CATEGORY_TERMS)
+    # Inspect the whole column, including vocabularies larger than the
+    # bounded decoder. A numeric column may also have textual placeholders.
+    if not category:
+        # Free text can mix blank cells and explicit placeholder conventions.
+        # Require both cues before interpreting an ambiguous word that way.
+        prose = {"comment","comments","note","notes","remark","remarks","memo","narrative"}
+        if (parts and parts[-1] in prose and any(not v.strip().isalnum() for v in values)
+                and (data.null_count or pc.any(pc.equal(pc.utf8_trim_whitespace(data),"")).as_py())):
+            return declared.intersection(values)
+        ordinary = pc.filter(data,pc.invert(hits))
+        if not pc.any(pc.match_substring_regex(ordinary,r"\p{L}")).as_py() or numeric_strings(ordinary):
+            # A declared vocabulary can consist of digits and symbols only.
+            # Preserve the placeholder policy on unit-bearing measures.
+            return set() if header_unit(f.raw) else declared.intersection(values)
+    return {v for v in values if v.strip().isalnum() or v in declared}
+
+
 def _observe(rel, f, data, missing):
     facts = FieldFacts(temporal=temporal_values(f.name,data))
     _declared(rel,f,facts)
@@ -273,16 +300,16 @@ def _observe(rel, f, data, missing):
         facts.domain = domain
     if text:
         empty = missing_strings(data)
-        if missing is not None and pc.any(empty).as_py():
-            missing[f.name] = empty
         hits = pc.match_substring_regex(data,_SENTINEL)
         if pc.any(hits).as_py():
             values = sorted(pc.unique(pc.filter(data,hits)).to_pylist())
-            if enabled("mb") and set(tokens(f.name)) & (CATEGORY_TERMS | {"id","key","identifier"}):
-                # A vocabulary token such as a region abbreviation may spell a null marker.
-                values = [v for v in values if not v.strip().isalnum()]
+            if enabled("mb") and (protected:=_protected_lexemes(rel,f,data,hits,values)):
+                values = [v for v in values if v not in protected]
+                empty = pc.and_not(empty,pc.is_in(data,value_set=pa.array(sorted(protected),type=data.type)))
             if values:
                 facts.add("na_values",values)
+        if missing is not None and pc.any(empty).as_py():
+            missing[f.name] = empty
         suspects = pc.match_substring_regex(data,r"^\s*"+SUSPECT_NUMBER+r"\s*$")
         if pc.any(suspects).as_py():
             facts.suspect_missing = tuple(sorted(pc.unique(pc.filter(data,suspects)).to_pylist()))
@@ -338,7 +365,9 @@ def _numeric_definitions(text):
             if len(cells)==2 and re.fullmatch(_NUM,cells[0]):
                 yield tuple(cells)
         return
-    for part in re.split(r"[,;\n]|\.\s+",text.partition(":")[2]):
+    # A comma inside a number cannot introduce another code definition.
+    split = r"(?<!\d),|,(?!\s*\d)|[;\n]|\.\s+" if enabled("mb") else r"[,;\n]|\.\s+"
+    for part in re.split(split,text.partition(":")[2]):
         part = part.strip().rstrip(".")
         code = rf"['\"]?({_NUM})['\"]?"
         match = re.fullmatch(code+r"\s*(?:=|:|means|indicates|denotes|represents|is|for)\s*(.+)",part,re.I)

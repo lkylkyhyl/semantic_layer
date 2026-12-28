@@ -179,17 +179,29 @@ def quantity(raw, unit):
     parts = tokens(raw)
     if not parts or set(parts)&_SIGNED or unit is not None and not isinstance(unit,str):
         return ()
-    cardinality = parts[:2]==("number","of") and len(parts)>2
-    if set(parts[2:] if cardinality else parts)&_NON_QUANTITY:
+    phrase = parts[1:] if parts[0]=="total" else parts
+    cardinality = len(phrase)>2 and phrase[:2] in {("number","of"),("count","of")}
+    if set(phrase[2:] if cardinality else parts)&_NON_QUANTITY:
         return ()
-    from .attributes import canonical_unit
+    from .attributes import canonical_unit, header_unit
     if unit and len(parts)>1 and canonical_unit(parts[-1])==unit:
         parts = parts[:-1]
     head = parts[-1]
     lower = Predicate(">=","0")
-    if cardinality or head in {"count","counts","cardinality"}:
-        if not unit and not set(parts)&{"avg","average","mean","per","percent","pct","weighted","ratio","percentage"}:
-            return (lower, Predicate("step","1"))
+    if cardinality or head in {"count","counts","cardinality"} or phrase==("headcount",):
+        # A relative offset or normalized statistic can look like a count.
+        modifiers = {"avg","average","mean","median","per","percent","pct","weighted","ratio",
+                     "percentage","fractional","share","from","until","before","after","since",
+                     "overdue","remaining","relative","minus","versus"}
+        if unit or set(parts)&modifiers:
+            return ()
+        return (lower, Predicate("step","1"))
+    # A stock can be reported in scaled units. Integrality does not follow.
+    if phrase==("population",) and not unit:
+        return (lower,)
+    mass_units = {"kg","g","mg","ug","μg","lb","lbs","oz","ton","tons","tonne","tonnes"}
+    if parts in {("mass",),("weight",)} and unit in mass_units and header_unit(raw)==unit:
+        return (lower,)
     if head in {"age","duration","latency"} and unit in {None,"years","months","weeks","days","h","hr","min","sec","ms","us","ns"}:
         return (lower,)
     if head in {"distance","length","width","diameter","radius"} and unit in {None,"mm","cm","m","km","ft","mi"}:
@@ -240,8 +252,12 @@ def row_checks(rel):
 
 def boolean_encoding(raw, values, missing):
     """Require an explicit Boolean role, both states and no unexplained codes."""
-    terms = set(tokens(raw))
+    parts = tokens(raw)
+    terms = set(parts)
     if not terms & {"bool","boolean","binary"} or terms & _SIGNED:
+        return False
+    # A modifier can describe the inputs to a measure or a payload format.
+    if parts[-1] not in {"bool","boolean","flag","indicator","marker"}:
         return False
     if quantity(raw,None) or terms & {"id","identifier","key","size","weight","amount","format"}:
         return False
