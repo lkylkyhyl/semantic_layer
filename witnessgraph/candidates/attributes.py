@@ -8,8 +8,9 @@ import pyarrow.compute as pc
 
 from ..v16_flags import enabled
 from ..ir import Completeness
+from ..recovery.datatypes import infer_text
 from .hierarchy import temporal_values
-from .keys import identifier, tokens
+from .keys import identifier, identifier_role, tokens
 from .measures import CATEGORY_TERMS, SUSPECT_NUMBER, numeric_marker
 from .topology import _declared_domain, missing_strings, missing_token, numeric_strings
 
@@ -249,6 +250,16 @@ def _declared(rel, f, facts):
             facts.add("compare",list(match.groups()))
 
 
+def _typed_observations(facts, values):
+    """Small samples of scalar values supply no exhaustive vocabulary."""
+    if facts.numeric or facts.temporal or facts.formatted:
+        return True
+    # A timestamp can have an arbitrary header. Check distinct lexemes
+    # independently, so a missing token or mixed spelling cannot mask it.
+    return any(re.fullmatch(_NUM,v) or infer_text(pa.array([v])).startswith(("date","time"))
+               for v in values)
+
+
 def _observe(rel, f, data, missing):
     facts = FieldFacts(temporal=temporal_values(f.name,data))
     _declared(rel,f,facts)
@@ -307,9 +318,13 @@ def _observe(rel, f, data, missing):
     limit = min(12,len(data)//5)
     if (text and rel.context.completeness==Completeness.COMPLETE and len(data)>=20
             and data.null_count==0 and not identifier(f.name) and not rel.ddl
-            and not (enabled("mb") and all(re.fullmatch(_NUM,v) for v in domain))
-            and len(observed)>=2 and len(domain)<=limit and
-            all(v and v==v.strip() and len(v)<=40 and not re.search(r"""[\r\n\x00'"]""",v) for v in domain)):
+            and len(observed)>=2 and len(domain)<=limit
+            and all(v and v==v.strip() and len(v)<=40 and not re.search(r"""[\r\n\x00'"]""",v) for v in domain)):
+        if enabled("mb") and _typed_observations(facts,observed):
+            from .domains import boolean_encoding
+            if (len(rel.members)!=1 or "unit" in facts.items or "unit" in facts.conflict
+                    or not boolean_encoding(f.raw,domain,facts.items.get("na_values",()))):
+                return facts
         facts.add("enum",list(domain))
     return facts
 
@@ -447,8 +462,16 @@ def observe_attributes(rel,missing=None):
         if domains:
             stem = tuple(t for t in parts[c] if t not in {"code","cd","abbr","abbreviation"})
             named = [k for k in labels if k!=c and parts[k][:-1]==stem]
-            if not named and (len(parts)==2 or not enabled("mb") and set(parts[c])&CATEGORY_TERMS) and len(labels)==1:
-                named = [k for k in labels if k!=c and len(parts[k])==1]
+            if not named and len(labels)==1:
+                if enabled("mb"):
+                    # In a pair with an unqualified description, only a bare
+                    # identifier establishes scope. An injective measure does not.
+                    role = identifier_role(c)
+                    fallback = len(parts)==2 and len(parts[c])==1 and role is not None
+                else:
+                    fallback = len(parts)==2 or set(parts[c]) & CATEGORY_TERMS
+                if fallback:
+                    named = [k for k in labels if k!=c and len(parts[k])==1]
             for k in named:
                 for domain in domains:
                     if mapping:=_book(data[c],data[k],domain):

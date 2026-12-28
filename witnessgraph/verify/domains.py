@@ -5,7 +5,7 @@ from itertools import batched
 import json
 
 from ..candidates.domains import Predicate, declared, documented, intersect, quantity
-from ..ir import Completeness, EvidenceState
+from ..ir import Completeness, EvidenceState, FieldRef
 from .indexes import qi
 
 
@@ -59,7 +59,7 @@ def separates(con, sql, positive, negatives):
     return rows==[(True,)]+[(False,)]*len(negatives)
 
 
-def proposals(rel, field, facts):
+def proposals(rel, field, facts, calendar=None):
     if rel.ddl and rel.context.schema and len(rel.view.evidence)==1:
         column = next((c for c,v in rel.ddl.bindings.items() if v==field.raw),None)
         if column:
@@ -74,6 +74,8 @@ def proposals(rel, field, facts):
             and "value_labels" not in facts.conflict and not facts.definitions
             and "unit" not in facts.conflict and not facts.confirmed_items().get("na_values")):
         unit = facts.items.get("unit")
+        if not unit and calendar:
+            yield from calendar.get(field.id,())
         for rule in quantity(field.raw,unit):
             yield rule,dict(kind="quantity",root=field.id,unit=unit)
 
@@ -84,10 +86,11 @@ def certify(rel):
         return
     rows = list(certify_rows(rel))
     conflicts, contracts = {}, {}
+    calendar = calendar_evidence(rel)
     pending = []
     for name,facts in rel.attributes.items():
         field = rel.fields[name]
-        pairs = list(proposals(rel,field,facts))
+        pairs = list(proposals(rel,field,facts,calendar))
         if not pairs:
             continue
         try:
@@ -135,6 +138,14 @@ def validated_rules(contract,field,index,recovered=None):
         if o["kind"]=="quantity":
             if o["root"]==field.id and p in quantity(field.raw,o["unit"]):
                 continue
+        elif o["kind"]=="calendar":
+            from ..candidates.domains import calendar_part, calendar_source, calendar_law
+            date = index[o["reference"]]
+            if (isinstance(date,FieldRef) and o["root"]==field.id and date.id!=field.id and date.owner==field.owner
+                    and calendar_source(date.raw) and o["order"] in _DATE_ORDERS
+                    and 2<=o["variety"]<=o["support"]==contract["support"]
+                    and o["part"]==calendar_part(field.raw) and p in calendar_law(o["part"],o["convention"])):
+                continue
         elif o["kind"]=="ddl" and o["column"].casefold()==field.raw.casefold():
             ev = index[o["declaration"]]
             schema = json.loads(ev.claim)
@@ -172,3 +183,57 @@ def certify_rows(rel):
             plan = dict(left=left.id,right=right.id,op=op,dtype=dtype,source=source,
                         schema=rel.context.schema,projection="native_only",support=n)
             yield plan
+
+
+# These are private parse alternatives for grounding, not exported formats.
+_DATE_ORDERS = {"ymd":"%Y-%m-%d","mdy":"%m-%d-%Y","dmy":"%d-%m-%Y"}
+_WEEKDAYS = {"iso":"isodow(d)","sun_zero":"dayofweek(d)",
+             "mon_zero":"isodow(d)-1","sun_one":"dayofweek(d)+1"}
+
+
+def calendar_evidence(rel):
+    """Bind an ordinal to one dated source with a unique, full-instance interpretation."""
+    from ..candidates.domains import calendar_part, calendar_source, calendar_law
+    sources = [f for f in rel.fields.values() if calendar_source(f.raw)]
+    candidates = [(f,part) for f in rel.fields.values()
+                  if (part:=calendar_part(f.raw)) and rel.attributes[f.name].numeric]
+    if len(sources)!=1 or not candidates:
+        return {}
+    source, = sources
+    table = qi(rel.index.table)
+    date = qi(source.name)
+    con = rel.index.con
+    # Determine date order without consulting the proposed component. Reject
+    # ambiguous local dates, invalid times and timezone-dependent conversions.
+    text = f"trim(CAST({date} AS VARCHAR))"
+    day = f"replace(regexp_extract({text}, '^[0-9/-]+'), '/', '-')"
+    clock = r"([ T]([01][0-9]|2[0-3]):[0-5][0-9](:[0-5][0-9]([.][0-9]+)?)?)?"
+    dates = {}
+    for order,fmt in _DATE_ORDERS.items():
+        digits = [r"[0-9]{4}" if t=="y" else r"[0-9]{1,2}" for t in order]
+        syntax = f"({'-'.join(digits)}|{'/'.join(digits)}){clock}"
+        dates[order] = (f"CASE WHEN regexp_full_match({text}, '{syntax}') "
+                        f"THEN TRY_STRPTIME({day}, '{fmt}') END")
+    checks = ",".join(f"count({parsed})" for parsed in dates.values())
+    (n,*valid), = con.execute(f"SELECT count({date}),{checks} FROM {table}").fetchall()
+    options = [order for order,m in zip(dates,valid,strict=True) if m==n]
+    if n<2 or len(options)!=1:
+        return {}
+    order, = options
+    result = {}
+    for field,part in candidates:
+        col = qi(field.name)
+        # Date expressions operate on an isolated pair of aliases. The
+        # comparison cast is checked for exactness again by unary preflight.
+        pairs = f"(SELECT {dates[order]} AS d,TRY_CAST({col} AS DECIMAL(38,12)) AS x FROM {table} WHERE {col} IS NOT NULL)"
+        forms = _WEEKDAYS if part=="weekday" else {part:f"{part}(d)"}
+        probes = ",".join(f"count(*) FILTER (WHERE (x = {sql}) IS NOT TRUE)" for sql in forms.values())
+        (support,variety,*bad), = con.execute(f"SELECT count(*),count(DISTINCT x),{probes} FROM {pairs} AS pairs").fetchall()
+        fits = [k for k,v in zip(forms,bad,strict=True) if not v]
+        if variety<2 or len(fits)!=1:
+            continue
+        basis, = fits
+        origin = dict(kind="calendar",root=field.id,reference=source.id,order=order,
+                      part=part,convention=basis,support=support,variety=variety)
+        result[field.id] = [(p,origin) for p in calendar_law(part,basis)]
+    return result

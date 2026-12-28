@@ -236,3 +236,52 @@ def row_checks(rel):
         else:
             continue
         yield a,b,m[2],dtype,text
+
+
+def boolean_encoding(raw, values, missing):
+    """Require an explicit Boolean role, both states and no unexplained codes."""
+    terms = set(tokens(raw))
+    if not terms & {"bool","boolean","binary"} or terms & _SIGNED:
+        return False
+    if quantity(raw,None) or terms & {"id","identifier","key","size","weight","amount","format"}:
+        return False
+    return set(values)-set(missing)=={"0","1"}
+
+
+def calendar_source(raw):
+    """Require one unqualified reference date, independent of any ordinal."""
+    return tokens(raw) in {("date",),("datetime",),("timestamp",),("datestamp",),
+                           ("date","time"),("date","stamp"),("time","stamp")}
+
+
+def calendar_part(raw):
+    """Read an ordinal and its containing period. Reject qualified or fiscal roles."""
+    parts = tokens(raw)
+    suffix = {"number","num","nr","no"}
+    if parts and parts[-1] in suffix:
+        parts = parts[:-1]
+    elif len(parts)==4 and parts[1] in suffix:
+        parts = parts[:1]+parts[2:]
+    if len(parts)==1 and parts[0] in {"year","quarter","month","week","day","weekday"}:
+        return parts[0]
+    if parts==("week","day"):
+        return "weekday"
+    if len(parts)==3 and parts[1] in {"in","of"}:
+        if parts[0] in {"month","week","quarter"} and parts[2]=="year":
+            return parts[0]
+        if parts[0]=="day" and parts[2] in {"week","month"}:
+            return "weekday" if parts[2]=="week" else "day"
+
+
+def calendar_law(part, convention):
+    """Ranges belong to the verified calendar system, never its observed dates."""
+    step = Predicate("step","1")
+    if part=="year" and convention=="year":
+        return (step,)
+    if part=="weekday" and convention in {"iso","sun_zero","mon_zero","sun_one"}:
+        first = 0 if convention.endswith("_zero") else 1
+        return (Predicate(">=",str(first)),Predicate("<=",str(first+6)),step)
+    upper = {"quarter":"4","month":"12","week":"53","day":"31"}
+    if part in upper and convention==part:
+        return (Predicate(">=","1"),Predicate("<=",upper[part]),step)
+    return ()

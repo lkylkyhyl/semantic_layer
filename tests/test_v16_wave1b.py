@@ -409,3 +409,192 @@ def test_no_implicit_format_restriction_or_rounded_violation(tmp_path):
 def test_signed_documentation_vetoes_header_only_law(tmp_path):
     _,c = release(tmp_path,"id,distance\n1,12\n2,18\n",doc="distance: signed displacement from origin.\n")
     assert not emitted(c)
+
+
+@pytest.mark.parametrize("heading",["annual_income","width","duration","count","age","net_profit","ratio","postal_code_value"])
+def test_two_column_dependency_does_not_turn_a_measure_into_a_codebook(tmp_path,heading):
+    r,c = release(tmp_path,f"{heading},name\n12,Aster\n14,Willow\n18,Beech\n")
+    field = r.pool.relations[0].attributes[heading]
+    assert "value_labels" not in field.items
+    assert not any(getattr(e,"test",None)=="FIELD_DECODER" for e in r.graph.objects)
+    assert all("value_labels" not in _eob(f) for f in c.last_readback["semantic_model"]["datasets"][0]["fields"])
+
+
+@pytest.mark.parametrize("heading,descriptor",[("id","name"),("code","label"),("kind","kind_label"),("zone_code","zone_name")])
+def test_explicit_lookup_roles_still_authorize_a_two_column_dictionary(tmp_path,heading,descriptor):
+    r,c = release(tmp_path,f"{heading},{descriptor}\n1,Aster\n2,Willow\n3,Beech\n")
+    expected = {"1":"Aster","2":"Willow","3":"Beech"}
+    assert r.pool.relations[0].attributes[heading].items["value_labels"]==expected
+    assert _eob(c.last_readback["semantic_model"]["datasets"][0]["fields"][0])["value_labels"]==expected
+
+
+def test_accidental_dictionary_cannot_propagate_over_a_verified_link(tmp_path):
+    reg = files(tmp_path/"source",{
+        "schema.sql":("CREATE TABLE bands(amount INT PRIMARY KEY,name TEXT);"
+                      " CREATE TABLE sales(id INT PRIMARY KEY,amount INT REFERENCES bands(amount));"),
+        "bands.csv":"amount,name\n10,Indigo\n20,Teal\n",
+        "sales.csv":"id,amount\n1,10\n2,10\n3,20\n",
+    })
+    r = build(reg)
+    c = compile_ob(r,OfficialOB(reg))
+    r.release(tmp_path/"run",c)
+    assert c.validation["passed"]
+    assert not any(getattr(e,"test",None)=="FIELD_DECODER" for e in r.graph.objects)
+    assert all("value_labels" not in _eob(f) for ds in c.last_readback["semantic_model"]["datasets"]
+               for f in ds["fields"])
+
+
+def test_unrelated_description_cannot_suppress_arithmetic(tmp_path):
+    _,c = release(tmp_path,"amount,name\n10,Indigo\n20,Teal\n10,Indigo\n")
+    assert c.validation["metrics"]["sum_samples_amount"]==40
+
+
+@pytest.mark.parametrize("heading,values",[
+    ("event_date",("2024-01-01","2024-01-02")),
+    ("entry",("2024-03-31","2024-04-01")),
+    ("created",("2024-01-01 12:00:00","2024-01-02 12:00:00")),
+    ("reading",("12:15:00","13:45:00")),
+    ("amount",("10","20","?")),
+    ("weight",("3 kg","4 kg")),
+    ("value",("1","2","-")),
+])
+def test_small_typed_samples_cannot_become_exhaustive_vocabularies(tmp_path,heading,values):
+    raw = f"id,{heading}\n"+"".join(f"{i},{values[i%len(values)]}\n" for i in range(48))
+    reg = files(tmp_path/"source",{"samples.csv":raw})
+    r = build(reg,mode="wg_27b_auto",llm_client=lambda req: {"pick":"o0","cite":["e0"],"alt":[]})
+    c = compile_ob(r,OfficialOB(reg))
+    r.release(tmp_path/"run",c)
+    assert c.validation["passed"]
+    assert "enum" not in r.pool.relations[0].attributes[heading].items
+    assert not emitted(c)
+
+
+def test_observed_dates_do_not_narrow_documented_format(tmp_path):
+    raw = "id,day\n"+"".join(f"{i},2024-01-0{i%2+1}\n" for i in range(40))
+    reg = files(tmp_path/"source",{"samples.csv":raw,"guide.md":"day: YYYY-MM-DD.\n"})
+    def confirm(req):
+        if req["task"]=="DocClauseToAST":
+            return {"abstain":"UNSUPPORTED"}
+        return {"pick":"o0","cite":["e0"],"alt":[]}
+    r = build(reg,mode="wg_27b_auto",llm_client=confirm)
+    c = compile_ob(r,OfficialOB(reg))
+    r.release(tmp_path/"run",c)
+    assert c.validation["passed"]
+    (predicates,) = emitted(c).values()
+    sql, = predicates
+    with duckdb.connect() as db:
+        assert separates(db,sql,"2024-02-29",["2023-02-29","2024/01/01"])
+
+
+def test_calendar_domain_uses_calendar_not_sample_extrema(tmp_path):
+    raw = ("date,year,month_number,quarter,day_of_month,week_of_year,weekday\n"
+           "2023-05-08,2023,5,2,8,19,1\n2024-08-25,2024,8,3,25,34,7\n"
+           "2024-09-04,2024,9,3,4,36,3\n")
+    r,c = release(tmp_path,raw)
+    attrs = r.pool.relations[0].attributes
+    assert len(emitted(c))==6
+    with duckdb.connect() as db:
+        for col,upper in [("month_number",12),("day_of_month",31),("quarter",4),("week_of_year",53),("weekday",7)]:
+            rules = attrs[col].contract
+            assert rules["origins"][0]["kind"]=="calendar"
+            sql, = emitted(c)["samples__"+col]
+            assert separates(db,sql,str(upper),["0",str(upper+1),"1.5"])
+        sql, = emitted(c)["samples__year"]
+        assert separates(db,sql,"-7",["2025.5"])
+
+
+@pytest.mark.parametrize("order,first,second",[
+    ("dmy","31/03/2023","07/10/2023"),
+    ("mdy","03/31/2023","10/07/2023"),
+    ("ymd","2023-03-31T14:22:59","2023-10-07 00:00:00"),
+])
+def test_calendar_reference_is_parsed_independently(tmp_path,order,first,second):
+    raw = f"timestamp,month\n{first},3\n{second},10\n"
+    r,c = release(tmp_path,raw)
+    assert set(emitted(c))=={"samples__month"}
+    assert r.pool.relations[0].attributes["month"].contract["origins"][0]["order"]==order
+
+
+@pytest.mark.parametrize("rows",[
+    "01/02/2023,2\n02/03/2023,3\n",
+    "2024-02-29,2\n2024-03-01,4\n",
+    "2024-02-29,2\n2023-02-29,2\n2024-03-12,3\n",
+    "2024-02-29,2\n2024-03-01,3\n,4\n",
+    "2024-02-29,2\n2024-02-18,2\n",
+    "2024-02-29,2\n2024-03-01,3.00000000000001\n",
+    "2024-02-29,2\n2024-03-01T00:30:00+05:00,3\n",
+    "2024-02-29,2\n2024-03-01T24:01:00,3\n",
+])
+def test_calendar_witness_requires_one_unambiguous_complete_interpretation(tmp_path,rows):
+    _,c = release(tmp_path,"date,month\n"+rows)
+    assert not emitted(c)
+
+
+@pytest.mark.parametrize("heading",["fiscal_year","year_delta","index","monthly_change","score","age_in_months","month_id"])
+def test_coincident_date_parts_cannot_ground_unrelated_headings(tmp_path,heading):
+    _,c = release(tmp_path,f"date,{heading}\n2024-02-29,2\n2024-03-01,3\n")
+    assert not emitted(c)
+
+
+def test_competing_calendar_references_are_ambiguous(tmp_path):
+    _,c = release(tmp_path,"date,timestamp,month\n2024-02-29,2024-02-29,2\n2024-03-01,2024-03-01,3\n")
+    assert not emitted(c)
+
+
+def test_invalid_separator_and_competing_weekday_conventions_abstain(tmp_path):
+    _,c = release(tmp_path/"invalid","date,month\n2024-02/29,2\n2024-03-09,3\n")
+    assert not emitted(c)
+    _,c = release(tmp_path/"ties","date,weekday\n2024-01-01,1\n2024-01-02,2\n")
+    assert not emitted(c)
+
+
+@pytest.mark.parametrize("change",["reference","support","part","convention","order","variety"])
+def test_calendar_evidence_is_bound_to_its_field_and_scope(tmp_path,change):
+    from copy import deepcopy
+    from witnessgraph.verify.domains import validated_rules
+    r,_ = release(tmp_path,"date,month,extra\n2024-02-29,2,2\n2024-03-01,3,3\n")
+    rel, = r.pool.relations
+    obj = ProgramIndex(r.graph).objects
+    plan = deepcopy(rel.attributes["month"].contract)
+    plan["origins"][0][change] = dict(reference=rel.fields["extra"].id,support=9,part="day",
+                                     convention="quarter",order="guessed",variety=1)[change]
+    with pytest.raises(ValueError,match="unbound"):
+        validated_rules(plan,rel.fields["month"],obj)
+
+
+@pytest.mark.parametrize("name,values,expected",[
+    ("boolean_flag",("0","1","?"),True),
+    ("binary_indicator",("0","1"),True),
+    ("bool",("0","1","N/A"),True),
+    ("signal_level",("0","1","?"),False),
+    ("status",("0","1","?"),False),
+    ("binary_score",("0","1","?"),False),
+    ("binary",("0","1","-999"),False),
+    ("binary",("1","2","?"),False),
+    ("boolean_flag",("01","1","?"),False),
+    ("binary",("0","1","-"),False),
+])
+def test_only_explicit_boolean_encoding_certifies_both_states(tmp_path,name,values,expected):
+    raw = f"id,{name}\n"+"".join(f"{i},{values[i%len(values)]}\n" for i in range(45))
+    reg = files(tmp_path/"source",{"samples.csv":raw})
+    r = build(reg,mode="wg_27b_auto",llm_client=lambda req: {"pick":"o0","cite":["e0"],"alt":[]})
+    c = compile_ob(r,OfficialOB(reg))
+    r.release(tmp_path/"run",c)
+    assert c.validation["passed"]
+    assert bool(emitted(c))==expected
+    if expected:
+        ((_,sql),(_,bad)), = c.domains.items()
+        assert "2" in bad
+        with duckdb.connect() as db:
+            for v in values:
+                assert separates(db,sql,v,["-1","2","0.5"])
+
+
+def test_boolean_count_accepts_cardinalities_beyond_one(tmp_path):
+    raw = "id,boolean_count\n"+"".join(f"{i},{i%2}\n" for i in range(40))
+    r,c = release(tmp_path,raw)
+    assert "enum" not in r.pool.relations[0].attributes["boolean_count"].items
+    (rules,) = emitted(c).values()
+    sql, = rules
+    with duckdb.connect() as db:
+        assert separates(db,sql,"2",["-1","0.5"])

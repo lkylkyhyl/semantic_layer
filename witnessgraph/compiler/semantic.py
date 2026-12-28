@@ -632,7 +632,10 @@ def ob_views(graph,bindings,doc,coverage,reasons,ledger,critical,*,index=None,do
                 if enabled("mb") and domains is not None:
                     # Keep lexical membership independent of file-level type aliases.
                     outside = max(map(str,values),key=len)+"!"
-                    domains[concept["concept"],sql] = (str(values[0]),(outside,))
+                    probes = (outside,)
+                    if {"0","1"}.issubset(values) and "2" not in values:
+                        probes += ("2",)
+                    domains[concept["concept"],sql] = (str(values[0]),probes)
             if enabled("mb") and fid in index.domains:
                 from ..verify.domains import counterexample, lower
                 rules,positive = index.domains[fid]
