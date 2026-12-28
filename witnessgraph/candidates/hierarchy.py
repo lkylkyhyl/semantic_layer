@@ -47,13 +47,18 @@ def signature(rel, identity, outgoing, relations, objects):
     links = [j for j in outgoing if j.left!=j.right and (j.declared or j.alignment>=6)]
     endpoints = {a for j in links for a,_ in j.pairs}
     roles = set(endpoints)
-    participants = sorted({relations[j.right].context.root for j in links})
     for c in names:
         if (identifier(c) and c not in key and not names[c]&{"number","sequence","postal","zip"}
                 and len(names[c])>1 and c in rel.profiles and
                 1<rel.profiles[c]["ndv"]<rel.profiles[c]["n"]):
             roles.add(c)
     temporal = [c for c in names if rel.attributes[c].temporal]
+    if enabled("mc") and temporal:
+        # A date lookup describes time. It cannot independently witness
+        # another participant in the occurrence.
+        roles.difference_update(temporal)
+        links = [j for j in links if any(c in roles for c,_ in j.pairs)]
+    participants = sorted({relations[j.right].context.root for j in links})
     numeric = {c for t in rel.members for c in t.tags.get("numeric_measures",())}
     measures = [c for c in names if c in numeric and c not in roles|key]
     if enabled("mc"):
@@ -67,19 +72,44 @@ def signature(rel, identity, outgoing, relations, objects):
         fact = (occurrence or len(participants)>=2 or measures and
                 (roles or temporal or fields("amount","quantity","revenue","payment","total")))
         if not fact:
-            if titles and contacts:
-                add("contactable party",titles+contacts)
-            if titles and (latitude and longitude or len(geographic)>=2):
-                add("geographic place",titles+latitude+longitude+geographic)
+            # Distinguish the subject's own title and contact from those
+            # of a named participant. A postal address alone is incidental.
+            subject = relation.union(*(names[c] for c in key))
+            own_titles = [c for c in titles if names[c]-subject <=
+                          {"first","last","full","display","name","title","label","description"}]
+            direct = [c for c in contacts if names[c]-subject <=
+                      {"email","mail","contact","mobile","phone","fax","address","number"}]
+            if own_titles and direct:
+                add("contactable party",own_titles+direct)
+            places = {"place","location","city","country","state","region","territory","province"}
+            axes = {"latitude","lat","longitude","lon","lng"}
+            def coordinates(cols,exclude):
+                return {c:tuple(t for t in tokens(c) if t not in axes) for c in cols
+                        if c not in exclude and names[c]-axes<=subject and rel.attributes[c].numeric}
+            lat = coordinates(latitude,longitude)
+            lon = coordinates(longitude,latitude)
+            matched = set(lat.values())&set(lon.values())
+            paired = [c for c,role in (lat|lon).items() if role in matched]
+            if titles and (paired or len(geographic)>=2 and subject&places):
+                add("geographic place",titles+paired+geographic)
             if titles and catalog:
                 add("catalog item",titles+catalog)
         issued = fields("author","issuer","issued","published")
         if temporal and issued and (titles or fields("reference","number","version")):
             add("dated record",temporal+issued+titles)
-        if temporal and (roles and (measures or len(roles)>=2) or occurrence and measures):
-            add("timed occurrence",temporal+sorted(roles)+measures)
-        if temporal and measures and (roles or occurrence) and fields("measurement","reading","value","quantity"):
-            add("quantitative observation",temporal+measures)
+        # A transaction can record an amount without measuring anything.
+        # Measurements need no default aggregate to witness their type.
+        observation = relation & {"observation","observations","reading","readings","measurement","measurements"}
+        eligible = set(measures)
+        readings = [c for c in names if c not in roles and c not in key
+                    and (names[c] in ({"measurement"},{"reading"}) or observation and
+                         (names[c]=={"value"} or c in eligible))
+                    and rel.attributes[c].numeric and not rel.attributes[c].codes
+                    and not rel.attributes[c].items.get("value_labels")]
+        if temporal and (len(roles)>=2 or (roles or occurrence) and (measures or readings)):
+            add("timed occurrence",temporal+sorted(roles)+measures+readings)
+        if temporal and readings and (roles or occurrence):
+            add("quantitative observation",temporal+readings)
         if len(participants)>=2 and not temporal and set(names)<=endpoints|key|set(measures):
             add("participant association",sorted(endpoints))
         if not facets:

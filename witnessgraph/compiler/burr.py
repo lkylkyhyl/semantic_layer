@@ -69,7 +69,7 @@ def publication_role(ddl,table,col,reference,decision=None):
     if len(primary)==1 and col in primary and (col in ddl.get("generated_ids",()) or integer and technical):
         return "SURROGATE"
     if reference:
-        if technical:
+        if technical or reference=="PARTICIPANT":
             return "REFERENCE"
         if col in primary:
             return "KEY_ATTRIBUTE"
@@ -79,6 +79,34 @@ def publication_role(ddl,table,col,reference,decision=None):
             return "ATTRIBUTE"
         return "REFERENCE"
     return "ATTRIBUTE"
+
+
+def participant_identifiers(declarations, verified, bridges):
+    """Bind each part of a participant key to a single, verified target."""
+    by_owner = {}
+    for edge in bridges:
+        if edge.get("condition") or len(edge.get("join",()))!=1:
+            continue
+        left,right = edge["join"][0].split(" = ")
+        owner,col = left.split(".")
+        target,key = right.split(".")
+        if edge["belongsToClassMap"]==owner+"_map" and edge.get("refersToClassMap")==target+"_map":
+            by_owner.setdefault(owner,{}).setdefault(col,[]).append((target,key))
+    for owner,links in by_owner.items():
+        ddl = declarations.get(owner,{})
+        primary = ddl.get("primary_key",())
+        if len(primary)<2 or not all(len(links.get(c,()))==1 for c in primary):
+            continue
+        targets = {c:links[c][0] for c in primary}
+        if any((owner+"."+c,t+"."+k) not in verified for c,(t,k) in targets.items()):
+            continue
+        for col,(target,key) in targets.items():
+            dest = declarations.get(target,{})
+            if (not any(col in cols for cols in ddl.get("unique",()))
+                    and datatype(ddl["columns"][col])==f"<{XSD}integer>"
+                    and col.casefold() in (target.casefold()+"id",target[:1].casefold()+"id")
+                    and publication_role(dest,target,key,None)=="SURROGATE"):
+                yield owner+"."+col
 
 
 def atoms(conditions, *, join=False):

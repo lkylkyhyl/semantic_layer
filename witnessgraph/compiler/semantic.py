@@ -407,7 +407,17 @@ def _literal(value):
 
 
 def _guard_label(index,view,field,value):
-    return index.name(view,safe_name(f"{field.name}_{value}"),value)
+    label = index.name(view,safe_name(f"{field.name}_{value}"),value)
+    if (enabled("mc") and view.kind=="GUARDED_SUBTYPE" and view.k
+            and field.name.casefold() in {"type","role","kind","subtype","class"}
+            and isinstance(value,str) and re.fullmatch(r"[A-Za-z]{3,}",value)
+            and not value.isupper() and value.casefold() not in {"true","false","unknown","other"}
+            and label.replace("_","").casefold()==field.name.casefold()+value.casefold()
+            and index.fact(view,"GUARD_POPULATION") and index.guard_payload(view,(field,value))):
+        # An exclusive payload grounds the role. Keep opaque codes, qualified
+        # discriminator names and any independent annotation intact.
+        return value[:1].upper()+value[1:]
+    return label
 
 
 def _enum_clause(values):
@@ -1580,10 +1590,22 @@ def burr_views(graph,model,coverage,reasons,*,ledger=None):
     rels[:] = [r for r in rels if tuple(r.get("join",())) not in layouts]
     declarations = {name.rsplit(".",1)[-1]:json.loads(text) for name,text in graph.declarations}
     decisions = {attr(index.objects[fid]):role for fid,role in index.publications.items()}
-    references = reference_columns(rels,declared,inferred)
     # Classify physical FK literals before changing their semantic subjects.
+    references = reference_columns(rels,declared,inferred)
     for edge,src,dst in bindings:
         edge.update(belongsToClassMap=src,refersToClassMap=dst)
+    if enabled("mc"):
+        from .burr import participant_identifiers
+        verified = set()
+        for v in index.views:
+            if v.kind=="relationship" and verified_reference(index,v,declared_incidence=True):
+                pairs = index.pairs(v)
+                if len(pairs)==1:
+                    a,b = pairs[0]
+                    verified.add((attr(a),attr(b)))
+        for col in participant_identifiers(declarations,verified,rels):
+            if references.get(col)=="DECLARED" and col not in decisions:
+                references[col] = "PARTICIPANT"
     retained = []
     guarded.difference_update(keep_attributes)
     for prop in model["data_properties"]:

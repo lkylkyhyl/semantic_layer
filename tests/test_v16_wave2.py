@@ -354,3 +354,147 @@ def test_shared_description_cannot_be_rebound_to_different_fields(tmp_path):
     g.index[proof.id] = replace(proof,claim=json.dumps(data))
     with pytest.raises(ValueError,match="unsupported shared identity"):
         g.G6()
+
+
+@pytest.mark.parametrize("fields,rows,expected",[
+    ("sku_id,sku_name,country_code,country_name,brand", "a,pear,x,east,f\nb,damson,y,west,g",{"catalog item"}),
+    ("plan_id,plan_name,manager_name,manager_email,city,state", "p1,foo,A,a@ex,a,a\np2,bar,B,b@ex,b,b",set()),
+    ("person_id,person_name,email,city,country","1,A,a@ex,a,b\n2,B,b@ex,c,d",{"contactable party"}),
+    ("city_code,city_name,country_code","a,a,x\nb,b,y",{"geographic place"}),
+    ("id,name,latitude,longitude","a,N,45,12\nb,S,50,40",{"geographic place"}),
+])
+def test_facets_describe_the_identified_subject(tmp_path,fields,rows,expected):
+    import json
+    r = model(tmp_path,inventory=fields+"\n"+rows)
+    index = {o.id:o for o in r.graph.objects}
+    entity, = (v for v in index.values() if getattr(v,"kind",None)=="entity")
+    facets = {f for i in entity.evidence if index[i].test=="ENTITY_SIGNATURE"
+              for f in json.loads(index[i].claim)["facets"]}
+    assert facets==expected
+
+
+@pytest.mark.parametrize("kind,metric,observation",[("purchases","quantity",False),("readings","value",True)])
+def test_observation_requires_an_independent_measurement_cue(tmp_path,kind,metric,observation):
+    import json
+    data = f"id,device_id,observed_date,{metric}\n"+"".join(
+        f"{i},unit{i%3},2021-05-{i+1:02d},{i*17}\n" for i in range(20))
+    r = model(tmp_path,**{kind:data})
+    sig, = (o for o in r.graph.objects if getattr(o,"test",None)=="ENTITY_SIGNATURE")
+    facets = json.loads(sig.claim)["facets"]
+    assert "timed occurrence" in facets
+    assert ("quantitative observation" in facets) is observation
+
+
+@pytest.mark.parametrize("field,values,short",[
+    ("type",("pilot","mechanic"),True),("role",("pilot","mechanic"),True),
+    ("kind",("B02","C01"),False),("status",("pending","active"),False),
+    ("item_type",("green","yellow"),False)])
+def test_only_grounded_lexical_subtypes_use_the_role_itself(tmp_path,field,values,short):
+    from witnessgraph.build import compile_burr
+    a,b = values
+    r = model(tmp_path,sql=f"CREATE TABLE staff(id INT PRIMARY KEY,{field} TEXT,x TEXT,y TEXT);",
+              staff=f"id,{field},x,y\n1,{a},a,\n2,{a},b,\n3,{b},,c\n4,{b},,d")
+    doc = compile_burr(r,None).project(r.graph).documents
+    classes = {c["class"].casefold() for c in doc["classes"] if c.get("condition")}
+    assert len(classes)==2
+    assert (classes=={a.casefold(),b.casefold()}) is short
+
+
+@pytest.mark.parametrize("case",["complete","business","missing","unrelated","natural","sample"])
+def test_association_key_roles_are_resolved_against_their_targets(tmp_path,case):
+    from witnessgraph.build import compile_burr
+    from witnessgraph.ir import Completeness
+    col = {"business":"zone_number","unrelated":"rid"}.get(case,"zid")
+    typ = "TEXT" if case=="natural" else "INT"
+    ref = "9" if case=="missing" else "2"
+    r = model(tmp_path,level=Completeness.SAMPLE if case=="sample" else Completeness.COMPLETE,
+              sql=f"""CREATE TABLE depots(id INT PRIMARY KEY);
+              CREATE TABLE zones(id {typ} PRIMARY KEY);
+              CREATE TABLE assignments(did INT REFERENCES depots(id),{col} {typ} REFERENCES zones(id),
+              note TEXT,PRIMARY KEY(did,{col}));""",depots="id\n1\n2",zones="id\n1\n2",
+              assignments=f"did,{col},note\n1,1,x\n1,{ref},y\n2,1,z")
+    doc = compile_burr(r,None).project(r.graph).documents
+    hub, = (c for c in doc["classes"] if c["name"]=="assignments_map")
+    assert hub["id"]==f"/@@assignments.did@@/@@assignments.{col}@@"
+    refs = {j for e in doc["object_properties"] if e["belongsToClassMap"]=="assignments_map"
+            for j in e.get("join",())}
+    assert refs=={"assignments.did = depots.id",f"assignments.{col} = zones.id"}
+    props = {p["column"] for p in doc["data_properties"] if p["belongsToClassMap"]=="assignments_map"}
+    assert "assignments.note" in props
+    assert ("assignments."+col in props)==(case not in ("complete","sample"))
+
+
+@pytest.mark.parametrize("fields",["name,billing_latitude,shipping_longitude","name,lat_lon,index",
+                                    "name,latitude,longitude","manager_name,manager_email,email"])
+def test_misaligned_coordinates_and_contacts_are_not_subject_facets(tmp_path,fields):
+    import json
+    data = "asset_id,"+fields+"\n1,A,1,2\n2,B,3,4"
+    if fields=="name,latitude,longitude":
+        data = data.replace("A,1,2","A,north,west")
+    r = model(tmp_path,assets=data)
+    for o in r.graph.objects:
+        if getattr(o,"test",None)=="ENTITY_SIGNATURE":
+            assert {"geographic place","contactable party"}.isdisjoint(json.loads(o.claim)["facets"])
+
+
+def test_repeated_subtype_names_cannot_alias_an_independent_subject(tmp_path):
+    from witnessgraph.build import compile_burr
+    r = model(tmp_path,sql="""CREATE TABLE fleet(id INT PRIMARY KEY,role TEXT,x TEXT,y TEXT);
+              CREATE TABLE "Pilot"(id INT PRIMARY KEY);""",
+              fleet="id,role,x,y\n1,pilot,a,\n2,pilot,b,\n3,driver,,c\n4,driver,,d",
+              Pilot="id\n5\n6")
+    doc = compile_burr(r,None).project(r.graph).documents
+    pilot, = (c for c in doc["classes"] if c["id"]=="/@@Pilot.id@@")
+    child, = (c for c in doc["classes"] if c.get("condition")==["fleet.role = 'pilot'"])
+    assert child["class"]=="Pilot_2" and pilot["class"]=="Pilot" and child["subClassOf"]==["fleet"]
+
+
+def test_incomplete_association_cannot_consume_other_key_literals(tmp_path):
+    from witnessgraph.build import compile_burr
+    r = model(tmp_path,sql="""CREATE TABLE zones(id INT PRIMARY KEY);
+              CREATE TABLE entries(zid INT REFERENCES zones(id),seq INT,note TEXT,PRIMARY KEY(zid,seq));""",
+              zones="id\n1\n2",entries="zid,seq,note\n1,1,a\n2,1,b\n2,2,c")
+    doc = compile_burr(r,None).project(r.graph).documents
+    assert {"entries.zid","entries.seq"}<={p["column"] for p in doc["data_properties"]}
+
+
+def test_coordinate_qualifiers_must_match_even_when_both_describe_the_table(tmp_path):
+    import json
+    r = model(tmp_path,billing_shipping="id,name,billing_latitude,shipping_longitude\n1,A,11,33\n2,B,22,44")
+    assert all("geographic place" not in json.loads(o.claim)["facets"] for o in r.graph.objects
+               if getattr(o,"test",None)=="ENTITY_SIGNATURE")
+
+
+def test_independent_unique_constraint_protects_participant_literal(tmp_path):
+    from witnessgraph.build import compile_burr
+    r = model(tmp_path,sql="""CREATE TABLE zones(id INT PRIMARY KEY);
+              CREATE TABLE depots(id INT PRIMARY KEY);
+              CREATE TABLE entries(zid INT UNIQUE REFERENCES zones(id),did INT REFERENCES depots(id),
+              note TEXT,PRIMARY KEY(did,zid));""",zones="id\n1\n2",depots="id\n1\n2",
+              entries="zid,did,note\n1,1,a\n2,1,b")
+    doc = compile_burr(r,None).project(r.graph).documents
+    assert "entries.zid" in {p["column"] for p in doc["data_properties"]}
+
+
+@pytest.mark.parametrize("participant",[False,True])
+def test_time_dimension_cannot_also_witness_a_participant(tmp_path,participant):
+    import json
+    schema = """CREATE TABLE dates(recorded_date DATE PRIMARY KEY);
+                CREATE TABLE series(recorded_date DATE REFERENCES dates(recorded_date),rate DECIMAL"""
+    extra = {}
+    if participant:
+        schema += ",source_id INT REFERENCES devices(id),PRIMARY KEY(recorded_date,source_id)); CREATE TABLE devices(id INT PRIMARY KEY);"
+        extra["devices"] = "id\n1\n2"
+    else:
+        schema += ",PRIMARY KEY(recorded_date));"
+    days = [f"2021-01-{i:02d}" for i in range(1,11)]
+    header = "recorded_date,rate"+(",source_id" if participant else "")
+    rows = [f"{day},{i}.7"+(f",{1+i%2}" if participant else "") for i,day in enumerate(days)]
+    r = model(tmp_path,sql=schema,dates="recorded_date\n"+"\n".join(days),
+              series="\n".join([header,*rows]),**extra)
+    obj = {o.id:o for o in r.graph.objects}
+    links = [v for v in obj.values() if getattr(v,"kind",None)=="relationship"]
+    assert len(links)==1+participant
+    facts = [json.loads(o.claim) for o in obj.values() if getattr(o,"test",None)=="ENTITY_SIGNATURE"]
+    assert any("timed occurrence" in f["facets"] for f in facts) is participant
+    assert not any(f["strong"] for f in facts)
