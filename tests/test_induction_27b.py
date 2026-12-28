@@ -114,6 +114,85 @@ def completion(content):
     return dict(choices=[dict(message=dict(content=content))],usage=dict(prompt_tokens=45,completion_tokens=9))
 
 
+@pytest.mark.parametrize("mode,task,seconds,success",[
+    ("ma",DOC,38,True), ("mb",DOC,38,True), ("none",DOC,38,False),
+    ("ma",DOC,61,False), ("ma","EntityBundleLabeling",38,False),
+])
+def test_retry_keeps_one_deadline_for_buffered_generation(monkeypatch,mode,task,seconds,success):
+    from witnessgraph.induction import client
+    monkeypatch.setenv("WG_TRANSIENT_RETRY","1")
+    monkeypatch.setenv("WG_V16_MODULES",mode)
+    now,requests = [0.0],[]
+
+    def advance(delay):
+        now[0] += delay
+
+    monkeypatch.setattr(client,"monotonic",lambda:now[0])
+    monkeypatch.setattr(client,"sleep",advance)
+
+    def send(url,body,timeout):
+        if body is None:
+            return dict(data=[dict(id=MODEL)])
+        assert 0<timeout<=60-now[0]
+        requests.append(body)
+        now[0] += min(timeout,seconds)
+        if seconds>timeout:
+            raise TimeoutError("buffered completion not ready")
+        return completion('{"abstain":"AMBIGUOUS"}')
+
+    c = QwenClient(transport=send)
+    result = c.propose(request(task))
+    assert now[0]<=60
+    assert c.usage["transport_errors"]==int(not success)
+    if success:
+        assert result=={"abstain":"AMBIGUOUS"} and len(requests)==1
+    else:
+        assert result==INVALID_PROPOSAL
+
+
+@pytest.mark.parametrize("seconds,attempts",[(5,2),(38,1)])
+def test_document_repair_requires_remaining_generation_time(monkeypatch,seconds,attempts):
+    from witnessgraph.induction import client
+    monkeypatch.setenv("WG_TRANSIENT_RETRY","1")
+    monkeypatch.setenv("WG_V16_MODULES","ma")
+    now = [0.0]
+    monkeypatch.setattr(client,"monotonic",lambda:now[0])
+
+    def send(url,body,timeout):
+        if body is None:
+            return dict(data=[dict(id=MODEL)])
+        assert timeout>=seconds
+        now[0] += seconds
+        return completion("{")
+
+    c = QwenClient(transport=send)
+    assert c.propose(request(DOC))==INVALID_PROPOSAL
+    assert c.usage["calls"]==attempts and c.usage["repairs"]==attempts-1
+    assert c.usage["schema_invalid"]==1 and c.usage["transport_errors"]==0
+
+
+def test_transient_error_still_retries_document_without_changing_request(monkeypatch):
+    from witnessgraph.induction import client
+    monkeypatch.setenv("WG_TRANSIENT_RETRY","1")
+    monkeypatch.setenv("WG_V16_MODULES","ma")
+    monkeypatch.setattr(client,"sleep",lambda _:None)
+    requests = []
+
+    def send(url,body,timeout):
+        if body is None:
+            return dict(data=[dict(id=MODEL)])
+        requests.append(body)
+        if len(requests)==1:
+            raise ConnectionError("temporarily unavailable")
+        assert timeout>25
+        return completion('{"abstain":"NO_ANCHOR"}')
+
+    c = QwenClient(transport=send)
+    assert c.propose(request(DOC))=={"abstain":"NO_ANCHOR"}
+    assert c.usage["calls"]==2 and not c.usage["transport_errors"]
+    assert requests[0]==requests[1] and requests[0]["max_tokens"]==CAPS[DOC][1]
+
+
 def test_transport_fails_over_ignores_small_model_and_repairs_once(monkeypatch):
     messages = []
     monkeypatch.setenv("HTTP_PROXY","http://invalid.invalid")

@@ -8,6 +8,7 @@ from urllib.parse import urlsplit
 import urllib.request
 
 from ..canonical import canonical_json
+from ..v16_flags import enabled
 from .prompts import render, fits, repair
 from .schemas import CAPS, ValidationError, bind, error_location, validate_request
 
@@ -131,7 +132,7 @@ class QwenClient:
         with self._lock:
             self._usage.update(kw)
 
-    def _send(self, messages, cap, deadline):
+    def _send(self, messages, cap, deadline, *, buffered_program=False):
         retry_mode = os.environ.get("WG_TRANSIENT_RETRY") == "1"
         for base in self.bases:
             attempts = 3 if retry_mode else 1
@@ -146,7 +147,11 @@ class QwenClient:
                                 break
                             self._ready.add(base)
                     rem = _remaining(deadline)
-                    timeout = min(25.0, rem) if (retry_mode and attempt + 1 < attempts) else rem
+                    # Program responses arrive as one buffered JSON document.
+                    # Restarting at 25 s can repeatedly discard a valid completion
+                    # that fits the task deadline. Still retry early failures.
+                    reserve = retry_mode and attempt + 1 < attempts and not buffered_program
+                    timeout = min(25.0, rem) if reserve else rem
                     self._count(calls=1)
                     response = self.transport(base+"/chat/completions", _payload(messages, cap), timeout)
                     usage = response.get("usage") or {}
@@ -191,6 +196,8 @@ class QwenClient:
                     return d2_res
             messages = render(req)
             max_attempts = 4 if (task == "DocClauseToAST" and self.transport is _http) else 2
+            buffered = (task=="DocClauseToAST" and os.environ.get("WG_TRANSIENT_RETRY")=="1"
+                        and enabled("p0"))
             last_bound = None
             for attempt in range(max_attempts):
                 if not fits(task, messages):
@@ -199,7 +206,15 @@ class QwenClient:
                     raise ValueError("/input: token budget exceeded")
                 if attempt:
                     self._count(repairs=1)
-                raw, overflow = self._send(messages, CAPS[task][1], start+self.timeout)
+                sent = monotonic() if buffered else None
+                raw, overflow = self._send(messages, CAPS[task][1], start+self.timeout,
+                                           buffered_program=buffered)
+                last_attempt = attempt + 1 == max_attempts
+                if buffered:
+                    # Repairs require another complete generation. Keep the original
+                    # terminal outcome if its observed cost exceeds the time left.
+                    now = monotonic()
+                    last_attempt = last_attempt or now-sent >= start+self.timeout-now
                 try:
                     if overflow:
                         raise ValueError("/: output exceeded token cap")
@@ -213,13 +228,13 @@ class QwenClient:
                         try:
                             validator(result)
                         except (ValueError, KeyError, TypeError, IndexError, ArithmeticError, AttributeError) as v_exc:
-                            if attempt + 1 == max_attempts:
+                            if last_attempt:
                                 return last_bound
                             messages = repair(messages, raw, f"semantic check: {str(v_exc)[:140]}", task)
                             continue
                     return result
                 except (ValidationError, ValueError) as exc:
-                    if attempt + 1 == max_attempts:
+                    if last_attempt:
                         if last_bound is not None:
                             return last_bound
                         raise
