@@ -17,9 +17,12 @@ from ..registry import _RANK
 from ..solver.factors import Factor, ZERO, score, tabulate, CARD_MAXENT_V1
 from ..verify.conflicts import counterexample
 from ..verify.dispatch import AdaptiveWitnessVerify, Check, Verification
+from ..v16_flags import enabled
+from ..verify.decomposition import lossless_projection
 from ..verify.indexes import qi
 from ..verify.structural import equality_join
 from .bundles import joint_projections
+from .identity import member_identity
 from .keys import identifier, tokens
 from .measures import Measure, aggregate, numeric_value
 
@@ -239,6 +242,11 @@ def _bridge(pool,rel,endpoints,referenced):
     roles = {a for _,j in endpoints for a,_ in j.pairs}
     payload = set(rel.columns)-roles
     covered = any(set(k.columns)<=roles for k in rel.keys if k.valid is not False and not k.nullable)
+    if enabled("ma"):
+        # A sampled UCC cannot discharge multiplicity for an unseen population.
+        covered = covered and all(j.left!=j.right and not j.guard for _,j in endpoints) and any(
+            set(k.columns)<=roles and not k.nullable and k.valid and
+            (k.declared or rel.context.completeness==C.COMPLETE) for k in rel.keys)
     modes = ["REIFY","UNRESOLVED"]
     if len(endpoints)==2 and not payload and covered and not referenced:
         modes.insert(0,"COLLAPSE")
@@ -642,6 +650,15 @@ def _structures(pool,rel,references):
         pool.add(rel.id+":zero","zero_denominator_policy",rel,dict.fromkeys(("NULL","ERROR","ZERO","UNRESOLVED")),
                  {"UNRESOLVED":score(utility=1)})
     rel.bundles = tuple(b for b in rel.bundles if b.supported(references))
+    if enabled("ma") and rel.context.completeness == C.COMPLETE:
+        if witness := member_identity(rel):
+            rel.diagnostics["member_identity"] = witness
+        rel.diagnostics["lossless"] = {
+            part.id for b in rel.bundles for part in b.projections or (b,)
+            if part.mode == "ENTITY_PROJECTION" and part.evidence
+            and all(e.state == E.VERIFIED_INSTANCE and e.support == (rel.index.rows,rel.index.rows)
+                    for e in part.evidence)
+            and lossless_projection(rel.index,part.key,part.attributes)}
     if rel.bundles:
         name = rel.id+":bundle"
         options = rel.bundles

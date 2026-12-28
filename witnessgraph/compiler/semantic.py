@@ -15,9 +15,13 @@ from ..candidates.hierarchy import extend, groups as abstract_groups
 from ..candidates.measures import aggregate, numeric_marker, numeric_value, publication_aggregate
 from ..ir import Backbone, Completeness, DecisionSlot, EvidenceState, ExposurePolicy, FieldRef, SourceRef, View
 from ..recovery.detect import safe_name
+from ..recovery.layouts import _period
 from ..runtime.gates import guard_term
 from ..verify.structural import NON_NULL_SUPPORT
+from ..v16_flags import enabled
+from ..verify.decomposition import verified_reference
 from .base import Loss
+from .publication import Detail
 from .ob_checks import _eob, metric_ref, quote
 
 
@@ -30,6 +34,7 @@ class ProgramIndex:
         self.observed = {}
         self.unresolved = {}
         self.rejected_roles = set()
+        ma = enabled("ma")
         for v in self.views:
             if v.kind=="entity":
                 for key in v.evidence:
@@ -60,10 +65,15 @@ class ProgramIndex:
                     self.rows[o.id] = sum(block[3] for block in loc["blocks"])
             elif isinstance(o,FieldRef) and o.owner in self.fields:
                 self.fields[o.owner][o.name] = o
-            elif isinstance(o,DecisionSlot) and o.kind=="join_key" and o.selected=="OFF":
+            elif isinstance(o,DecisionSlot) and o.kind=="join_key" and (
+                    o.selected=="OFF" or ma and o.backbone!=Backbone.DETERMINED):
                 for key in o.evidence:
                     ev = self.objects[key]
-                    if ev.test=="BRANCH_PRESENCE":
+                    if ma and ev.test=="IND" and o.backbone!=Backbone.DETERMINED:
+                        claim = json.loads(ev.claim)
+                        if isinstance(claim,dict):
+                            self.unresolved.setdefault(ev.root,set()).update(x for x,_ in claim["columns"])
+                    if ev.test=="BRANCH_PRESENCE" and o.selected=="OFF":
                         col = json.loads(ev.claim)["attribute"]
                         self.rejected_roles.update(f for f in ev.anchors if self.objects[f].name==col)
 
@@ -78,9 +88,24 @@ class ProgramIndex:
             return False
         if not attrs or self.objects[source].completeness!=Completeness.COMPLETE:
             return False
-        if any(self.objects[s].backbone!=Backbone.DETERMINED for role,s in view.slots if role=="entity_bundle"):
-            return False
         rows = self.rows[source]
+        slot = self.objects.get(dict(view.slots).get("entity_bundle"))
+        if enabled("ma"):
+            if not slot or not rows:
+                return False
+            for eid in slot.evidence:
+                ev = self.objects[eid]
+                if (ev.test!="LOSSLESS_OWNERSHIP" or ev.root!=source
+                        or ev.state!=EvidenceState.VERIFIED_INSTANCE or ev.support!=(rows,rows)):
+                    continue
+                proof = json.loads(ev.claim)
+                if (proof["selection"]==slot.selected and set(proof["key"])==set(keys)
+                        and set(proof["attributes"])==attrs and proof["occurrences"]==rows):
+                    break
+            else:
+                return False
+        elif slot and slot.backbone!=Backbone.DETERMINED:
+            return False
         key,proven = frozenset(keys),set()
         for eid in view.evidence:
             ev = self.objects[eid]
@@ -92,6 +117,23 @@ class ProgramIndex:
             if determinant==key and policy==NON_NULL_SUPPORT and not errors:
                 proven.add(y)
         return attrs<=proven
+
+    def participant_paths(self,view):
+        if not enabled("ma") or not (paths:=self.fact(view,"PARTICIPANT_PATHS")):
+            return
+        for k in view.evidence:
+            ev = self.objects[k]
+            if (ev.completeness,ev.state) not in ((Completeness.COMPLETE,EvidenceState.VERIFIED_INSTANCE),
+                                                 (Completeness.SAMPLE,EvidenceState.SUPPORTED)):
+                return
+        links = {self.selected(v,"join_key"):v for v in self.views
+                 if v.kind=="relationship" and v.sources[0]==view.sources[0]}
+        for path in paths:
+            if path.get("basis") not in ("DECLARED_PAIR_KEY","DIRECTED_ROLES"):
+                continue
+            pair = [links.get(path[k]) for k in ("left","right")]
+            if all(v and verified_reference(self,v,declared_incidence=True) for v in pair):
+                yield tuple(pair)
 
     def pairs(self,view):
         return self.join_pairs(view.q)
@@ -436,10 +478,10 @@ def _layout_dataset(name,parent,physical,binding,plan):
     return dict(name=name,source=source,fields=fields,custom_extensions=extension(**meta),**keys)
 
 
-def member_partitions(graph):
+def member_partitions(graph,*,index=None):
     """Members with identical neighborhoods can share one rectangular binding."""
     from collections import defaultdict
-    index = ProgramIndex(graph)
+    index = index or ProgramIndex(graph)
     signatures = defaultdict(set)
     for sid,files in index.files.items():
         for loc in files:
@@ -455,9 +497,30 @@ def member_partitions(graph):
     return {key:frozenset(value) for key,value in signatures.items()}
 
 
-def ob_views(graph,bindings,doc,coverage,reasons,ledger,critical):
+def _is_wide_matrix(index,base,binding):
+    """Keep wide cells on their source or unpivot, outside row occurrence mappings."""
+    for view in index.views:
+        if view.sources[0]!=base.sources[0]:
+            continue
+        if view.kind=="PERIOD_UNPIVOT":
+            return True
+        if view.kind=="UNPIVOT_PERIOD_GROUP" and (layout:=index.fact(view,"LAYOUT")) and layout[0]=="PERIOD":
+            return True
+    for member in binding.members:
+        headers = member.headers
+        if len(headers)<4:
+            continue
+        cells = sum(len(h.path)>=2 or _period(h.raw,True) is not None for h in headers)
+        if 2*cells>=len(headers):
+            return True
+    return False
+
+
+def ob_views(graph,bindings,doc,coverage,reasons,ledger,critical,*,index=None):
     from .ob import _set_grain,expression,extension,relationship
-    index = ProgramIndex(graph)
+    from .identities import family_key, namespace, occurrence, translate
+    ma = enabled("ma")
+    index = index or ProgramIndex(graph)
     sm,on,mp = doc["semantic_model"],doc["ontology"],doc["mapping"]
     datasets = {ds["name"]:ds for ds in sm["datasets"]}
     names = {t.locator:n for n,b in bindings.items() for t in b.members}
@@ -555,7 +618,47 @@ def ob_views(graph,bindings,doc,coverage,reasons,ledger,critical):
             if requires:
                 concept["requires"] = requires
 
-    def entity(name,cols,label,meta=None,attributes=()):
+    original = {n:dict(ds,fields=list(ds["fields"])) for n,ds in datasets.items()}
+    shared, member_keys, local_ids, family_roles = {}, {}, {}, {}
+    occurrences = set()
+
+    def support_type(name,col):
+        concept = _unique(name+"__"+col,used)
+        value_types[name,col] = concept
+        on["ontology"].append(dict(concept=concept,type="ValueType"))
+        mp["concept_mappings"].append(dict(concept=concept,object_mappings=[dict(expression=name+"."+col)]))
+
+    def entity(name,cols,label,meta=None,attributes=(),*,family=None):
+        if family is not None:
+            member = namespace(datasets[name],name)
+            if (name,member) not in value_types:
+                support_type(name,member)
+            def register(concept):
+                ext = _eob(datasets[name])
+                ext.setdefault("member_subjects",{})[concept["concept"]] = cols[1:]
+                datasets[name]["custom_extensions"] = extension(**ext)
+            cols = [member,*cols]
+            if family in shared:
+                concept,master,attr_roles = shared[family]
+                register(concept)
+                refs = [dict(relationship=r,expression=name+"."+c)
+                        for r,c in zip(concept["identify_by"],cols,strict=True)]
+                obj = dict(referent_mappings=refs)
+                master["object_mappings"].append(obj)
+                # Reuse logical roles and bind them on this member's occurrence.
+                props = []
+                for f in attributes:
+                    col = f["name"]
+                    if col in cols:
+                        continue
+                    role,value_type = attr_roles[col]
+                    props.append(dict(relationship=role,object_mapping=dict(
+                        concept=value_type,expression=name+"."+col)))
+                if props:
+                    master["link_mappings"].append(dict(object_mapping=obj,children=props))
+                return concept,dict(concept=concept["concept"],object_mappings=[obj],
+                                    link_mappings=master["link_mappings"])
+
         label = _unique(label,used)
         def vt(col):
             return value_types.get((name,col),name+"__"+col)
@@ -566,15 +669,17 @@ def ob_views(graph,bindings,doc,coverage,reasons,ledger,critical):
         if meta:
             concept["description"] = meta["description"]
         taken = {r["name"] for r in roles}
-        props = []
+        props,attr_roles = [],{}
         for f in attributes:
             col = f["name"]
             if col in cols:
                 continue
             role = _unique(f.get("label",col),taken)
-            roles.append(dict(name=role,roles=[dict(concept=vt(col))],verbalizes=[label+" has "+role]))
+            value_type = vt(col)
+            attr_roles[col] = role,value_type
+            roles.append(dict(name=role,roles=[dict(concept=value_type)],verbalizes=[label+" has "+role]))
             if cols:
-                props.append(dict(relationship=role,object_mapping=dict(concept=vt(col),expression=name+"."+col)))
+                props.append(dict(relationship=role,object_mapping=dict(concept=value_type,expression=name+"."+col)))
         if not cols:
             return concept,None
         concept["identify_by"] = ["by_"+col for col in cols]
@@ -584,12 +689,20 @@ def ob_views(graph,bindings,doc,coverage,reasons,ledger,critical):
         if props:
             mapping["link_mappings"] = [dict(object_mapping=obj,children=props)]
         mp["concept_mappings"].append(mapping)
+        if family is not None:
+            register(concept)
+            shared[family] = concept,mapping,attr_roles
+            local_ids[concept["concept"]] = tuple(cols[1:])
+            mapping.setdefault("link_mappings",[])
         return concept,mapping
 
-    def connect(name,subject,target,cols,label=None,description=None,when=None):
+    def connect(name,subject,target,cols,label=None,description=None,when=None,*,destination=None,
+                reference=None):
         """Bind both sides of an ontology edge on the source occurrence."""
         src,mapping = subject
         dest,_ = target
+        if ma and dest["concept"] in occurrences:
+            return False
         if when and (not mapping or len(src["identify_by"])!=1 or len(cols)!=1
                      or dest.get("identify_by")!=["by_"+cols[0][1]]):
             return False
@@ -598,20 +711,61 @@ def ob_views(graph,bindings,doc,coverage,reasons,ledger,critical):
             label = "has_"+"_".join(x for x,_ in cols)
         else:
             related["name"] = _unique("related",{src["concept"]})
-        role = _unique(label,{r["name"] for r in src["relationships"]})
-        text = description or f"{src['concept']} relates to {dest['concept']}"
-        src["relationships"].append(dict(name=role,roles=[related],verbalizes=[text]))
+        # Physical links have per-shard names. An unlabelled FK has one logical
+        # view across shards, even when several FKs point to the same concept.
+        base_role = index.name(reference,reference.id) if reference else label
+        edge = src["concept"],base_role,dest["concept"]
+        role = family_roles.get(edge)
+        if role is None:
+            role = _unique(label,{r["name"] for r in src["relationships"]})
+            text = description or f"{src['concept']} relates to {dest['concept']}"
+            src["relationships"].append(dict(name=role,roles=[related],verbalizes=[text]))
+            if src["concept"] in local_ids:
+                family_roles[edge] = role
         if when:
             # A core link_mapping would assert this role on every occurrence.
             subject_ref = mapping["object_mappings"][0]["referent_mappings"][0]["expression"]
             conditions.append(dict(target=src["concept"]+"."+role,when=when,
                 roles={src["concept"]:subject_ref,related["name"]:name+"."+cols[0][0]}))
             return True
-        if mapping and ["by_"+y for _,y in cols]==dest.get("identify_by"):
+        identity = dest.get("identify_by",[])
+        if not mapping or not identity:
+            return False
+        local = local_ids.get(dest["concept"])
+        canonical = list(local) if local else [k.removeprefix("by_") for k in identity]
+        if (ma and [y for _,y in cols]!=canonical and reference and verified_reference(index,reference)
+                and index.objects[dict(reference.slots)["join_key"]].backbone==Backbone.DETERMINED):
+            ds = datasets[destination]
+            unique = [ds.get("primary_key",[]),*ds.get("unique_keys",[])]
+            if (canonical in unique and len(physical(index.pairs(reference)[0][1].owner))==1
+                    and not _eob(ds).get("logical_layout") and not _eob(datasets[name]).get("logical_layout")
+                    and destination in bases and not index.fact(bases[destination],"LOGICAL_ID")
+                    and index.objects[dict(bases[destination].slots)["identity"]].backbone==Backbone.DETERMINED):
+                translated = translate(datasets[name],original[name],original[destination],cols,canonical,label)
+                if translated:
+                    cols = translated
+                    ledger[reference.id].setdefault("key_translations",[]).append(
+                        dict(relationship=label,lookup=destination,canonical=canonical))
+        if [y for _,y in cols]==canonical:
             refs = [dict(relationship="by_"+y,expression=name+"."+x) for x,y in cols]
+            if local:
+                if destination!=name:
+                    if not destination or not reference or not verified_reference(index,reference):
+                        return False
+                    matrix = index.fact(reference,"MEMBER_SUPPORT")
+                    if not matrix:
+                        return False
+                    targets = {tuple(t["right"]) for t in matrix["matrix"] if t["pairs"]
+                               and tuple(t["left"]) in {m.locator for m in bindings[name].members}}
+                    if targets!={m.locator for m in bindings[destination].members}:
+                        return False
+                column = namespace(datasets[name],destination)
+                refs.insert(0,dict(relationship=identity[0],expression=name+"."+column))
             child = dict(relationship=role,object_mapping=dict(concept=dest["concept"],referent_mappings=refs))
             mapping.setdefault("link_mappings",[]).append(
                 dict(object_mapping=mapping["object_mappings"][0],children=[child]))
+            return True
+        return False
 
     def same_row(name,view,plan):
         """Bind endpoints on one occurrence, without a synthetic self-join."""
@@ -664,11 +818,19 @@ def ob_views(graph,bindings,doc,coverage,reasons,ledger,critical):
                 coverage[v.id] = Loss.RENAMED
         if not scope:
             coverage[v.id],reasons[v.id] = Loss.UNSUPPORTED,"SOURCE_UNAVAILABLE"
+    if ma:
+        for base in {v.id:v for v in bases.values()}.values():
+            family = physical(base.sources[0])
+            if local := family_key(index,base,family,bindings,datasets):
+                member_keys.update(dict.fromkeys(family,local))
+
     for name,group in groups.items():
         base = bases.get(name)
         ds = datasets[name]
-        keys = (base.k or next((p.k for p in group if p.k),())) if base else ()
-        cols = [field(name,index.column(k)) for k in keys]
+        keys = base.k if base else ()
+        if not ma and base and not keys:
+            keys = next((p.k for p in group if p.k),())
+        cols = member_keys.get(name) or [field(name,index.column(k)) for k in keys]
         projections = _projections(index,group,cols,lambda f:field(name,f)) if group else ()
         if base:
             family = physical(base.sources[0])
@@ -688,7 +850,13 @@ def ob_views(graph,bindings,doc,coverage,reasons,ledger,critical):
                     label = name
                     meta = dict(meta,description=name.replace("_"," "))
                 ds["description"] = meta["description"]
-            if base.k and index.rows[base.sources[0]] and not index.fact(base,"LOGICAL_ID"):
+            if name in member_keys:
+                # The member identifier is not a UCC on the union.
+                ds["custom_extensions"] = extension(**_eob(ds),member_key=cols)
+                if (base.k and not index.fact(base,"LOGICAL_ID")
+                        and cols==[field(name,index.column(k)) for k in base.k]):
+                    ds.setdefault("unique_keys",[]).append(cols)
+            elif base.k and index.rows[base.sources[0]] and not index.fact(base,"LOGICAL_ID"):
                 slot = index.objects[dict(base.slots)["identity"]]
                 if slot.state==EvidenceState.DECLARED:
                     ds["primary_key"] = cols
@@ -696,23 +864,78 @@ def ob_views(graph,bindings,doc,coverage,reasons,ledger,critical):
                     ds.setdefault("unique_keys",[]).append(cols)
             elif base.k and (grain:=index.physical_grain(base,bindings[name])):
                 _set_grain(ds,grain,True)
-            attrs = ds["fields"]
-            if projections and base.k:
+            attrs = list(ds["fields"])
+            if projections and (base.k or ma):
                 owned = {c for p in projections for c in p.owned}
                 attrs = [f for f in attrs if f["name"] not in owned]
-            entities[name] = entity(name,cols,label,meta,attrs)
+            # A repeated projection identifies its own subject only. Keep a
+            # distinct base occurrence even when all projections are exact.
+            occurrence_only = ma and not cols and not _is_wide_matrix(index,base,bindings[name])
+            if occurrence_only:
+                col = occurrence(ds)
+                support_type(name,col)
+                cols = [col]
+            entities[name] = entity(name,cols,label,meta,attrs,
+                                    family=base.sources[0] if name in member_keys else None)
+            if ma and cols:
+                concept = entities[name][0]["concept"]
+                kind = "member" if name in member_keys else "occurrence" if occurrence_only else "subject"
+                row = ledger.setdefault(base.id,dict(kind=base.kind,identity_kind=kind))
+                row.setdefault("mappings",[]).append(dict(dataset=name,concept=concept,columns=cols))
+                if occurrence_only:
+                    occurrences.add(concept)
+                    if Detail.OCCURRENCE_MAPPED not in row.setdefault("details",[]):
+                        row["details"].append(Detail.OCCURRENCE_MAPPED)
             coverage[base.id] = Loss.RENAMED if cols else Loss.STRUCTURAL_LOSS
             if not cols:
                 reasons[base.id] = "MISSING_BUSINESS_IDENTITY"
         for p in projections:
             v = p.views[0]
             attrs = [f for f in ds["fields"] if f["name"] in p.attrs]
-            subject = entity(name,p.keys,index.name(v,name+"_projection"),index.annotations[v.id],attrs)
+            share = (base.sources[0],p.keys) if name in member_keys and p.strong else None
+            subject = entity(name,p.keys,index.name(v,name+"_projection"),index.annotations[v.id],attrs,
+                             family=share)
             entities.setdefault(name,subject)
+            if enabled("p0"):
+                for part in p.views:
+                    ledger.setdefault(part.id,dict(kind=part.kind))["exact_projection"] = p.strong
             if p.strong:
                 endpoints.publish(name,p,subject)
-                if base and base.k:
-                    connect(name,entities[name],subject,[(c,c) for c in p.keys])
+                if base and (base.k or ma):
+                    connect(name,entities[name],subject,[(c,c) for c in p.keys],destination=name)
+
+    def participants(name,view):
+        for left,right in index.participant_paths(view):
+            objects = []
+            for edge in (left,right):
+                pairs = index.pairs(edge)
+                targets = physical(pairs[0][1].owner)
+                if len(targets)!=1 or targets[0] not in entities:
+                    break
+                target = targets[0]
+                concept,mapping = entities[target]
+                if not mapping or concept.get("identify_by")!=["by_"+field(target,y) for _,y in pairs]:
+                    break
+                refs = [dict(relationship="by_"+field(target,y),expression=name+"."+field(name,x))
+                        for x,y in pairs]
+                objects.append((concept,mapping,dict(referent_mappings=refs)))
+            if len(objects)!=2:
+                continue
+            (src,mapping,obj),(dst,_,dest) = objects
+            role = _unique("via_"+name,{r["name"] for r in src["relationships"]})
+            src["relationships"].append(dict(name=role,roles=[dict(concept=dst["concept"],
+                name=_unique("participant",{src["concept"]}))],verbalizes=[
+                f"{src['concept']} and {dst['concept']} participate in {name}"]))
+            child = dict(relationship=role,object_mapping=dict(concept=dst["concept"],**dest))
+            mapping.setdefault("link_mappings",[]).append(dict(object_mapping=obj,children=[child]))
+            plan = dict(subject=src["concept"],role=role,target=dst["concept"],
+                        edges=[left.id,right.id],semantics="EXISTS",
+                        left=[field(name,x) for x,_ in index.pairs(left)],
+                        right=[field(name,x) for x,_ in index.pairs(right)])
+            ledger.setdefault(view.id,dict(kind=view.kind)).setdefault("participant_paths",[]).append(plan)
+            ext = _eob(datasets[name])
+            ext.setdefault("participant_paths",[]).append(plan)
+            datasets[name]["custom_extensions"] = extension(**ext)
 
     # Group finalized, distinct subjects. Abstract concepts have no physical
     # identity and therefore need neither a dummy field nor a mapping.
@@ -742,7 +965,7 @@ def ob_views(graph,bindings,doc,coverage,reasons,ledger,critical):
         if not view.k:
             # A witnessed distinction can survive at schema level without
             # inventing an identifier for duplicate physical occurrences.
-            if view.kind=="GUARDED_SUBTYPE" and not mapping:
+            if view.kind=="GUARDED_SUBTYPE" and (not mapping or parent["concept"] in occurrences):
                 on["ontology"].append(dict(concept=_unique(label,used),type="EntityType",
                                            extends=[parent["concept"]]))
             return "MISSING_GUARD_SUBJECT"
@@ -853,7 +1076,13 @@ def ob_views(graph,bindings,doc,coverage,reasons,ledger,critical):
                         extend(src[0],dest[0]["concept"],entity_concepts)
                     else:
                         src,dest = endpoints.resolve(a,b,cols,src,dest,inclusion.get("kind")=="STRICT_FK")
-                    connect(a,src,dest,cols,label,meta.get("description"))
+                    linked = connect(a,src,dest,cols,label,meta.get("description"),destination=b,reference=v)
+                    if enabled("p0") and not linked:
+                        detail = Detail.TARGET_KEY_MISMATCH if src[1] else Detail.MISSING_SOURCE_MAPPING
+                        ledger[v.id].setdefault("details",[]).append(detail)
+                elif enabled("p0"):
+                    detail = Detail.MISSING_SOURCE_MAPPING if a not in entities else Detail.TARGET_KEY_MISMATCH
+                    ledger[v.id].setdefault("details",[]).append(detail)
                 links.append(rels[-1]["name"])
                 targets.append(dict(name=label,left=a,right=b,columns=cols))
                 state = Loss.EXACT
@@ -875,6 +1104,8 @@ def ob_views(graph,bindings,doc,coverage,reasons,ledger,critical):
             elif v.kind=="SAME_ROW_RELATION":
                 if plan:=index.fact(v,"LOGICAL_ENDPOINTS"):
                     same_row(name,v,plan)
+                    if enabled("p0") and plan["rows"]:
+                        ledger.setdefault(v.id,dict(kind=v.kind))["participant_paths"] = plan["pairs"]
                 else:
                     for role,key in v.roles:
                         f = index.column(key)
@@ -888,10 +1119,14 @@ def ob_views(graph,bindings,doc,coverage,reasons,ledger,critical):
                 datasets[name]["custom_extensions"] = extension(**ext)
                 state,reason = Loss.STRUCTURAL_LOSS,"wide cells and expansion plan retained, no long-form dataset"
             elif v.kind=="association":
+                participants(name,v)
                 state,reason = Loss.STRUCTURAL_LOSS,"reified association dataset with separate endpoint joins"
         coverage[v.id] = state
         if state not in (Loss.EXACT,Loss.RENAMED):
             reasons[v.id] = reason
+    for _,mapping,_ in shared.values():
+        if not mapping["link_mappings"]:
+            del mapping["link_mappings"]
     if conditions:
         mp["custom_extensions"] = extension(conditional_mappings=conditions)
     metrics = sm.get("metrics",[])
@@ -955,8 +1190,9 @@ def ob_views(graph,bindings,doc,coverage,reasons,ledger,critical):
     return match_checks
 
 
-def burr_views(graph,model,coverage,reasons):
-    from .burr import _COLUMN, bind_identity, bridge, class_map, publication_role, reference_columns
+def burr_views(graph,model,coverage,reasons,*,ledger=None):
+    from .burr import (_COLUMN, bind_identity, bridge, class_map, participant_bridge,
+                       publication_role, reference_columns)
     from ..ir import SourceBindingKind as Binding
     index = ProgramIndex(graph)
     classes = {c["name"]:c for c in model["classes"]}
@@ -1027,6 +1263,9 @@ def burr_views(graph,model,coverage,reasons):
                     coverage[v.id] = Loss.STRUCTURAL_LOSS
                     reasons[v.id] = "projected identity unconfirmed or unrepresentable; row mapping retained"
                 continue
+            if ledger is not None:
+                for part in p.views:
+                    ledger[part.id] = dict(exact_projection=True)
             v = p.views[0]
             dest = "wg_"+v.id[-14:]+"_0"
             key = "_".join(c.split(".")[1] for c in p.keys)
@@ -1162,6 +1401,8 @@ def burr_views(graph,model,coverage,reasons):
                 state,reason = Loss.STRUCTURAL_LOSS,"join retained, cardinality policy stays native"
         elif v.kind=="SAME_ROW_RELATION" and (plan:=index.fact(v,"LOGICAL_ENDPOINTS")):
             if same_row(v,parent,tag,plan):
+                if ledger is not None and plan["rows"]:
+                    ledger[v.id] = dict(participant_paths=plan["pairs"])
                 state = Loss.RENAMED
         elif v.kind=="SAME_ROW_RELATION":
             keys = v.k or tuple(k for _,k in v.roles)
@@ -1209,6 +1450,20 @@ def burr_views(graph,model,coverage,reasons):
                 reason = "guard lacks role evidence, an exact literal or a valid subject identity"
         elif v.kind=="association":
             state,reason = Loss.STRUCTURAL_LOSS,"association reified with physical endpoint maps"
+            if not v.guard and index.selected(v,"association")=="REIFY":
+                for number,(left,right) in enumerate(index.participant_paths(v)):
+                    a,b = index.pairs(left),index.pairs(right)
+                    src,dst = table(a[0][1].owner)+"_map",table(b[0][1].owner)+"_map"
+                    if src not in classes or dst not in classes:
+                        continue
+                    path = participant_bridge(tag+"_"+str(number),index.name(v,"via_"+t),src,dst,
+                                              [(attr(x),attr(y)) for x,y in a],
+                                              [(attr(x),attr(y)) for x,y in b])
+                    if path:
+                        rels.append(path)
+                        if ledger is not None:
+                            ledger.setdefault(v.id,{}).setdefault("participant_paths",[]).append(path["mapping_id"])
+                        state,reason = Loss.RENAMED,None
             if not v.guard and index.selected(v,"association")=="COLLAPSE":
                 first = index.objects[v.q].args[1]
                 left,right = index.join_pairs(first),index.join_pairs(v.q)
@@ -1218,6 +1473,8 @@ def burr_views(graph,model,coverage,reasons):
                         and all(re.fullmatch(_COLUMN,c) for edge in path for c in edge)):
                     rels.append(bridge(tag,index.name(v,"via_"+t),src,dst,path,binding=Binding.VIA_ASSOCIATION))
                     collapsed[parent] = {tuple(attr(a)+" = "+attr(b) for a,b in edge) for edge in (left,right)}
+                    if ledger is not None:
+                        ledger[v.id] = dict(participant_paths=[tag])
                     state,reason = Loss.RENAMED,None
         coverage[v.id] = state
         if state not in (Loss.EXACT,Loss.RENAMED):
@@ -1277,4 +1534,10 @@ def burr_views(graph,model,coverage,reasons):
         else:
             retained.append(prop)
     model["data_properties"] = retained
+    if ledger is not None:
+        from .publication import annotate
+        for v in index.views:
+            row = ledger.setdefault(v.id,{})
+            row.update(kind=v.kind,terminal=coverage[v.id].value,reason=reasons.get(v.id))
+            annotate(index,v,row)
     _unmapped(graph,coverage,reasons)

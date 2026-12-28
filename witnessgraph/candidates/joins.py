@@ -16,12 +16,13 @@ from ..config import (JOIN_CANDIDATES, MAX_JOIN_WIDTH, MEMBER_PAIR_LIMIT, MIN_DE
 from ..sql import bindings
 from ..ir import Completeness as C, SourceBindingKind as Binding
 from ..registry import _RANK
+from ..v16_flags import enabled
 from ..runtime.typecheck import family
 from ..solver.factors import cardinality_factor, cardinality_states
 from ..verify.indexes import qi
 from ..verify.replay import fk_domain
 from ..verify.structural import _compatible, difference_sets, equality_join, minimal_ucc
-from .keys import identifier, identifier_role, tokens
+from .keys import _DESCRIPTIVE, _MARKERS, identifier, identifier_role, tokens
 from .measures import aggregate
 
 MIN_ROW_INCLUSION = Fraction(9,10)
@@ -581,6 +582,26 @@ def _refinements(right,relations):
                     yield (x,y)
 
 
+def _weak_sample_overlap(left,right,pairs):
+    """A generated integer interval is not corroboration of a sampled FK."""
+    if all(r.context.completeness==C.COMPLETE for r in (left,right)):
+        return False
+    for x,y in pairs:
+        if not all(r.profiles.get(c,{}).get("integer") for r,c in ((left,x),(right,y))):
+            return False
+        meaningful = set(_parts(x)) - _GENERIC - _NON_ENTITY - {"seq","row","number","serial","fk","pk"}
+        if (meaningful and _match(x,y,right.name,left is right)>=6
+                or _descriptor_namespace(left,x,right,y)):
+            return False
+        domain = _integer_domain(right,y)
+        if domain and domain[1]>=MIN_MATCHED_KEYS and not domain[2] and domain[1]<MIN_DENSITY*domain[0]:
+            # Sparse non-sequential codes carry more information than serial numbers.
+            numbers = pc.cast(right.index.frequencies((y,)).frequencies["k0"],pa.int64())
+            if len(np.unique(np.diff(np.sort(numbers.to_numpy()))))>1:
+                return False
+    return True
+
+
 def discover_joins(relations):
     """Declarations survive all inferred-width and candidate-count bounds."""
     # filtered_roles records rejected targets. A branch never nominates a
@@ -614,11 +635,25 @@ def discover_joins(relations):
             if item:
                 out.append(item)
                 seen.add((left.id,right.id,pairs))
+    guard_samples = enabled("ma") and any(r.diagnostics.get("schema_has_fk") or r.ddl and r.ddl.foreign_keys
+                                          for r in relations)
     protected = {(j.left,frozenset(j.source_cols)) for j in out}
     declared_paths = defaultdict(list)
     for j in out:
         declared_paths[j.left,j.right].append(set(j.pairs))
         declared_paths[j.right,j.left].append({(b,a) for a,b in j.pairs})
+    primary = {r.id:set(k.columns) for r in relations for k in r.keys if k.kind=="PK"}
+
+    def sample_conflict(left,right,pairs):
+        if not guard_samples or all(r.context.completeness==C.COMPLETE for r in (left,right)):
+            return
+        if right.id in primary and {y for _,y in pairs}!=primary[right.id]:
+            return "SAMPLE_NON_PK_TARGET"
+        if (left.id,right.id) in declared_paths:
+            words = {word for pair in pairs for col in pair for word in tokens(col)}
+            if words & _DESCRIPTIVE and not words & (_MARKERS | {"number","ref","reference","fk","pk"}):
+                return "SAMPLE_DESCRIPTOR"
+
     by_id = {r.id:r for r in relations}
     probes = _DomainProbes(relations)
     proposals = {}
@@ -686,6 +721,12 @@ def discover_joins(relations):
 
     for key,(left,right,pairs,reasons,risks) in proposals.items():
         x,y = pairs[0]
+        conflict = sample_conflict(left,right,pairs)
+        if not conflict and guard_samples and _weak_sample_overlap(left,right,pairs):
+            conflict = "SAMPLE_RANGE_OVERLAP"
+        if conflict:
+            left.pruned[conflict] = left.pruned.get(conflict,0)+1
+            continue
         weak = reasons <= {"VALUE","GENERIC"}
         generic = len(pairs)==1 and _words(x)==_words(y) and _words(y) in _GENERIC
         if weak:
@@ -760,14 +801,14 @@ def discover_joins(relations):
         for pair in candidate.pairs:
             key = left.id,right.id,(pair,)
             if (not identifier(pair[1]) or key in seen or key in proposals
-                    or (left.id,frozenset((pair[0],))) in protected):
+                    or (left.id,frozenset((pair[0],))) in protected or sample_conflict(left,right,(pair,))):
                 continue
             seen.add(key)
             short = measure(left,right,(pair,),branch=scope(left,(pair,)))
             if short and short.fanout:
                 out.append(short)
     _shadow(relations)
-    out.extend(_layout_joins(relations))
+    out.extend(j for j in _layout_joins(relations) if not sample_conflict(by_id[j.left],by_id[j.right],j.pairs))
     return tuple(out)
 
 
@@ -1035,14 +1076,17 @@ def _endpoints(rel,roles,blocked):
     if len(endpoints)<2:
         return
     keys = [r.column for r in endpoints]
-    if not paired and len(keys)==2:
-        paired[keys[0]] = keys[1]
     counts = Counter(a for r in endpoints for a in r.descriptions)
     attrs = tuple(counts)
     # On observed rows each bound description has passed an exact FD.
     # A schema-only suggestion must leave the original row attributes intact.
     dependent = {a for a,n in counts.items() if n==1} if rel.index.rows else set()
     payload = [c for c in rel.columns if c not in keys and c not in dependent]
+    if not paired and len(keys)==2 and (not enabled("ma") or not payload
+                                       or all(r.shared or r.descriptions for r in endpoints)):
+        paired[keys[0]] = keys[1]
+    if enabled("ma") and not paired and not any(r.descriptions or r.shared for r in endpoints):
+        return
     detail = [dict(column=r.column,stem=r.stem,qualifier=r.qualifier,descriptions=r.descriptions,
                    shared=[k for k,_ in r.shared]) for r in endpoints]
     anchors = tuple(rel.fields[c].id for c in (*keys,*attrs))

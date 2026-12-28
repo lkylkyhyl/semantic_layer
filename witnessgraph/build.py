@@ -25,6 +25,7 @@ from .recovery.layouts import transpose_candidate, unpivot_candidates
 from .runtime.snapshot import SnapshotStore
 from .solver.cegis import WitnessCEGIS, Status
 from .verify.indexes import ColumnarIndex
+from .v16_flags import enabled
 
 
 @dataclass(slots=True)
@@ -111,6 +112,10 @@ def _full(dm,con):
         ground_numeric_attributes(relations,dm.recovered)
         times["keys_bundles"] = perf_counter()-start
         start = perf_counter()
+        if enabled("ma") and dm.schema and any(t.foreign_keys for t in dm.schema.tables.values()):
+            # Even an unbound declaration establishes the schema's FK policy.
+            for rel in relations:
+                rel.diagnostics["schema_has_fk"] = True
         joins = discover_joins(relations)
         discover_logical(relations,joins)
         pool = generate(relations,joins)

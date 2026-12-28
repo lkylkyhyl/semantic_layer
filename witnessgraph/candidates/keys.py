@@ -14,6 +14,7 @@ from ..config import KEY_FIELDS, MAX_UCC, MAX_UCC_WIDTH
 from ..evidence.scopes import observation
 from ..ir import Completeness as C, EvidenceState as E, ObservationScope as S
 from ..registry import _RANK
+from ..v16_flags import enabled
 from ..verify.structural import minimal_ucc, ucc
 
 
@@ -231,6 +232,16 @@ def discover_keys(index, *, context=None, declared=(), suppress=(), profiles=Non
             if count==MAX_UCC:
                 pruned["PRUNED_BUDGET"] = 1
                 return tuple(result)
+    if enabled("ma") and context.completeness == C.COMPLETE and not any(k.kind=="PK" for k in result):
+        from .identity import wide_keys
+        for key in wide_keys(index,cols,stats,unique):
+            ev = context.evidence("UCC",key,support=(index.rows,index.rows))
+            result.append(Key(key,"UCC",True,(ev,)))
+            unique.append(frozenset(key))
+            count += 1
+            if count == MAX_UCC:
+                pruned["PRUNED_BUDGET"] = 1
+                break
     if not result:
         pruned["NO_IDENTITY"] = 1
     return tuple(result)

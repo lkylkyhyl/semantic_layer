@@ -1,11 +1,13 @@
 """Wide-table alternatives. Never throw away the direct physical occurrence view."""
 from collections import defaultdict
 from dataclasses import dataclass
+from itertools import combinations
 
 import numpy as np
 import pyarrow as pa
 
 from ..canonical import digest
+from ..v16_flags import enabled
 from ..config import APPROX_FD_ERROR, BUNDLE_CANDIDATES, NON_NULL_ROWS, REPEATED_GROUPS, REPEAT_SUPPORT
 from ..ir import EvidenceState
 from ..solver.factors import coding_gain, structure_bits
@@ -39,27 +41,43 @@ class Bundle:
                     any(e.state=="DECLARED" and e.test in ("DDL_ENTITY","DOC_ENTITY") for e in self.evidence))
 
 
+def _joint(parts):
+    return Bundle("ENTITY_PROJECTIONS",tuple(k for b in parts for k in b.key),
+                  tuple(a for b in parts for a in b.attributes),sum(b.gain for b in parts),
+                  parts[0].support,evidence=tuple(e for b in parts for e in b.evidence),projections=tuple(parts))
+
+
 def joint_projections(bundles,rows):
-    """Disjoint, positive-gain projections can share one choice without a product domain."""
-    parts,columns = [],set()
-    for b in bundles:
-        if b.layout or "SAME_ROW" in b.support:
-            return bundles
-        if (b.mode!="ENTITY_PROJECTION" or b.gain<=0 or "IDENTIFIER_STRUCTURE" not in b.support
-                or not b.evidence or not all(e.state==EvidenceState.VERIFIED_INSTANCE and e.support==(rows,rows)
-                                             for e in b.evidence)):
-            continue
-        if not columns.isdisjoint(b.key) or not columns.isdisjoint(b.attributes):
-            return bundles
-        columns.update(b.key)
-        columns.update(b.attributes)
-        parts.append(b)
+    """Enumerate equal-coverage alternatives only in the bounded projection domain."""
+    if any(b.layout or "SAME_ROW" in b.support for b in bundles):
+        return bundles
+    parts = [b for b in bundles if b.mode=="ENTITY_PROJECTION" and b.gain>0
+             and "IDENTIFIER_STRUCTURE" in b.support and b.evidence
+             and all(e.state==EvidenceState.VERIFIED_INSTANCE and e.support==(rows,rows) for e in b.evidence)]
     if len(parts)<2:
         return bundles
-    joint = Bundle("ENTITY_PROJECTIONS",tuple(k for b in parts for k in b.key),
-                   tuple(a for b in parts for a in b.attributes),sum(b.gain for b in parts),
-                   parts[0].support,evidence=tuple(e for b in parts for e in b.evidence),projections=tuple(parts))
-    return tuple(joint if b is parts[0] else b for b in bundles if b not in parts[1:])
+
+    def disjoint(group):
+        seen = set()
+        for b in group:
+            if not seen.isdisjoint(b.key) or not seen.isdisjoint(b.attributes):
+                return False
+            seen.update(b.key)
+            seen.update(b.attributes)
+        return True
+
+    if disjoint(parts):
+        joint = _joint(parts)
+        return tuple(joint if b is parts[0] else b for b in bundles if b not in parts[1:])
+    if enabled("ma") and len(parts)==len(bundles)<=BUNDLE_CANDIDATES:
+        # Do not break ties by enumeration order or truncate a competing set.
+        for size in range(len(parts)-1,1,-1):
+            alternatives = [group for group in combinations(parts,size) if disjoint(group)]
+            if alternatives:
+                if len(alternatives)<=BUNDLE_CANDIDATES:
+                    return tuple(_joint(group) for group in alternatives)
+                break
+    return bundles
 
 
 def _roles(names):

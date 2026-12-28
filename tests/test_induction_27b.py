@@ -573,7 +573,9 @@ def test_semantic_foreign_key_inheritance_and_atomic_bridges(tmp_path):
     assert burr_reader(model,tmp_path)["passed"]
 
 
-def test_ob_unkeyed_entity_before_links_and_observed_fields(tmp_path):
+@pytest.mark.parametrize("modules",["none","all"])
+def test_ob_unkeyed_entity_before_links_and_observed_fields(tmp_path,monkeypatch,modules):
+    monkeypatch.setenv("WG_V16_MODULES",modules)
     from witnessgraph.compiler.ob_checks import _eob
     lake = tmp_path/"lake"
     lake.mkdir()
@@ -590,12 +592,20 @@ def test_ob_unkeyed_entity_before_links_and_observed_fields(tmp_path):
     for doc in (reversed_doc,compiler.last_readback):
         concepts = doc["ontology"]["ontology"]
         base = [c for c in concepts if c["type"]=="EntityType" and not c.get("extends")]
-        src, = [c for c in base if "identify_by" not in c]
-        dst, = [c for c in base if "identify_by" in c]
-        assert len(src["relationships"])==5
+        if modules=="none":
+            src, = [c for c in base if "identify_by" not in c]
+            dst, = [c for c in base if "identify_by" in c]
+            assert len(src["relationships"])==5
+            assert all(m["concept"]!=src["concept"] for m in doc["mapping"]["concept_mappings"])
+        else:
+            src, = [c for c in base if c["identify_by"]==["by_wg_occurrence"]]
+            dst, = [c for c in base if c is not src]
+            assert len(src["relationships"])==6
+            mapping, = [m for m in doc["mapping"]["concept_mappings"] if m["concept"]==src["concept"]]
+            assert mapping["object_mappings"]==[{"referent_mappings":[
+                {"relationship":"by_wg_occurrence","expression":"visits.wg_occurrence"}]}]
         assert any(r["roles"][0]["concept"]==dst["concept"] and r["verbalizes"] for r in src["relationships"])
         assert sum(c.get("extends")==[src["concept"]] for c in concepts)==2
-        assert all(m["concept"]!=src["concept"] for m in doc["mapping"]["concept_mappings"])
     assert compiler.validation["requires"]==1 and compiler.validation["native_match_checks"]==1
     assert any(c.get("requires")==["value IN ('Closed','Open')"] for c in concepts)
     ds = next(d for d in doc["semantic_model"]["datasets"] if d["name"]=="visits")

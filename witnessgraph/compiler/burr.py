@@ -8,6 +8,7 @@ from ..candidates.keys import tokens
 from ..canonical import canonical_json
 from ..ir import SourceBindingKind as Binding
 from ..runtime.gates import require
+from ..v16_flags import enabled
 
 XSD = "http://www.w3.org/2001/XMLSchema#"
 _COLUMN = r"[A-Za-z_]\w*\.[A-Za-z_]\w*"
@@ -135,6 +136,15 @@ def bridge(mapping_id, prop, owner, target, pairs=(), *, binding=Binding.DIRECT_
     if conditions:
         obj["condition"] = atoms(conditions)
     return obj
+
+
+def participant_bridge(mapping_id, prop, src, dst, left, right):
+    """Reverse the first incidence edge, preserving the declared hub joins."""
+    if src==dst:  # This subset has no distinct aliases for repeated endpoints.
+        return
+    path = [(b,a) for a,b in left]+list(right)
+    if all(re.fullmatch(_COLUMN,c) for edge in path for c in edge):
+        return bridge(mapping_id,prop,src,dst,path,binding=Binding.VIA_ASSOCIATION)
 
 
 def direct_mapping(schema):
@@ -313,6 +323,7 @@ class BurrCompiler(TargetCompiler):
     def __init__(self, adapter, *, schema=None, model=None, semantic=False):
         self.adapter, self.schema, self.model = adapter, schema, model
         self.missing_datatypes = ()
+        self.ledger = {}
         self.semantic = semantic
 
     def capabilities(self):
@@ -332,7 +343,8 @@ class BurrCompiler(TargetCompiler):
             reasons = {}
         if self.semantic:
             from .semantic import burr_views
-            burr_views(native_snapshot,model,coverage,reasons)
+            self.ledger = {}
+            burr_views(native_snapshot,model,coverage,reasons,ledger=self.ledger if enabled("p0") else None)
             concepts = {c["class"] for c in model["classes"]}
             require(all(set(c.get("subClassOf",()))<=concepts for c in model["classes"]),
                     "missing parent class")
@@ -369,6 +381,8 @@ class BurrCompiler(TargetCompiler):
         require(model == normalize(model), "non-normalized mapping")
         result = self.adapter(model, staging_dir)
         self.missing_datatypes = result.pop("missing_datatype_ids", ())
+        if self.ledger:
+            result = dict(result,expected_views=self.ledger)
         return result
 
     def compare(self, projection, readback):

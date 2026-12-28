@@ -7,9 +7,11 @@ import re
 import yaml
 
 from .base import Loss, Projection, TargetCompiler, native_tables
+from .publication import annotate
 from .ob_checks import PrefixMismatch, _eob, check_documents, check_execution, metric_ref, quote
 from ..canonical import canonical_json
 from ..ir import View
+from ..v16_flags import enabled
 from ..recovery.delimited import certified_eof_prefix, read_delimited
 from ..recovery.datatypes import csv_types
 from ..recovery.detect import safe_name
@@ -220,9 +222,14 @@ class OBCompiler(TargetCompiler):
                         raise ValueError("reader differs from native graph")
         tables, data, coverage, reasons = [], {}, {}, {}
         partitions = {}
+        local_members = set()
         if self.semantic:
-            from .semantic import member_partitions
-            partitions = member_partitions(native_snapshot)
+            from .semantic import ProgramIndex, member_partitions
+            index = ProgramIndex(native_snapshot)
+            partitions = member_partitions(native_snapshot,index=index)
+            if enabled("ma"):
+                local_members = {loc for v in index.views if v.kind=="entity" and index.fact(v,"MEMBER_IDENTITY")
+                                 for loc in index.files[v.sources[0]]}
         planned, critical = [], []
         self._snapshot = native_snapshot
         self.ledger = {}
@@ -277,6 +284,10 @@ class OBCompiler(TargetCompiler):
             parts = [b for group in groups for b in compile_physical_family(
                 PhysicalFileFamily(group,family.template),self.official.root,self.official.resolve)]
             if len(parts)>1:
+                # A partial glob cannot stand for one member-local namespace.
+                parts = [piece for b in parts for piece in (
+                    [PhysicalBinding(t.source.path,(t,)) for t in b.members]
+                    if len(b.members)>1 and b.members[0].locator in local_members else [b])]
                 label = f"logical_union:{i}"
                 planned.append(label)
                 coverage[label] = Loss.STRUCTURAL_LOSS
@@ -327,12 +338,16 @@ class OBCompiler(TargetCompiler):
                         metrics=self.metrics)
         if self.semantic:
             from .semantic import ob_views
-            self.match_checks = ob_views(native_snapshot,self.bindings,doc,coverage,reasons,self.ledger,critical)
+            self.match_checks = ob_views(native_snapshot,self.bindings,doc,coverage,reasons,self.ledger,critical,
+                                         index=index)
             if set(planned)!=coverage.keys() or any(coverage[k] not in (Loss.EXACT,Loss.RENAMED) for k in critical):
                 raise ValueError(f"incomplete ExpectedViews projection {set(planned)^coverage.keys()}")
+            publish = enabled("p0")
             for key,v in expected.items():
                 row = self.ledger.setdefault(key,dict(kind=v.kind))
                 row.update(terminal=coverage[key].value,reason=reasons.get(key))
+                if publish:
+                    annotate(index,v,row)
         check_documents(doc,DATATYPES)
         self._projection = Projection(doc,coverage,tuple(planned),tuple(critical),reasons)
         return self._projection

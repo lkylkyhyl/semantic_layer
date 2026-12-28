@@ -7,8 +7,13 @@ from ..canonical import canonical_json, digest
 from ..ir import (Atom, Backbone, ConflictClause, ConflictWitness, DecisionSlot, EvidenceState as E,
                   ExposurePolicy as X, Expr, FieldRef, ParamPolicy as P, SourceBindingKind as B, View, make)
 from ..runtime.typecheck import family
+from ..solver.backbone import proposition_backbone
+from ..solver.cegis import WitnessCEGIS
+from ..v16_flags import enabled
+from ..verify.decomposition import owns
 from .attributes import linked_facts
 from .hierarchy import signature
+from .identity import participant_paths
 
 
 class Programs:
@@ -25,6 +30,7 @@ class Programs:
         self.columns = {}
         self.layouts = {}
         self.filters = {}
+        self.reverse = None
         self._decisions(solution)
         self.outgoing = defaultdict(list)
         for key in pool.links:
@@ -37,6 +43,39 @@ class Programs:
         if root and obj.id not in self.roots:
             self.roots.append(obj.id)
         return obj.id
+
+    def _ownership(self, name, choice, solution):
+        rel = self.relations[choice.owner]
+        selected = choice.values[solution.assignment[name]]
+        verified = rel.diagnostics.get("lossless",set())
+        if not selected or not verified:
+            return
+        identity = choice.owner+":identity"
+        for part in selected.projections or (selected,):
+            attrs = set(part.attributes)
+            # A rival base identity can reserve a proposed dependent as
+            # part of its own identifier, even if the bundle never changes.
+            reserved = {v for v,k in self.pool.choices[identity].values.items()
+                        if k and attrs.intersection(k.columns)}
+            scope = (name,identity) if reserved else (name,)
+            def proposition(h):
+                return (not reserved or h[identity] not in reserved) and owns(
+                    choice.values[h[name]],part.key,attrs,verified)
+            if not proposition(solution.assignment):
+                continue
+            if any(solution.proofs[k].state != Backbone.DETERMINED for k in scope):
+                # Recheck the unconditional problem even in a policy-pinned epoch.
+                if self.reverse is None:
+                    self.reverse = WitnessCEGIS(self.pool.domains,self.pool.factors,self.pool.verifier())
+                proof = proposition_backbone(self.reverse.verified,solution.assignment,solution.score,
+                                             proposition,scope=scope)
+                if proof.state != Backbone.DETERMINED:
+                    continue
+            rows = sum(t.rows for t in rel.members)
+            claim = dict(key=part.key,attributes=sorted(attrs),selection=selected.id,
+                         optimum=solution.score[:4],occurrences=rows)
+            yield self.add(rel.context.evidence("LOSSLESS_OWNERSHIP",claim,support=(rows,rows),
+                anchors=tuple(rel.fields[c].id for c in (*part.key,*part.attributes))))
 
     def _decisions(self,solution):
         h = solution.assignment
@@ -54,6 +93,8 @@ class Programs:
             elif choice.kind=="cardinality":
                 tag = "CARD_MAXENT_V1"
             ev = tuple(dict.fromkeys(self.add(e) for e in choice.evidence))
+            if enabled("ma") and choice.kind=="entity_bundle":
+                ev = (*ev,*self._ownership(name,choice,solution))
             if self.enrichment and name in self.enrichment.policies:
                 self.slots[name] = self.add(self.enrichment.decision(name))
                 self.chosen[name] = choice.values[selected]
@@ -123,6 +164,14 @@ class Programs:
             policy.append(("family",self.slots[rel.id+":family"]))
         identity = tuple(self.col(rel,k) for k in key.columns) if key else ()
         evidence = []
+        if enabled("ma"):
+            if member:=rel.diagnostics.get("member_identity"):
+                evidence.append(member)
+            if not key:
+                rows = sum(t.rows for t in rel.members)
+                evidence.append(rel.context.evidence("OCCURRENCE_ID",
+                    dict(identity_kind="occurrence",locator=rel.view.g,rows=rows),
+                    valid=True if rows else None,support=(rows,rows)))
         if key and key.kind=="LOGICAL":
             evidence.extend(key.evidence)
         for name,facts in linked_facts(rel,self.outgoing[rel.id],self.relations).items():
@@ -244,8 +293,18 @@ class Programs:
                 query = self.join(j,query,keys[i])
                 sources.append(right.context.root)
                 roles.append((f"endpoint{i}",right.view.id))
+            evidence = ()
+            if enabled("ma"):
+                paths = [dict(left=a.id,right=b.id,basis=basis) for a,b,basis in participant_paths(left,joins)]
+                if paths:
+                    anchors = tuple(dict.fromkeys([left.context.root,*(self.relations[j.right].context.root
+                        for j in joins if any(j.id in (p["left"],p["right"]) for p in paths))]))
+                    ctx = left.context.at_anchors(self.ids,anchors)
+                    ev = ctx.evidence("PARTICIPANT_PATHS",paths,anchors=anchors)
+                    self.add(ev)
+                    evidence = (ev,)
             self.view(left,"association",query,bindings=(("association",self.slots[label]),),
-                      roles=roles,binding=B.VIA_ASSOCIATION,sources=tuple(dict.fromkeys(sources)))
+                      roles=roles,binding=B.VIA_ASSOCIATION,sources=tuple(dict.fromkeys(sources)),evidence=evidence)
 
     def analytics(self,rel):
         """Parameterize ranges and denominator policy. This introduces no business thresholds."""

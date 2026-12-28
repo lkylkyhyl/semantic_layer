@@ -7,6 +7,7 @@ from pathlib import PurePosixPath
 import re
 
 from ..runtime.gates import require
+from ..v16_flags import enabled
 
 
 def quote(s):
@@ -156,6 +157,8 @@ def check_documents(doc, datatypes):
     for node in _walk(mp["concept_mappings"]):
         if "expression" in node:
             require(node["expression"] in refs, "expected plain dataset.field")
+    if enabled("ma"):
+        _check_identities(sm,concepts,mp)
     for cm in conditions:
         target = cm["target"]
         require(target in rels or target in concepts, "unknown conditional target")
@@ -336,7 +339,7 @@ def check_multiset(con, native, target):
         SELECT *,1 AS delta FROM {native}
         UNION ALL SELECT *,-1 FROM {target}
     ) AS bag({keys},weight) GROUP BY {keys} HAVING sum(weight)<>0 LIMIT 1"""
-    return con.execute(query).fetchone() is None
+    return not con.execute(query).fetchall()
 
 
 def _check_layout(con,name,ext,binding,n):
@@ -397,7 +400,11 @@ def check_execution(con, doc, bindings, official, samples, prefixes=None):
         n = _scalar(con, "SELECT count(*) FROM " + table)
         rows[name] = n
         if name in (prefixes or {}):
-            if n!=binding.members[0].rows or not check_multiset(con,prefixes[name],table):
+            physical = table
+            if enabled("ma") and len(cols)>len(binding.anchors):
+                anchors = ",".join(quote(a.internal_safe_name) for a in binding.anchors)
+                physical = f"(SELECT {anchors} FROM {table})"
+            if n!=binding.members[0].rows or not check_multiset(con,prefixes[name],physical):
                 raise PrefixMismatch(name)
             prefix_rows[name] = n
         ext = _eob(ds)
@@ -454,6 +461,8 @@ def check_execution(con, doc, bindings, official, samples, prefixes=None):
         for ds, cols, card in zip((left,right), (r["from_columns"],r["to_columns"]), ext["cardinality"].split("_to_")):
             if card == "one" and ext["join_type"] == "equi":
                 unique("core." + quote(ds), cols, True)
+    if enabled("ma"):
+        _replay_identities(con,sm,rows)
     conditions, metrics, batches = [], {}, {}
     for cm in _eob(mp).get("conditional_mappings", ()):
         cond = _sql(cm["when"])
@@ -481,3 +490,135 @@ def check_execution(con, doc, bindings, official, samples, prefixes=None):
         metrics[metric["name"]] = value
     return dict(rows=rows, verified_grains=grains, eof_equivalent=prefix_rows, layouts=layouts, matches=matches, requires=_check_requires(con, on, mp, samples),
                 conditional_rows=conditions, metrics=metrics)
+
+
+def _check_identities(sm, concepts, mp):
+    datasets = {d["name"]:_eob(d) for d in sm["datasets"]}
+    if not any(e.keys() & {"member_key","occurrence_key","key_translations","participant_paths"}
+               for e in datasets.values()):
+        return
+    relations = {r["name"]:r for r in sm.get("relationships",())}
+    members, occurrences, links = {},set(),{}
+    identities = {}
+    edges = []
+
+    def identity(obj, concept):
+        refs = obj.get("referent_mappings",())
+        require([r["relationship"] for r in refs]==concept.get("identify_by") and refs,
+                "mapping differs from ordered identity")
+        sources = {r["expression"].split(".")[0] for r in refs}
+        require(len(sources)==1,"identity spans multiple occurrences")
+        return sources.pop(),tuple(r["expression"].split(".")[1] for r in refs)
+
+    for cm in mp["concept_mappings"]:
+        concept = concepts[cm["concept"]]
+        if concept["type"]!="EntityType" or not concept.get("identify_by"):
+            continue
+        roles = {r["name"]:r for r in concept["relationships"]}
+        require(set(concept["identify_by"])<=roles.keys(),"unknown identity role")
+        for obj in cm["object_mappings"]:
+            source,cols = identity(obj,concept)
+            ext = datasets[source]
+            identities.setdefault(cm["concept"],set()).add((source,cols))
+            if ext.get("occurrence_key") in cols:
+                require(cols==(ext["occurrence_key"],),"mixed occurrence identity")
+                occurrences.add(source)
+            if len(cm["object_mappings"])>1:
+                expected = ext.get("member_subjects",{}).get(cm["concept"])
+                require(expected and cols==(ext.get("member_namespaces",{}).get(source),*expected),
+                        "missing member namespace")
+                group = members.setdefault(cm["concept"],set())
+                require(source not in group,"duplicate member mapping")
+                group.add(source)
+        for link in cm.get("link_mappings",()):
+            source,subject_cols = identity(link["object_mapping"],concept)
+            if cm["concept"] in members:
+                require(link["object_mapping"] in cm["object_mappings"],"unknown member subject")
+            for child in link["children"]:
+                obj = child["object_mapping"]
+                name = obj["concept"]
+                role = roles.get(child["relationship"])
+                require(role and name in concepts and any(r["concept"]==name for r in role["roles"]),
+                        "redirected role target mismatch")
+                if "referent_mappings" in obj:
+                    dest,cols = identity(obj,concepts[name])
+                    require(source==dest,"unbound link occurrence")
+                    links[source,cols] = name
+                    edges.append((source,cm["concept"],role["name"],subject_cols,name,cols))
+                    require(datasets[source].get("occurrence_key") not in cols,"occurrence FK target")
+                else:
+                    require(obj["expression"].split(".")[0]==source,"cross-member attribute")
+    for source,subject,role,subject_cols,name,cols in edges:
+        require(all(datasets[t].get("identity_kind")!="occurrence" or keys!=(datasets[t]["occurrence_key"],)
+                    for t,keys in identities.get(name,())),"occurrence FK target")
+        if name in members:
+            refs = datasets[source].get("member_namespaces",{})
+            matches = [t for t in members[name] if refs.get(t)==cols[0]]
+            require(len(matches)==1,"unbound target namespace")
+            t, = matches
+            if source==t:
+                require((source,cols) in identities[name],"local identity mismatch")
+            else:
+                require(any(r["from"]==source and r["to"]==t and tuple(r["from_columns"])==cols[1:]
+                            and r["to_columns"]==datasets[t]["member_subjects"][name]
+                            for r in relations.values()),"unbound member reference")
+    for name,group in members.items():
+        for source in group:
+            require(group==set(datasets[source]["family_members"]),"incomplete member mapping")
+    for ds in sm["datasets"]:
+        name = ds["name"]
+        ext = datasets[name]
+        fields = {f["name"] for f in ds["fields"]}
+        if key:=ext.get("occurrence_key"):
+            require(name in occurrences and ext["identity_kind"]=="occurrence","unmapped occurrence")
+            require(all(key not in k for k in [ds.get("primary_key",()),ext.get("grain",()),
+                                                *ds.get("unique_keys",())]),"occurrence in business grain")
+            require(not any(r[side]==name and key in r[side+"_columns"] for r in relations.values()
+                            for side in ("from","to")),"occurrence in physical reference")
+        if ext.get("member_key"):
+            require(any(name in group for group in members.values()),"unmapped family member")
+            for subject in ext["member_subjects"]:
+                require(name in members.get(subject,()),"missing member subject")
+        for path in ext.get("participant_paths",()):
+            require(any((source,subject,role,target)==(name,path["subject"],path["role"],path["target"])
+                        and list(left)==path["left"] and list(right)==path["right"]
+                        for source,subject,role,left,target,right in edges),"missing participant projection")
+        for lookup in ext.get("key_translations",()):
+            r = relations[lookup["relationship"]]
+            cols = tuple(lookup["columns"])
+            require(r["from"]==name and _eob(r)["join_type"]=="equi" and set(cols)<=fields
+                    and (r["to"],tuple(lookup["canonical"])) in identities.get(links.get((name,cols)),())
+                    and len(cols)==len(lookup["canonical"]),
+                    "unbound translated reference")
+
+
+def _replay_identities(con,sm,rows):
+    """Check against materialized target data, independently of native frequency evidence."""
+    relations = {r["name"]:r for r in sm.get("relationships",())}
+    for ds in sm["datasets"]:
+        name = ds["name"]
+        ext = _eob(ds)
+        table = "core."+quote(name)
+        if ext.get("occurrence_key") and rows[name]:
+            _assert_unique(con,table,[ext["occurrence_key"]],False)
+        if ext.get("member_key"):
+            _assert_unique(con,table,ext["member_key"],False)
+        for namespace,col in ext.get("member_namespaces",{}).items():
+            require(not con.execute(f"SELECT 1 FROM {table} WHERE {quote(col)} IS DISTINCT FROM ? LIMIT 1",
+                                    [namespace]).fetchall(),"member namespace changed")
+        for lookup in ext.get("key_translations",()):
+            rel = relations[lookup["relationship"]]
+            right = "core."+quote(rel["to"])
+            keys = lookup["canonical"]
+            _assert_unique(con,right,rel["to_columns"],True)
+            _assert_unique(con,right,keys,False)
+            # Compare each matched occurrence, including rows whose physical
+            # headings shadow DuckDB's hidden rowid.
+            def joined(cols,targets):
+                pred = " AND ".join(f"l.{quote(x)}=r.{quote(y)}" for x,y in zip(cols,targets,strict=True))
+                values = ",".join(f"r.{quote(y)}" for y in keys)
+                witness = ",".join(f"l.{quote(x)}" for x in (*rel["from_columns"],*lookup["columns"]))
+                return f"(SELECT {witness},{values} FROM {table} l JOIN {right} r ON {pred})"
+            native = joined(rel["from_columns"],rel["to_columns"])
+            compiled = joined(lookup["columns"],keys)
+            require(check_multiset(con,native,compiled),"translated match bag changed")

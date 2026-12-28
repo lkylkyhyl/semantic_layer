@@ -194,7 +194,9 @@ def test_composite_fd_deduplicates_by_set_but_references_require_order(tmp_path,
         "requests.z = lines.part":"lines_map"}
 
 
-def test_borrow_first_projection_only_once_and_keep_the_second(tmp_path):
+@pytest.mark.parametrize("modules",["none","ma"])
+def test_keyless_base_with_two_projected_subjects(tmp_path,monkeypatch,modules):
+    monkeypatch.setenv("WG_V16_MODULES",modules)
     r = model(tmp_path/"source",sql="CREATE TABLE clients(id int primary key); CREATE TABLE parts(id int primary key);"
         "CREATE TABLE lines(client_id int references clients(id),category text,"
         "part_id int references parts(id),shade text,qty int);",
@@ -205,11 +207,21 @@ def test_borrow_first_projection_only_once_and_keep_the_second(tmp_path):
     assert not next(v for v in views(r,"entity") if v.sources==first.sources).k
     index = ProgramIndex(r.graph)
     keys = [["by_"+index.column(v.k[0]).name] for v in (first,second)]
-    doc = compile_ob(r,OfficialOB(r.registry)).project(r.graph).documents
+    ob = compile_ob(r,OfficialOB(r.registry))
+    r.release(tmp_path/"run",ob)
+    doc = ob.last_readback
     subjects = entities(doc)
-    assert subjects["lines"]["identify_by"]==keys[0]
     assert [c["identify_by"] for c in subjects.values() if c["identify_by"] in keys]==keys
-    assert set(references(doc,"lines"))=={"clients","parts"}
+    if modules=="none":
+        assert subjects["lines"]["identify_by"]==keys[0]
+        assert set(references(doc,"lines"))=={"clients","parts"}
+    else:
+        assert subjects["lines"]["identify_by"]==["by_wg_occurrence"]
+        projected = {n for n,c in subjects.items() if c["identify_by"] in keys}
+        assert set(references(doc,"lines"))=={"clients","parts"}|projected
+        assert ob.validation["rows"]["lines"]==480
+        attrs = {r["name"] for r in subjects["lines"]["relationships"]}
+        assert "qty" in attrs and attrs.isdisjoint({"category","shade"})
     ds, = (d for d in doc["semantic_model"]["datasets"] if d["name"]=="lines")
     assert "primary_key" not in ds and "unique_keys" not in ds
 

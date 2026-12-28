@@ -212,11 +212,19 @@ def _dense(payload,summaries):
 
 
 class WitnessGraphLayer:
-    def __init__(self, snapshot, view="raw"):
+    def __init__(self, snapshot, view="raw", *, legacy=False):
         """The legacy API and immutable build gate use raw. Evaluation selects
         a presentation explicitly, without rebuilding or editing the snapshot."""
         if view not in VIEWS:
             raise ValueError("invalid contract view")
+        if legacy:
+            # Rebuild the complete lexical index and dependency order from
+            # the original surface. Filtering after scoring changes IDF and
+            # lets new aliases capture previously unambiguous mentions.
+            snapshot = snapshot.get("legacy_snapshot", snapshot)
+            snapshot = {**snapshot, **{
+                section:[row for row in snapshot.get(section, ()) if row.get("introduced_in") != "v1.6"]
+                for section in (*SECTIONS, "catalog")}}
         self.view = view
         self._citations = snapshot.get("citations",{})
         self._catalog = {row["id"]: row for row in snapshot.get("catalog", ())}
