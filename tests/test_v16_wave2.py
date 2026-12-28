@@ -498,3 +498,127 @@ def test_time_dimension_cannot_also_witness_a_participant(tmp_path,participant):
     facts = [json.loads(o.claim) for o in obj.values() if getattr(o,"test",None)=="ENTITY_SIGNATURE"]
     assert any("timed occurrence" in f["facets"] for f in facts) is participant
     assert not any(f["strong"] for f in facts)
+
+
+@pytest.mark.parametrize("sample",[True,False])
+@pytest.mark.parametrize("column",["phase","category"])
+def test_partial_empirical_guard_preserves_unclassified_literals(tmp_path,sample,column):
+    from witnessgraph.build import compile_burr
+    from witnessgraph.compiler.base import Loss
+    from witnessgraph.ir import Completeness
+    from wg_experiments.validation.burr_reader import burr_reader
+    from wg_experiments.validation.cases.helpers import views
+    # Two repeated branches contrast exactly. A legitimate third state occurs once.
+    rows = [f"{i},cold," for i in range(1,10)]+[f"{i},warm,{i}" for i in range(10,20)]
+    rows.append("20,pending,")
+    r = model(tmp_path/"lake",level=Completeness.SAMPLE if sample else Completeness.COMPLETE,
+              sql=f"CREATE TABLE batches(id INTEGER PRIMARY KEY,{column} TEXT,reading INTEGER);",
+              batches=f"id,{column},reading\n"+"\n".join(rows))
+    branches = views(r,"GUARDED_SUBTYPE")
+    assert len(branches)==2
+    compiler = compile_burr(r,burr_reader)
+    plan = compiler.project(r.graph)
+    parent = next(m["name"] for m in plan.documents["classes"] if not m.get("condition"))
+    props = {p["column"]:p["belongsToClassMap"] for p in plan.documents["data_properties"]}
+    assert props["batches."+column]==parent
+    if sample:
+        assert not any(c.get("condition") for c in plan.documents["classes"])
+        assert props["batches.reading"]==parent
+        for v in branches:
+            assert plan.coverage[v.id]==Loss.STRUCTURAL_LOSS and "partial" in plan.reasons[v.id]
+    else:
+        assert len([c for c in plan.documents["classes"] if c.get("condition")])==2
+    r.release(tmp_path/"out",compiler)
+    assert compiler.validation["passed"] and compiler.validation["rdf_triples"]
+    assert compiler.last_readback==plan.documents
+
+
+def test_unrepresentable_sample_branch_cannot_partially_reassign_payload(tmp_path):
+    from witnessgraph.build import compile_burr
+    from witnessgraph.ir import Completeness
+    from wg_experiments.validation.cases.helpers import views
+    r = model(tmp_path,level=Completeness.SAMPLE,
+              sql="CREATE TABLE materials(id INTEGER PRIMARY KEY,kind TEXT,spec TEXT);",
+              materials='id,kind,spec\n1,soft,a\n2,soft,b\n3,"a""b",\n4,"a""b",')
+    assert len(views(r,"GUARDED_SUBTYPE"))==2
+    doc = compile_burr(r,None).project(r.graph).documents
+    assert len(doc["classes"])==1
+    assert {p["column"] for p in doc["data_properties"]}=={"materials.kind","materials.spec"}
+    assert all(p["belongsToClassMap"]==doc["classes"][0]["name"] for p in doc["data_properties"])
+
+
+def test_sample_partition_with_all_values_supported_still_compiles(tmp_path):
+    from witnessgraph.build import compile_burr
+    from witnessgraph.ir import Completeness
+    r = model(tmp_path,level=Completeness.SAMPLE,
+              sql="CREATE TABLE batches(id INTEGER PRIMARY KEY,category TEXT,reading INTEGER);",
+              batches="id,category,reading\n1,cold,\n2,cold,\n3,warm,3\n4,warm,4")
+    doc = compile_burr(r,None).project(r.graph).documents
+    assert {tuple(c["condition"]) for c in doc["classes"] if c.get("condition")}=={
+        ("batches.category = 'cold'",),("batches.category = 'warm'",)}
+    prop, = doc["data_properties"]
+    assert prop["column"]=="batches.reading"
+    assert prop["belongsToClassMap"]==next(c["name"] for c in doc["classes"]
+                                          if c.get("condition")==["batches.category = 'warm'"])
+
+
+def test_partial_sample_constants_do_not_consume_the_full_column(tmp_path):
+    from witnessgraph.build import build,compile_burr
+    from witnessgraph.ir import Completeness
+    from wg_experiments.validation.cases.helpers import files,views
+
+    def choose(request):
+        if request["task"]=="ConditionalRoleJudgment":
+            key, = (o[0] for o in request["options"] if o[1]=="GUARD")
+            return dict(pick=key,cite=["e0"],alt=[])
+        return dict(abstain="NO_ANCHOR")
+
+    rows = [f"{i},ice,ready" for i in range(1,11)]+[f"{i},snow," for i in range(11,21)]
+    reg = files(tmp_path,{"schema.sql":"CREATE TABLE forms(id INT PRIMARY KEY,kind TEXT,note TEXT);",
+                           "forms.csv":"id,kind,note\n"+"\n".join(rows)+"\n21,sleet,\n"},Completeness.SAMPLE)
+    r = build(reg,mode="wg_27b_auto",llm_client=choose)
+    assert len(views(r,"GUARDED_CONSTANT"))==2
+    doc = compile_burr(r,None).project(r.graph).documents
+    assert not doc["object_properties"]
+    assert {p["column"] for p in doc["data_properties"]}=={"forms.kind","forms.note"}
+
+
+def test_incomplete_declared_roles_keep_supported_children_and_raw_literals(tmp_path):
+    from witnessgraph.build import compile_burr
+    from witnessgraph.ir import Completeness
+    r = model(tmp_path,level=Completeness.SAMPLE,
+              sql="CREATE TABLE staff(id INT PRIMARY KEY,role ENUM('a','b'),badge TEXT);",
+              staff="id,role,badge\n1,a,aa\n2,a,ab\n3,b,\n4,b,\n5,,")
+    doc = compile_burr(r,None).project(r.graph).documents
+    assert len([c for c in doc["classes"] if c.get("condition")])==2
+    assert any(p["column"]=="staff.role" and p["belongsToClassMap"]=="staff_map" for p in doc["data_properties"])
+
+
+def test_named_boolean_guard_does_not_require_a_positive_role_for_false(tmp_path):
+    from witnessgraph.build import compile_burr
+    from witnessgraph.ir import Completeness
+    r = model(tmp_path,level=Completeness.SAMPLE,
+              sql="CREATE TABLE items(id INT PRIMARY KEY,has_stamp BOOLEAN,ink TEXT);",
+              items="id,has_stamp,ink\n1,true,a\n2,false,\n3,true,b\n4,false,")
+    doc = compile_burr(r,None).project(r.graph).documents
+    edge, = doc["object_properties"]
+    assert edge["constantValue"] and edge["condition"]==["items.has_stamp = 'true'"]
+
+
+def test_partial_sample_guard_cannot_block_a_separate_partition(tmp_path):
+    from witnessgraph.build import compile_burr
+    from witnessgraph.ir import Completeness
+    rows = ["id,category,kind,quantity,material"]
+    for i in range(21):
+        category = "later" if i==20 else "early" if i<10 else "open"
+        kind,material = ("alpha","wood") if i%2 else ("beta","")
+        rows.append(f"{i},{category},{kind},{i if i<10 else ''},{material}")
+    r = model(tmp_path,level=Completeness.SAMPLE,
+              sql="CREATE TABLE batches(id INT PRIMARY KEY,category TEXT,kind TEXT,quantity INT,material TEXT);",
+              batches="\n".join(rows))
+    doc = compile_burr(r,None).project(r.graph).documents
+    children = {c["condition"][0]:c["name"] for c in doc["classes"] if c.get("condition")}
+    assert set(children)=={"batches.kind = 'alpha'","batches.kind = 'beta'"}
+    props = {p["column"]:p["belongsToClassMap"] for p in doc["data_properties"]}
+    assert props=={"batches.category":"batches_map","batches.quantity":"batches_map",
+                   "batches.material":children["batches.kind = 'alpha'"]}

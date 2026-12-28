@@ -1340,6 +1340,56 @@ def ob_views(graph,bindings,doc,coverage,reasons,ledger,critical,*,index=None,do
     return match_checks
 
 
+def _partial_guards(index,condition):
+    """Check the whole choice before any child takes ownership of a property."""
+    groups = {}
+    for view in index.views:
+        if view.kind not in ("GUARDED_SUBTYPE","GUARDED_CONSTANT"):
+            continue
+        term = index.guard(view)
+        if not term:
+            continue
+        # A named boolean predicate asserts just its positive branch.
+        if view.kind=="GUARDED_CONSTANT" and index.fact(view,"PREDICATE_ROLE"):
+            continue
+        field,value = term
+        key = field.id,dict(view.slots).get("guard")
+        groups.setdefault(key,[]).append((view,value))
+    for (fid,_),items in groups.items():
+        field = index.objects[fid]
+        owner = field.owner
+        supported = {}
+        independent = False
+        contrast = False
+        observed = set()
+        for view,value in items:
+            for k in view.evidence:
+                ev = index.objects[k]
+                if ev.test=="BRANCH_PRESENCE" and ev.root==owner and fid in ev.anchors:
+                    contrast = True
+                if ev.test=="ROLE_DOMAIN" and ev.state==EvidenceState.DECLARED:
+                    source,role = json.loads(ev.claim)
+                    if source==owner and isinstance(role,dict) and role.get("discriminator")==field.name:
+                        independent = True
+                if ev.test=="DOMAIN" and ev.root==owner and ev.anchors==(fid,):
+                    col,values = json.loads(ev.claim)
+                    if col==field.name:
+                        observed.update(map(canonical_json,values))
+            fact = index.fact(view,"GUARD_POPULATION")
+            if fact and fact.get("definition"):
+                independent = True
+            if condition(field,value) and index.supported_guard(view,(field,value)):
+                supported[canonical_json(value)] = fact["count"] if fact else 0
+        # Domain proposals may exclude lexical sentinels. Even when all
+        # proposed subtypes bind, require a row witness before hiding the field.
+        subtype = items[0][0].kind=="GUARDED_SUBTYPE"
+        if not observed.issubset(supported) or (subtype and sum(supported.values())!=index.rows.get(owner)):
+            # A partial contrast in sampled missingness alone cannot justify
+            # retyping the subjects or transferring any of their attributes.
+            uncertain = contrast and not independent and index.objects[owner].completeness==Completeness.SAMPLE
+            yield field,tuple(view.id for view,_ in items) if uncertain else ()
+
+
 def burr_views(graph,model,coverage,reasons,*,ledger=None):
     from .burr import (_COLUMN, bind_identity, bridge, class_map, participant_bridge,
                        publication_role, reference_columns)
@@ -1451,6 +1501,12 @@ def burr_views(graph,model,coverage,reasons,*,ledger=None):
             return
         literal = _literal(str(value).lower() if isinstance(value,bool) else value)
         return [col+" = "+literal]
+
+    withheld = set()
+    if enabled("mc"):
+        for field,blocked in _partial_guards(index,condition):
+            keep_attributes.add(attr(field).casefold())
+            withheld.update(blocked)
 
     def same_row(view,parent,tag,plan):
         columns = {index.column(key).name:index.column(key) for _,key in view.roles}
@@ -1569,6 +1625,8 @@ def burr_views(graph,model,coverage,reasons,*,ledger=None):
                     model["classes"].append(class_map(dest,concept,[attr(f)]))
                     rels.append(bridge(dest+"_link",name or "has_"+safe_name(f.name),parent,dest,binding=Binding.SAME_ROW))
                 state,reason = Loss.STRUCTURAL_LOSS,"same-row identity, FD exceptions remain in physical mapping"
+        elif v.id in withheld:
+            state,reason = Loss.STRUCTURAL_LOSS,"partial sample partition retained as source attributes"
         elif v.kind in ("GUARDED_CONSTANT","GUARDED_SUBTYPE"):
             keys = [attr(index.column(k)) for k in v.k]
             term = index.guard(v)
