@@ -415,7 +415,18 @@ def _check_layout(con,name,ext,binding,n):
     return dict(rows=n,periods=len(positions),blanks=blanks,raw_rows=size)
 
 
-def check_execution(con, doc, bindings, official, samples, prefixes=None, domains=None):
+def check_metrics(model,checks):
+    from ..canonical import canonical_json
+    pending = set(checks)
+    for metric in model.get("metrics",()):
+        name = metric["name"]
+        if name in checks or "analytical_contract" in _eob(metric):
+            require(name in pending and checks[name][0]==canonical_json(metric),"metric contract changed")
+            pending.remove(name)
+    require(not pending,"missing metric contract")
+
+
+def check_execution(con, doc, bindings, official, samples, prefixes=None, domains=None, metric_checks=None):
     sm, on, mp = (doc[k] for k in ("semantic_model", "ontology", "mapping"))
     rows, verified = {}, set()
     prefix_rows,layouts,grains = {},{},{}
@@ -532,9 +543,19 @@ def check_execution(con, doc, bindings, official, samples, prefixes=None, domain
         # Both forms must bind and return the same value (including SQL NULL).
         # A single query also avoids a second scan for large aggregate inputs.
         quoted = _quoted_metric(expr)
-        sql = f"SELECT ({expr}), ({expr}) IS NOT DISTINCT FROM ({quoted}) FROM {scope}"
-        value,equivalent = con.execute(sql).fetchone()
+        check = (metric_checks or {}).get(metric["name"])
+        extra = ""
+        if check:
+            _,name,proof = check
+            require(scope=="core."+quote(name),"metric contract crossed a join")
+            if proof.op!="COUNT_IF":
+                column = _eob(metric)["analytical_contract"]["column"]
+                extra = f", COUNT({metric_ref(name,column)})"
+        sql = f"SELECT ({expr}), ({expr}) IS NOT DISTINCT FROM ({quoted}){extra} FROM {scope}"
+        value,equivalent,*present = con.execute(sql).fetchone()
         require(equivalent, "metric changed under identifier quoting")
+        if check:
+            proof.verify(rows[name],present[0] if present else value,value)
         metrics[metric["name"]] = value
     return dict(rows=rows, verified_grains=grains, eof_equivalent=prefix_rows, layouts=layouts, matches=matches, requires=_check_requires(con, on, mp, samples, domains),
                 conditional_rows=conditions, metrics=metrics)

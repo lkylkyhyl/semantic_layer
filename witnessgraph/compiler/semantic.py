@@ -546,7 +546,7 @@ def _is_wide_matrix(index,base,binding):
     return False
 
 
-def ob_views(graph,bindings,doc,coverage,reasons,ledger,critical,*,index=None,domains=None):
+def ob_views(graph,bindings,doc,coverage,reasons,ledger,critical,*,index=None,domains=None,metric_checks=None):
     from .ob import _set_grain,expression,extension,relationship
     from .identities import family_key, namespace, occurrence, translate
     ma = enabled("ma")
@@ -843,6 +843,7 @@ def ob_views(graph,bindings,doc,coverage,reasons,ledger,critical,*,index=None,do
     # Pass 1. A projected identity can describe a repeated entity without making
     # its columns a unique key of the physical dataset.
     groups, bases, pending, signatures = {}, {}, [], {}
+    projected,participants_by_source,branches,referenced = {},{},{},{}
     endpoints = _Endpoints()
     for v in index.views:
         if v.id in logical:
@@ -938,6 +939,8 @@ def ob_views(graph,bindings,doc,coverage,reasons,ledger,critical,*,index=None,do
             if not cols:
                 reasons[base.id] = "MISSING_BUSINESS_IDENTITY"
         for p in projections:
+            if metric_checks is not None and len(p.keys)==1:
+                projected.setdefault(name,{})[p.keys[0]] = p.strong
             v = p.views[0]
             attrs = [f for f in ds["fields"] if f["name"] in p.attrs]
             share = (base.sources[0],p.keys) if name in member_keys and p.strong else None
@@ -1046,6 +1049,9 @@ def ob_views(graph,bindings,doc,coverage,reasons,ledger,critical,*,index=None,do
             if filtered:
                 # A core object or link would also bind the complement of this branch.
                 payload = [p for link in child_map.get("link_mappings",()) for p in link["children"]]
+                if (metric_checks is not None and any(index.objects[k].test=="ROLE_DOMAIN"
+                        and index.objects[k].state==EvidenceState.DECLARED for k in view.evidence)):
+                    branches.setdefault(name,[]).append((target,field(name,col),when,size))
                 populations[target] = dict(parent=parent["concept"],rows=size,payload=payload,
                                            discriminator=predicate(name,col,value))
             roles = {target:name+"."+keys[0]} if len(keys)==1 else {
@@ -1136,6 +1142,10 @@ def ob_views(graph,bindings,doc,coverage,reasons,ledger,critical,*,index=None,do
                         and inclusion.get("matched_distinct",0)>=2
                         and inclusion["matched_distinct"]<inclusion["matched_rows"]):
                     identities.setdefault(a,set()).add(cols[0][0])
+                    if metric_checks is not None and verified_reference(index,v):
+                        participants_by_source.setdefault(a,set()).add(cols[0][0])
+                        if a!=b and len(left)==len(right)==1:
+                            referenced.setdefault(b,{}).setdefault(cols[0][1],set()).add(v.sources[0])
                 if when:
                     mapped &= bool(a in entities and b in entities and
                         connect(a,entities[a],entities[b],cols,label,meta.get("description"),when))
@@ -1206,6 +1216,13 @@ def ob_views(graph,bindings,doc,coverage,reasons,ledger,critical,*,index=None,do
     metric_names = {m["name"] for m in metrics}
     join_columns = {(r[side],col) for r in sm.get("relationships",()) for side in ("from","to")
                     for col in r[side+"_columns"]}
+    documents = {}
+    if metric_checks is not None:
+        from ..candidates.metrics import Metric, document_reduction, inferred
+        from ..verify.metrics import Reduction
+        for v in pending:
+            if v.kind=="document_contract" and len(v.sources)==1:
+                documents.setdefault(v.sources[0],[]).append(v)
     for name,ds in datasets.items():
         if name in logical.values():
             continue
@@ -1219,7 +1236,9 @@ def ob_views(graph,bindings,doc,coverage,reasons,ledger,critical,*,index=None,do
         if name in entities:
             keys.update(k.removeprefix("by_") for k in entities[name][0].get("identify_by",()))
         grain = _eob(ds).get("grain") or ds.get("primary_key") or next(iter(ds.get("unique_keys",())),None)
+        emitted_sql = set()
         def calculation(label,sql):
+            emitted_sql.add(sql)
             ext = extension(inferred=True,input_dataset=name,**({"input_grain":grain} if grain else {}))
             metrics.append(dict(name=_unique(label,metric_names),expression=expression(sql),custom_extensions=ext))
         emitted = 0
@@ -1257,6 +1276,64 @@ def ob_views(graph,bindings,doc,coverage,reasons,ledger,critical,*,index=None,do
                 counts.append((f"distinct_{name}_{token}",f"COUNT(DISTINCT {metric_ref(name,token)})"))
             for label,sql in counts[:COUNT_LIMIT]:
                 calculation(label,sql)
+        if metric_checks is None or name not in bases or len(members)!=1:
+            continue
+        source, = bases[name].sources
+        t, = members
+        if (index.objects[source].completeness!=Completeness.COMPLETE or not t.rows
+                or t.locator not in index.files[source] or t.tags.get("eof")):
+            continue
+        eligible = {h.safe for h,f in zip(t.headers,ds["fields"])
+                    if h.safe==f["name"] and not (_eob(f).keys() & {"na_values","value_labels","unit"})}
+        additive = {h.safe for h in t.headers if h.safe not in keys and (name,h.safe) not in join_columns}
+        def publish_metric(spec,when=None):
+            op,col = spec.proof.op,spec.column
+            if col not in eligible or op=="SUM" and col not in additive:
+                return
+            ref = metric_ref(name,col)
+            if op=="COUNT_DISTINCT":
+                label,sql = f"distinct_{name}_{col}",f"COUNT(DISTINCT {ref})"
+            elif op=="SUM":
+                if f"SUM({numeric_value(ref)})" in emitted_sql:
+                    return
+                label,sql = f"sum_{name}_{col}",f"SUM(CAST({ref} AS BIGINT))"
+            elif op=="COUNT_IF" and when:
+                label,sql = f"count_{name}_{safe_name(spec.population)}",f"COUNT(CASE WHEN {when} THEN 1 END)"
+            else:
+                return
+            if sql in emitted_sql:
+                return
+            emitted_sql.add(sql)
+            ext = extension(inferred=True,input_dataset=name,analytical_contract=spec.contract())
+            key = _unique(label,metric_names)
+            item = dict(name=key,expression=expression(sql),custom_extensions=ext)
+            metric_checks[key] = canonical_json(item),name,spec.proof
+            metrics.append(item)
+            return key
+
+        for v in documents.get(source,()):
+            if len(index.files[source])!=1 or set(dict(v.slots))!={"program"}:
+                continue
+            slot = index.objects[dict(v.slots)["program"]]
+            if (slot.selected!="ON" or slot.backbone!=Backbone.DETERMINED
+                    or slot.param!="FIXED" or slot.exposure!=ExposurePolicy.DIRECT):
+                continue
+            if pair:=document_reduction(index.objects,v,t):
+                f,proof = pair
+                if key:=publish_metric(Metric(field(name,f),proof,v.evidence[0])):
+                    coverage[v.id] = Loss.RENAMED
+                    reasons.pop(v.id,None)
+                    ledger.setdefault(v.id,{})["metric"] = key
+        unique = list(ds.get("unique_keys",()))
+        if ds.get("primary_key"):
+            unique.append(ds["primary_key"])
+        for spec in inferred(t,additive,projected.get(name,{}),participants_by_source.get(name,()),
+                             referenced.get(name,{}),unique):
+            publish_metric(spec)
+        for target,col,when,size in branches.get(name,()):
+            if 0<size<t.rows:
+                proof = Reduction("COUNT_IF",t.rows,size,size)
+                publish_metric(Metric(col,proof,"declared role",target),when)
     if metrics:
         sm["metrics"] = metrics
     _unmapped(graph,coverage,reasons)

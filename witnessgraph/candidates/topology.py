@@ -703,6 +703,9 @@ def _structures(pool,rel,references):
     if families:=boolean_families(rel):
         pool.boolean_families[rel.id] = families
     _measure_fields(rel,rel.guards)
+    if enabled("me"):
+        from .metrics import observe
+        observe(rel)
     if any(type_family(f)=="NUMERIC" for f in rel.fields.values()) or "number" in rel.members[0].types:
         pool.add(rel.id+":zero","zero_denominator_policy",rel,dict.fromkeys(("NULL","ERROR","ZERO","UNRESOLVED")),
                  {"UNRESOLVED":score(utility=1)})

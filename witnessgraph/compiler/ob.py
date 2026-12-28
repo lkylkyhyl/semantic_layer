@@ -196,6 +196,7 @@ class OBCompiler(TargetCompiler):
         self.keys, self.samples = keys or {}, samples or {}
         self.domains = None
         self.population_plan = None
+        self.metric_checks = None
         self.relations, self.conditional, self.metrics = relations, conditional, metrics
         self.concepts, self.mappings = concepts, mappings
         self.semantic = semantic
@@ -341,8 +342,9 @@ class OBCompiler(TargetCompiler):
         if self.semantic:
             from .semantic import ob_views
             domains = {} if enabled("mb") else None
+            checks = {} if enabled("me") else None
             self.match_checks = ob_views(native_snapshot,self.bindings,doc,coverage,reasons,self.ledger,critical,
-                                         index=index,domains=domains)
+                                         index=index,domains=domains,metric_checks=checks)
             if set(planned)!=coverage.keys() or any(coverage[k] not in (Loss.EXACT,Loss.RENAMED) for k in critical):
                 raise ValueError(f"incomplete ExpectedViews projection {set(planned)^coverage.keys()}")
             publish = enabled("p0")
@@ -354,6 +356,7 @@ class OBCompiler(TargetCompiler):
         check_documents(doc,DATATYPES)
         if self.semantic:
             self.domains = domains
+            self.metric_checks = checks
             self.population_plan = _eob(doc["mapping"]) if enabled("mc") else None
         self._projection = Projection(doc,coverage,tuple(planned),tuple(critical),reasons)
         return self._projection
@@ -440,6 +443,9 @@ class OBCompiler(TargetCompiler):
     def _validate(self, staging_dir, folder):
         doc = self._validated = self.readback(staging_dir)
         check_documents(doc, DATATYPES)
+        if self.metric_checks is not None:
+            from .ob_checks import check_metrics
+            check_metrics(doc["semantic_model"],self.metric_checks)
         if self.population_plan is not None and self.population_plan!=_eob(doc["mapping"]):
             raise ValueError("conditional binding changed before replay")
         for ds in doc["semantic_model"]["datasets"]:
@@ -466,7 +472,8 @@ class OBCompiler(TargetCompiler):
                 raise PrefixMismatch(next(iter(errors)))
             if errors or db.field_err or set(status) != set(indexed):
                 raise ValueError(f"reader errors {errors} {list(db.field_err.items())[:3]}")
-            details = check_execution(db.con, doc, self.bindings, self.official, self.samples,prefixes,self.domains)
+            details = check_execution(db.con, doc, self.bindings, self.official, self.samples,prefixes,self.domains,
+                                      self.metric_checks)
             for names,expected in self.match_checks:
                 actual = sum(details["matches"][name] for name in names)
                 if isinstance(expected,tuple):

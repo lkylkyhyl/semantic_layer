@@ -78,6 +78,11 @@ class Enrichment:
             active = "program:"+origin
             self._add(active,"program",("ON","OFF"),(program.origin,))
             self._prefer(active,"ON")
+            if enabled("me") and origin not in self.declarations:
+                from ..candidates.metrics import certified_program
+                if certified_program(program,observations[origin],self.by_source,docs.objects):
+                    self.policies[active] = Policy("program",(program.origin,))
+                    self.pool.factors.append(Factor((active,),{("ON",):score(s=1),("OFF",):ZERO},origin))
             self._program_check(active,program,observations[origin],slots)
 
     def _program_check(self,active,program,observation,slots):
