@@ -9,8 +9,8 @@ from witnessgraph.canonical import digest
 from witnessgraph.compiler.base import Loss
 from witnessgraph.compiler.burr import bridge, class_map, direct_mapping, normalize
 from witnessgraph.compiler.publication import Detail, Publication
-from witnessgraph.compiler.semantic import ProgramIndex, burr_views
-from witnessgraph.ir import Backbone, Completeness as C, EvidenceState
+from witnessgraph.compiler.semantic import ProgramIndex, _binary_roles, _observed_pair, burr_views
+from witnessgraph.ir import Backbone, Completeness as C, EvidenceState, FieldRef
 from wg_experiments.validation.burr_reader import burr_reader
 from wg_experiments.validation.cases.helpers import model, views
 from wg_experiments.validation.official import OfficialOB
@@ -124,6 +124,77 @@ def test_directed_path_replaces_both_links_once_in_its_original_direction(tmp_pa
     assert len(doc["classes"])==2
     assert edge["join"]==["routes.id = stops.from_id","stops.to_id = docks.id"]
     assert compiler.ledger[v.id]["participant_paths"]==[edge["mapping_id"]]
+
+
+@pytest.mark.parametrize("blocker",["duplicate","incoming"])
+def test_directed_reify_path_survives_rejected_override(tmp_path,monkeypatch,blocker):
+    if blocker=="duplicate":
+        r = sample(tmp_path,columns=("to_id","from_id"),rows=ROWS+"\n11,21")
+    else:
+        r = sample(tmp_path,columns=("to_id","from_id"),ddl="""
+            CREATE TABLE tickets(seq int primary key,x int,y int,
+                foreign key(x,y) references stops(to_id,from_id));""",
+            tickets="seq,x,y\n31,11,21\n32,12,22")
+    index,v = association(r)
+    source = v.sources[0]
+    fields = {f.id for f in r.graph.objects if isinstance(f,FieldRef) and f.owner==source}
+    pair = _binary_roles(index,v,{source:fields})
+    entity, = (e for e in views(r,"entity") if e.sources[0]==source)
+    links = [e for e in views(r,"relationship") if e.sources[0]==source]
+    assert pair and len(list(index.participant_paths(v)))==1
+    assert bool(_observed_pair(index,v,pair,entity,links))==(blocker=="incoming")
+
+    compiler = compile_burr(r,None)
+    plan = compiler.project(r.graph)
+    tag = "wg_"+v.id[-14:]+"_0"
+    path = bridge(tag,"via_stops","routes_map","docks_map",
+                  [("routes.id","stops.from_id"),("stops.to_id","docks.id")])
+    # With ma disabled only the physical mappings remain. RC1 adds this one directed path.
+    monkeypatch.setenv("WG_V16_MODULES","none")
+    physical = compile_burr(r,None).project(r.graph).documents
+    assert any(e["refersToClassMap"]=="stops_map" for e in physical["object_properties"])==(blocker=="incoming")
+    assert plan.documents==(physical | {"object_properties":[*physical["object_properties"],path]})
+    row = compiler.ledger[v.id]
+    assert plan.coverage[v.id]==row["terminal"]==Loss.RENAMED
+    assert v.id not in plan.reasons and row["reason"] is None
+    assert row["participant_paths"]==[tag] and not row["details"]
+    assert row["publication"]==Publication.SNAPSHOT_OBSERVED
+
+
+def test_deferred_reify_fallback_precedes_later_immediate_path(tmp_path):
+    r = sample(tmp_path,columns=("to_id","from_id"),ddl="""
+        CREATE TABLE tickets(seq int primary key,x int,y int,
+            foreign key(x,y) references stops(to_id,from_id));
+        CREATE TABLE trips(to_id int references docks(id),from_id int references routes(id));""",
+        tickets="seq,x,y\n31,11,21\n32,12,22",trips="to_id,from_id\n"+ROWS+"\n11,21")
+    doc = compile_burr(r,None).project(r.graph).documents
+    assert [e["property"] for e in doc["object_properties"] if e["property"].startswith("via_")]==[
+        "via_stops","via_trips"]
+
+
+def test_declared_collapse_keeps_native_path_when_extra_link_blocks_retirement(tmp_path,monkeypatch):
+    r = model(tmp_path,level=C.SAMPLE,sql="""
+        CREATE TABLE country(id int primary key);
+        CREATE TABLE docks(country_id int,code int,primary key(country_id,code));
+        CREATE TABLE routes(id int primary key);
+        CREATE TABLE stops(country_id int,dock int,route_id int references routes(id),
+            foreign key(country_id,dock) references docks(country_id,code),
+            primary key(country_id,dock,route_id));""",
+        country="id\n1\n2",docks="country_id,code\n1,11\n1,12\n2,11",routes="id\n21\n22",
+        stops="country_id,dock,route_id\n1,11,21\n1,12,21\n1,11,22\n2,11,21")
+    index,v = association(r,"COLLAPSE")
+    assert len(list(index.participant_paths(v)))==1
+    compiler = compile_burr(r,None)
+    plan = compiler.project(r.graph)
+    rels = plan.documents["object_properties"]
+    # The inferred country link keeps the physical subject and both declared FKs.
+    assert {e["refersToClassMap"] for e in rels if e["belongsToClassMap"]=="stops_map"}=={
+        "country_map","routes_map","docks_map"}
+    tag = "wg_"+v.id[-14:]
+    assert rels[-1]["mapping_id"]==tag and compiler.ledger[v.id]["participant_paths"]==[tag]
+    assert plan.coverage[v.id]==Loss.RENAMED and v.id not in plan.reasons
+    monkeypatch.setenv("WG_V16_MODULES","none")
+    assert plan==compile_burr(r,None).project(r.graph)
 
 
 def test_composite_endpoint_keeps_every_equation(tmp_path):

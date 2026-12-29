@@ -1460,6 +1460,7 @@ def burr_views(graph,model,coverage,reasons,*,ledger=None):
     if ma:
         physical,entities,outgoing = {},{},{}
         pending,observations = {},{}
+        deferred_positions,edge_order = {},{}
         for obj in graph.objects:
             if isinstance(obj,FieldRef):
                 physical.setdefault(obj.owner,set()).add(obj.id)
@@ -1622,6 +1623,31 @@ def burr_views(graph,model,coverage,reasons,*,ledger=None):
             collapsed[parent] = set()
         return True
 
+    def _defer(parent,v,pair,proof):
+        pending[parent] = v,pair,proof
+        deferred_positions[v.id] = len(rels)
+
+    def _publish_path(v,path):
+        rels.append(path)
+        if ma and v.id in deferred_positions:
+            edge_order[path["mapping_id"]] = deferred_positions[v.id]
+        coverage[v.id] = Loss.RENAMED
+        reasons.pop(v.id,None)
+        if ledger is not None:
+            ledger.setdefault(v.id,{}).setdefault("participant_paths",[]).append(path["mapping_id"])
+
+    def _emit_reify(v,t,tag):
+        for number,(left,right) in enumerate(index.participant_paths(v)):
+            a,b = index.pairs(left),index.pairs(right)
+            src,dst = table(a[0][1].owner)+"_map",table(b[0][1].owner)+"_map"
+            if src not in classes or dst not in classes:
+                continue
+            path = participant_bridge(tag+"_"+str(number),index.name(v,"via_"+t),src,dst,
+                                      [(attr(x),attr(y)) for x,y in a],
+                                      [(attr(x),attr(y)) for x,y in b])
+            if path:
+                _publish_path(v,path)
+
     for v in index.views:
         t = table(v.sources[0])
         parent = t+"_map"
@@ -1736,34 +1762,23 @@ def burr_views(graph,model,coverage,reasons,*,ledger=None):
                     keep_attributes.add(col.casefold())
                 reason = "guard lacks role evidence, an exact literal or a valid subject identity"
         elif v.kind=="association":
-            state,reason = Loss.STRUCTURAL_LOSS,"association reified with physical endpoint maps"
+            coverage[v.id],reasons[v.id] = Loss.STRUCTURAL_LOSS,"association reified with physical endpoint maps"
             mode = None if v.guard else index.selected(v,"association")
-            if ma and mode=="REIFY" and (pair:=_binary_roles(index,v,physical)):
+            if mode=="REIFY":
                 source = v.sources[0]
-                proof = _observed_pair(index,v,pair,entities.get(source),outgoing.get(source,()))
+                pair = _binary_roles(index,v,physical) if ma else None
+                proof = pair and _observed_pair(index,v,pair,entities.get(source),outgoing.get(source,()))
                 if proof:
                     # Preserve a directed role's orientation without emitting a second path.
                     directed = next(index.participant_paths(v),None)
                     if directed:
                         pair = tuple(index.pairs(link) for link in directed)
-                    pending[parent] = v,pair,proof
-            elif mode=="REIFY":
-                for number,(left,right) in enumerate(index.participant_paths(v)):
-                    a,b = index.pairs(left),index.pairs(right)
-                    src,dst = table(a[0][1].owner)+"_map",table(b[0][1].owner)+"_map"
-                    if src not in classes or dst not in classes:
-                        continue
-                    path = participant_bridge(tag+"_"+str(number),index.name(v,"via_"+t),src,dst,
-                                              [(attr(x),attr(y)) for x,y in a],
-                                              [(attr(x),attr(y)) for x,y in b])
-                    if path:
-                        rels.append(path)
-                        if ledger is not None:
-                            ledger.setdefault(v.id,{}).setdefault("participant_paths",[]).append(path["mapping_id"])
-                        state,reason = Loss.RENAMED,None
+                    _defer(parent,v,pair,proof)
+                else:
+                    _emit_reify(v,t,tag)
             elif ma and mode=="COLLAPSE":
                 first = index.objects[v.q].args[1]
-                pending[parent] = v,(index.join_pairs(first),index.pairs(v)),()
+                _defer(parent,v,(index.join_pairs(first),index.pairs(v)),())
             elif mode=="COLLAPSE":
                 first = index.objects[v.q].args[1]
                 left,right = index.join_pairs(first),index.join_pairs(v.q)
@@ -1771,14 +1786,16 @@ def burr_views(graph,model,coverage,reasons,*,ledger=None):
                 path = [(attr(b),attr(a)) for a,b in left]+[(attr(a),attr(b)) for a,b in right]
                 if (src!=dst and src in classes and dst in classes
                         and all(re.fullmatch(_COLUMN,c) for edge in path for c in edge)):
-                    rels.append(bridge(tag,index.name(v,"via_"+t),src,dst,path,binding=Binding.VIA_ASSOCIATION))
+                    _publish_path(v,bridge(tag,index.name(v,"via_"+t),src,dst,path,binding=Binding.VIA_ASSOCIATION))
                     collapsed[parent] = {tuple(attr(a)+" = "+attr(b) for a,b in edge) for edge in (left,right)}
-                    if ledger is not None:
-                        ledger[v.id] = dict(participant_paths=[tag])
-                    state,reason = Loss.RENAMED,None
+            continue
         coverage[v.id] = state
         if state not in (Loss.EXACT,Loss.RENAMED):
             reasons[v.id] = reason
+    if ma and pending:
+        # Rank before filtering. Stable ties put a deferred path immediately
+        # after the last edge present when its association was visited.
+        edge_order.update((r["mapping_id"],i) for i,r in enumerate(rels,1))
     # Direct mapping may have emitted the same DDL foreign key already.
     # Scope that bridge too, or withdraw it if the guard cannot round-trip.
     if filters or index.rejected_roles:
@@ -1846,40 +1863,33 @@ def burr_views(graph,model,coverage,reasons,*,ledger=None):
         else:
             retained.append(prop)
     model["data_properties"] = retained
-    if ma:
+    if ma and pending:
         # Only the final projection knows all incoming links, retargeted joins,
         # guarded subclasses and literals that must stay on the row subject.
-        for parent,(v,pair,proof) in pending.items():
+        def _retire(parent,path,left,right,*,override):
             if parent not in classes:
-                continue
-            name = parent.removesuffix("_map")
+                return False
             concept = classes[parent]["class"]
-            src,dst = (table(side[0][1].owner)+"_map" for side in pair)
-            if (len({src,dst,parent})!=3 or src not in classes or dst not in classes
+            src,dst = path["belongsToClassMap"],path["refersToClassMap"]
+            if (len({src,dst,parent})!=3
                     or classes[parent].get("condition") or classes[parent].get("subClassOf")
                     or any(concept in c.get("subClassOf",()) for c in model["classes"])
                     or any(r.get("refersToClassMap")==parent for r in rels)):
-                continue
-            left,right = ([(attr(a),attr(b)) for a,b in side] for side in pair)
+                return False
             expected = {(target,tuple(a+" = "+b for a,b in side))
                         for target,side in ((src,left),(dst,right))}
             edges = [r for r in rels if r["belongsToClassMap"]==parent]
             if (len(edges)!=2 or any(r.get("condition") for r in edges)
                     or {(r.get("refersToClassMap"),tuple(r.get("join",()))) for r in edges}!=expected):
-                continue
+                return False
             # Native COLLAPSE already assigned its key columns to the path.
             # A REIFY override may never withdraw a retained literal.
-            consumed = set() if proof else {a for a,b in left+right}
+            consumed = set() if override else {a for a,b in left+right}
             attrs = [p for p in retained if p["belongsToClassMap"]==parent]
             if any(p["column"] not in consumed for p in attrs):
-                continue
-            tag = "wg_"+v.id[-14:]
-            path = participant_bridge(tag,index.name(v,"via_"+name),src,dst,left,right)
-            if not path:
-                continue
+                return False
             rels[:] = [r for r in rels if r["belongsToClassMap"]!=parent]
             model["classes"].remove(classes.pop(parent))
-            rels.append(path)
             for prop in attrs:
                 retained.remove(prop)
             # The physical joins are gone, including for roles already
@@ -1889,12 +1899,29 @@ def burr_views(graph,model,coverage,reasons,*,ledger=None):
             for edge in edges:
                 key = edge["mapping_id"]
                 coverage[key],reasons[key] = Loss.STRUCTURAL_LOSS,"foreign key represented by selected topology"
+            name = parent.removesuffix("_map")
             coverage[name],reasons[name] = Loss.STRUCTURAL_LOSS,"association represented by its endpoint bridge"
-            coverage[v.id] = Loss.RENAMED
-            reasons.pop(v.id,None)
-            if ledger is not None:
-                ledger[v.id] = dict(participant_paths=[tag])
-                observations[v.id] = proof
+            return True
+
+        for parent,(v,pair,proof) in pending.items():
+            name = parent.removesuffix("_map")
+            tag = "wg_"+v.id[-14:]
+            src,dst = (table(side[0][1].owner)+"_map" for side in pair)
+            left,right = ([(attr(a),attr(b)) for a,b in side] for side in pair)
+            path = None
+            if src in classes and dst in classes:
+                path = participant_bridge(tag,index.name(v,"via_"+name),src,dst,left,right)
+            if path and _retire(parent,path,left,right,override=bool(proof)):
+                _publish_path(v,path)
+                if ledger is not None:
+                    observations[v.id] = proof
+            elif proof:
+                _emit_reify(v,name,tag)
+            elif path and any(index.participant_paths(v)):
+                # A witnessed native COLLAPSE path survives independently of
+                # retirement, with its original unsuffixed mapping ID.
+                _publish_path(v,path)
+        rels.sort(key=lambda r:edge_order[r["mapping_id"]])
     if ledger is not None:
         from .publication import annotate
         for v in index.views:
