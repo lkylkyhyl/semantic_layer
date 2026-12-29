@@ -57,7 +57,7 @@ def options(target):
     parser.add_argument("--out-dir",type=Path)
     if target=="dab":
         parser.add_argument("--split",choices=("open80","open200"),default="open80")
-        parser.add_argument("--view",choices=("raw","readable","readable_indexed"),default="readable_indexed")
+        parser.add_argument("--view",choices=("raw","readable","readable_indexed","readable_compact"),default="readable_indexed")
         parser.add_argument("--contract-path",type=Path,help="verified released contract.json for a single arm")
     else:
         parser.add_argument("--split",choices=("dev","full"),default="dev")
