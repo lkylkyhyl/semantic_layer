@@ -1,4 +1,4 @@
-"""Full-split task-blind WitnessGraph v1.4 evaluation across 3 SQL Grain & Enterprise Warehousing Benchmarks:
+"""Full-split task-blind WitnessGraph evaluation across 3 SQL Grain & Enterprise Warehousing Benchmarks:
   1. `graintraps` (59/59 tasks across 3 trap DBs `bookings`, `shop`, `supply`; Mahran 2026, arXiv:2611.29009)
   2. `bird_fanout` (102/102 official reviewed dev tasks `bird-fanout-20251106` across 11 BIRD DBs; arXiv:2611.29009)
   3. `beaver_dw_real` (92/92 verified real-world MIT Enterprise Data Warehouse tasks across 97-table `dw.sqlite`; Chen et al. 2024)
@@ -30,21 +30,22 @@ from .phase3 import (
     NEURAL_PORTS,
     PORTS,
     PYTHON,
+    _build_signature,
     _environment,
     _verify,
     append,
     build_stats,
-    fingerprint,
     records,
     save,
 )
+from .revisions import versions
 
 MISQAL_SRC = Path("/data/workspace/yanmy/datasets/misqal_bird_fanout/src")
 GRAINTRAPS_ROOT = Path("/data/workspace/yanmy/datasets/graintraps_dbs")
 BIRD_UNMASKED_ROOT = Path("/data/workspace/yanmy/datasets/bird_dev_unmasked")
 BEAVER_SQLITE_DIR = Path("/data/workspace/yanmy/datasets/beaver_sqlite")
 
-PACKAGED_ROOT = Path("/tmp/yanmy_wg_datasets/fanout_packaged")
+PACKAGED_ROOT = ROOT / ".tmp" / "fanout_packaged"
 BUILDS_ROOT = ROOT / ".tmp" / "fanout_builds"
 SAMPLE_CAP = 1_000_000
 _WRITE_LOCK = Lock()
@@ -137,11 +138,15 @@ def _load_bench_tasks(bench: str, smoke: bool = False) -> list[dict]:
 
 
 def _package_sqlite_db(bench: str, db_name: str, sqlite_path: Path) -> tuple[Path, dict[str, bool], dict[str, str]]:
+    from witnessgraph.registry import file_hash
+
     pkg = PACKAGED_ROOT / bench / db_name
+    descriptions = sorted((sqlite_path.parent / "database_description").glob("*.csv"))
+    inputs = {p.name: file_hash(p) for p in [sqlite_path, *descriptions]}
     marker = pkg / "_packaged.json"
     if marker.is_file():
         meta = json.loads(marker.read_text(encoding="utf-8"))
-        if meta.get("ddl_ver") == 1 and meta.get("db_size") == sqlite_path.stat().st_size:
+        if meta.get("inputs") == inputs and meta["sample_cap"] == SAMPLE_CAP:
             return pkg, meta["sampled"], meta["safe_to_orig"]
 
     pkg.mkdir(parents=True, exist_ok=True)
@@ -195,32 +200,22 @@ def _package_sqlite_db(bench: str, db_name: str, sqlite_path: Path) -> tuple[Pat
                     non_null_types = {type(v) for v in vals if v is not None}
                     if len(non_null_types) > 1 and str in non_null_types:
                         vals = [str(v) if v is not None else None for v in vals]
-                try:
-                    arr = pa.array(vals)
-                except Exception:
-                    arr = pa.array([str(v) if v is not None else None for v in vals])
-                col_arrays.append(arr)
+                col_arrays.append(pa.array(vals))
             tbl = pa.Table.from_arrays(col_arrays, names=cols)
             pq.write_table(tbl, pkg / f"{safe}.parquet")
 
-        desc_dir = sqlite_path.parent / "database_description"
-        docs = []
-        if desc_dir.is_dir():
-            for csv_f in sorted(desc_dir.glob("*.csv")):
-                dst_name = f"desc_{csv_f.name}"
-                copyfile(csv_f, pkg / dst_name)
-                docs.append(dst_name)
+        for doc in descriptions:
+            copyfile(doc, pkg / f"desc_{doc.name}")
 
         meta = dict(
-            ddl_ver=1,
+            inputs=inputs,
+            sample_cap=SAMPLE_CAP,
             bench=bench,
             db_name=db_name,
-            db_size=sqlite_path.stat().st_size,
-            docs=docs,
             sampled=sampled,
             safe_to_orig=safe_to_orig,
         )
-        marker.write_text(json.dumps(meta, indent=2), encoding="utf-8")
+        save(marker, meta)
     finally:
         con.close()
     return pkg, sampled, safe_to_orig
@@ -254,19 +249,15 @@ def _build_worker(bench: str, db_name: str, pkg_dir: Path, sampled_json: str, bu
         else:
             registry.register(fname, completeness=Completeness.COMPLETE)
 
-    m2_tag = tuple(sorted((k, v) for k, v in os.environ.items() if k.startswith("WG_M2"))) if os.environ.get("WG_M2") == "1" else ()
-    neural_tag = (
-        os.environ.get("WG_NEURAL", "0"),
-        os.environ.get("WG_EMBED_MODEL", ""),
-        os.environ.get("WG_RERANK_MODEL", ""),
-        *(("d2",) if decision_on else ()),
-        *m2_tag,
+    unit = f"{bench}/{db_name}"
+    revision = versions("dab")["build_revision"]
+    sig, modules = _build_signature(
+        revision, "dab", unit, "wg_27b_auto", registry.manifest_hash, neural_env=os.environ
     )
-    sig = fingerprint(f"fanout_v14_{bench}", db_name, "wg_27b_auto", registry.manifest_hash, neural_tag)
     marker = build_dir / "build.json"
     if marker.is_file():
         info = json.loads(marker.read_bytes())
-        if info.get("signature") == sig and not info.get("degraded"):
+        if info["signature"] == sig and not info["degraded"]:
             _verify(build_dir, info)
             print("wg_27b_auto", bench, db_name, "resume", info["snapshot_id"], flush=True)
             return
@@ -284,445 +275,9 @@ def _build_worker(bench: str, db_name: str, pkg_dir: Path, sampled_json: str, bu
     info = dict(
         signature=sig,
         arm="wg_27b_auto",
-        unit=f"{bench}/{db_name}",
-        target="dab",
-        manifest=registry.manifest_hash,
-        snapshot_id=snap.id,
-        native_hash=snap.native_hash,
-        snapshots=[s.id for s in res.snapshots],
-        validation=compiler.validation,
-        epochs=epochs,
-        llm_usage=usage,
-        neural_usage=get_neural_stats(),
-        seconds=perf_counter() - start,
-        degraded=any("fallback" in e for e in epochs),
-    )
-    _verify(build_dir, info)
-    save(marker, info)
-    print("wg_27b_auto", bench, db_name, snap.stage, round(info["seconds"], 2), "s", usage["calls"], "calls", flush=True)
-
-
-def _is_spurious_measure_join(
-    src_tbl: str, src_cols: list[str], dst_tbl: str, dst_cols: list[str], declared_fks: set[tuple[str, tuple[str, ...], str, tuple[str, ...]]]
-) -> bool:
-    if (src_tbl, tuple(src_cols), dst_tbl, tuple(dst_cols)) in declared_fks:
-        return False
-    if len(src_cols) != 1 or len(dst_cols) != 1:
-        return False
-    sc, dc = src_cols[0].lower(), dst_cols[0].lower()
-    if sc == dc:
-        return False
-    sc_toks = _toks(sc)
-    dst_toks = _toks(dst_tbl) | _toks(dc)
-    if (sc_toks & _MEASURE_WORDS) or sc in _MEASURE_WORDS:
-        return True
-    has_id_cue = sc.endswith(_ID_SUFFIXES) or ("id" in sc_toks) or bool((sc_toks - _GENERIC_TOKS) & (dst_toks - _GENERIC_TOKS))
-    if dc in ("id", f"{dst_tbl.lower()}id", f"{dst_tbl.lower()}_id") and not has_id_cue:
-        return True
-    return False
-
-
-def _extract_grain_fanout_card(contract_path: Path, sqlite_path: Path, safe_to_orig: dict[str, str]) -> dict:
-    """Task-blind extraction of verified table grains, embedded intra-table measure/hierarchy FDs, FK joins, and fan-out traps."""
-    doc = json.loads(contract_path.read_text(encoding="utf-8"))
-    nodes = {n["id"]: n for n in doc.get("nodes", [])}
-    sources = {s["id"]: s for s in doc.get("sources", [])}
-
-    scan_to_tbl: dict[str, str] = {}
-    for nid, n in nodes.items():
-        if n.get("op") == "SCAN" and n.get("args"):
-            sid = n["args"][0]
-            sname = sources.get(sid, {}).get("name", "")
-            if sname.endswith(".parquet"):
-                stem = Path(sname).stem
-                scan_to_tbl[nid] = safe_to_orig.get(stem, stem)
-
-    col_to_pair: dict[str, tuple[str, str]] = {}
-    for nid, n in nodes.items():
-        if n.get("op") == "COL" and len(n.get("args", ())) >= 2:
-            sc_id, cname = n["args"][0], str(n["args"][1])
-            if sc_id in scan_to_tbl:
-                col_to_pair[nid] = (scan_to_tbl[sc_id], cname)
-
-    def _walk_eq(nid: str) -> list[tuple[tuple[str, str], tuple[str, str]]]:
-        n = nodes.get(nid, {})
-        op = n.get("op")
-        if op == "AND":
-            out = []
-            for a in n.get("args", ()):
-                out.extend(_walk_eq(a))
-            return out
-        if op == "EQ" and len(n.get("args", ())) == 2:
-            l, r = n["args"]
-            if l in col_to_pair and r in col_to_pair:
-                return [(col_to_pair[l], col_to_pair[r])]
-        return []
-
-    def _resolve_rel_tables(nid: str) -> list[str]:
-        n = nodes.get(nid, {})
-        op = n.get("op")
-        if op == "SCAN":
-            return [scan_to_tbl[nid]] if nid in scan_to_tbl else []
-        if op == "REF" and n.get("args"):
-            return _resolve_rel_tables(n["args"][0])
-        if op == "JOIN" and len(n.get("args", ())) >= 3:
-            return _resolve_rel_tables(n["args"][1]) + _resolve_rel_tables(n["args"][2])
-        return []
-
-    con = sqlite3.connect(f"file:{sqlite_path}?mode=ro", uri=True)
-    declared_pks: dict[str, list[str]] = {}
-    declared_fks: set[tuple[str, tuple[str, ...], str, tuple[str, ...]]] = set()
-    table_rows: dict[str, int] = {}
-    table_cols: dict[str, list[str]] = {}
-    col_types: dict[tuple[str, str], str] = {}
-    try:
-        tbls = [
-            r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name")
-        ]
-        for t in tbls:
-            qt = '"' + t.replace('"', '""') + '"'
-            table_rows[t] = con.execute(f"SELECT COUNT(*) FROM {qt}").fetchone()[0]
-            tinfo = con.execute(f"PRAGMA table_info({qt})").fetchall()
-            table_cols[t] = [r[1] for r in tinfo]
-            for r in tinfo:
-                col_types[(t, r[1])] = (r[2] or "").upper()
-            pks = [r[1] for r in sorted((r for r in tinfo if r[5] > 0), key=lambda x: x[5])]
-            if pks:
-                declared_pks[t] = pks
-            by_fk: dict[int, list] = {}
-            for r in con.execute(f"PRAGMA foreign_key_list({qt})").fetchall():
-                by_fk.setdefault(r[0], []).append(r)
-            for _, fitems in sorted(by_fk.items()):
-                fitems.sort(key=lambda x: x[1])
-                rt = fitems[0][2]
-                fcs = tuple(str(x[3]) for x in fitems if x[3])
-                tcs = tuple(str(x[4]) for x in fitems if x[4])
-                if fcs and tcs:
-                    declared_fks.add((t, fcs, rt, tcs))
-    finally:
-        con.close()
-
-    wg_keys: dict[str, list[list[str]]] = defaultdict(list)
-    wg_labels: dict[str, str] = {}
-    joins: list[dict] = []
-    seen_joins: set[tuple] = set()
-    bridges: list[dict] = []
-
-    for r in doc.get("nodes", []):
-        if r.get("op") != "REF":
-            continue
-        kind = r.get("kind")
-        if kind in ("entity", "ENTITY_PROJECTION"):
-            rtbls = _resolve_rel_tables(r["id"])
-            tname = rtbls[0] if len(rtbls) == 1 else None
-            if tname:
-                kcols = [col_to_pair[k][1] for k in (r.get("key") or []) if k in col_to_pair and col_to_pair[k][0] == tname]
-                if kcols and kcols not in wg_keys[tname]:
-                    wg_keys[tname].append(kcols)
-                if kind == "entity" and r.get("label"):
-                    wg_labels[tname] = r["label"]
-        elif kind == "relationship" and r.get("args"):
-            q = nodes.get(r["args"][0], {})
-            if q.get("op") == "JOIN" and len(q.get("args", ())) >= 4:
-                eqs = _walk_eq(q["args"][3])
-                if not eqs:
-                    continue
-                ltbl = eqs[0][0][0]
-                rtbl = eqs[0][1][0]
-                if ltbl == rtbl:
-                    continue
-                lcols = [p[0][1] for p in eqs if p[0][0] == ltbl]
-                rcols = [p[1][1] for p in eqs if p[1][0] == rtbl]
-                if not lcols or len(lcols) != len(rcols):
-                    continue
-                if _is_spurious_measure_join(ltbl, lcols, rtbl, rcols, declared_fks):
-                    continue
-                card_raw = r.get("cardinality") or "NU"
-                card_map = {"NU": "N:1", "UU": "1:1", "UN": "1:N", "NN": "M:N"}
-                card = card_map.get(card_raw, card_raw)
-                sig_j = (ltbl, tuple(lcols), rtbl, tuple(rcols))
-                if sig_j not in seen_joins:
-                    seen_joins.add(sig_j)
-                    joins.append(
-                        {
-                            "from_table": ltbl,
-                            "from_cols": lcols,
-                            "to_table": rtbl,
-                            "to_cols": rcols,
-                            "cardinality": card,
-                            "declared": sig_j in declared_fks,
-                        }
-                    )
-        elif kind == "association":
-            roles = r.get("roles") or {}
-            via_t = _resolve_rel_tables(roles.get("via", ""))
-            e0_t = _resolve_rel_tables(roles.get("endpoint0", ""))
-            e1_t = _resolve_rel_tables(roles.get("endpoint1", ""))
-            if via_t and e0_t and e1_t:
-                bridges.append({"bridge_table": via_t[0], "connects": [e0_t[0], e1_t[0]]})
-
-    for ltbl, lcs, rtbl, rcs in sorted(declared_fks):
-        if (ltbl, lcs, rtbl, rcs) not in seen_joins and ltbl != rtbl:
-            seen_joins.add((ltbl, lcs, rtbl, rcs))
-            joins.append(
-                {
-                    "from_table": ltbl,
-                    "from_cols": list(lcs),
-                    "to_table": rtbl,
-                    "to_cols": list(rcs),
-                    "cardinality": "N:1",
-                    "declared": True,
-                }
-            )
-
-    by_target: dict[tuple[str, tuple[str, ...]], list[tuple[str, list[str]]]] = defaultdict(list)
-    for j in joins:
-        if j["cardinality"] in ("N:1", "M:N"):
-            by_target[(j["to_table"], tuple(j["to_cols"]))].append((j["from_table"], j["from_cols"]))
-
-    chasm_warnings: list[tuple[set[str], str]] = []
-    for (ptbl, pcols), children in sorted(by_target.items()):
-        distinct_children = sorted({c[0] for c in children if c[0] != ptbl})
-        if len(distinct_children) >= 2:
-            pcol_str = ", ".join(pcols)
-            ch_str = ", ".join(f"`{c}`" for c in distinct_children[:6])
-            tset = {ptbl, *distinct_children[:6]}
-            chasm_warnings.append(
-                (
-                    tset,
-                    f"CHASM / FAN-OUT RISK on `{ptbl}({pcol_str})`: Tables {ch_str} are all `N:1` detail tables of `{ptbl}`. "
-                    f"Unless External Knowledge explicitly specifies a direct join formula, pre-aggregate each detail table to `{pcol_str}` grain (or use `COUNT(DISTINCT ...)`) so sums/counts do not multiply.",
-                )
-            )
-
-    con = sqlite3.connect(f"file:{sqlite_path}?mode=ro", uri=True)
-    denorm_measure_warnings: list[tuple[set[str], str]] = []
-    intra_fd_notes: list[tuple[set[str], str]] = []
-    non_unique_warnings: list[tuple[set[str], str]] = []
-    alt_single_uks: dict[str, list[str]] = defaultdict(list)
-    quasi_single_uks: dict[str, list[tuple[str, int, int]]] = defaultdict(list)
-    val_sketches: dict[tuple[str, str], tuple[int, set]] = {}
-    try:
-        col_owners: dict[str, list[str]] = defaultdict(list)
-        for t, cs in table_cols.items():
-            for c in cs:
-                cl = c.lower()
-                if cl.endswith(_ID_SUFFIXES) or cl in ("country", "code", "year", "region", "product", "product_name"):
-                    col_owners[cl].append(t)
-
-        for t in sorted(table_cols):
-            n_rows = table_rows.get(t, 0)
-            if n_rows < 4:
-                continue
-            qt = '"' + t.replace('"', '""') + '"'
-            known_single_uks = {uk[0].lower() for uk in wg_keys.get(t, []) if len(uk) == 1}
-            if len(declared_pks.get(t, [])) == 1:
-                known_single_uks.add(declared_pks[t][0].lower())
-
-            cols = table_cols[t]
-            if n_rows <= 250_000 and len(cols) <= 45:
-                cstats: dict[str, tuple[int, int]] = {}
-                for c in cols:
-                    qc = '"' + c.replace('"', '""') + '"'
-                    nn, nd = con.execute(f"SELECT COUNT({qc}), COUNT(DISTINCT {qc}) FROM {qt}").fetchone()
-                    cstats[c] = (nn, nd)
-                    cl = c.lower()
-                    ctype = col_types.get((t, c), "")
-                    is_float = any(x in ctype for x in ("REAL", "FLOA", "DOUB", "DEC"))
-                    has_mword = bool((_toks(cl) & _MEASURE_WORDS) or cl in _MEASURE_WORDS)
-                    if nd == n_rows and nn == n_rows and not is_float and not has_mword:
-                        known_single_uks.add(cl)
-                        if [c] not in wg_keys.get(t, []) and declared_pks.get(t) != [c]:
-                            alt_single_uks[t].append(c)
-                    elif (
-                        nn >= 50
-                        and nd >= 45
-                        and (nd / max(nn, 1)) >= 0.96
-                        and not is_float
-                        and not has_mword
-                        and (cl.endswith(_ID_SUFFIXES) or "room" in cl or "name" in cl)
-                    ):
-                        quasi_single_uks[t].append((c, nn, nd))
-
-                cand_measures: list[str] = []
-                cand_keys: list[str] = []
-                for c in cols:
-                    cl = c.lower()
-                    nn, nd = cstats[c]
-                    ctype = col_types.get((t, c), "")
-                    is_float = any(x in ctype for x in ("REAL", "FLOA", "DOUB", "DEC"))
-                    has_mword = bool((_toks(cl) & _MEASURE_WORDS) or cl in _MEASURE_WORDS)
-                    if cl in known_single_uks:
-                        continue
-                    if (is_float or has_mword) and not cl.endswith(("id", "_id", "_key", "_code", "_date", "_week", "quarter")):
-                        if nd >= 2 and nn >= 4:
-                            cand_measures.append(c)
-                    elif not is_float and 2 <= nd <= min(int(n_rows * 0.85), 25000) and nn >= int(n_rows * 0.5):
-                        cand_keys.append(c)
-
-                for mcol in cand_measures[:8]:
-                    qm = '"' + mcol.replace('"', '""') + '"'
-                    mnn, mnd = cstats[mcol]
-                    best_k = None
-                    for kcol in sorted(cand_keys, key=lambda x: (cstats[x][1], 0 if x.lower().endswith(_ID_SUFFIXES) else 1)):
-                        kn, kd = cstats[kcol]
-                        if kd < 3 or kd > int(mnn * 0.8) or kd < mnd:
-                            continue
-                        qk = '"' + kcol.replace('"', '""') + '"'
-                        viol = con.execute(
-                            f"SELECT 1 FROM {qt} WHERE {qk} IS NOT NULL AND {qm} IS NOT NULL GROUP BY {qk} HAVING COUNT(DISTINCT {qm}) > 1 LIMIT 1"
-                        ).fetchone()
-                        if viol is None:
-                            best_k = kcol
-                            break
-                    if best_k is not None:
-                        _, kd = cstats[best_k]
-                        rep = round(n_rows / max(kd, 1), 2)
-                        denorm_measure_warnings.append(
-                            (
-                                {t},
-                                f"WITHIN-TABLE FAN TRAP in `{t}`: Measure `{t}.{mcol}` is stored once per `{best_k}` (`{best_k} -> {mcol}` holds 100%, "
-                                f"{kd} distinct `{best_k}` across {n_rows} rows = {rep}x avg repetition)! `{mcol}` is a `{best_k}`-level measure, NOT a row-level measure — "
-                                f"deduplicate `{mcol}` per `{best_k}` (e.g. `SELECT {best_k}, MAX({mcol}) ... GROUP BY {best_k}`) before `SUM`/`AVG`!",
-                            )
-                        )
-
-                if len(cand_keys) >= 2 and len(cols) <= 18:
-                    dim_cols = [
-                        c for c in cand_keys
-                        if cstats[c][1] <= 2000
-                        and not (
-                            "INT" in col_types.get((t, c), "")
-                            and not c.lower().endswith(_ID_SUFFIXES)
-                            and c.lower() not in ("year", "quarter", "month", "grade", "tier", "level", "rank", "status", "type", "category")
-                        )
-                    ][:10]
-                    for idx1 in range(len(dim_cols)):
-                        k1 = dim_cols[idx1]
-                        _, d1 = cstats[k1]
-                        qk1 = '"' + k1.replace('"', '""') + '"'
-                        for idx2 in range(idx1 + 1, len(dim_cols)):
-                            k2 = dim_cols[idx2]
-                            _, d2 = cstats[k2]
-                            qk2 = '"' + k2.replace('"', '""') + '"'
-                            m12 = con.execute(
-                                f"SELECT COUNT(*) FROM (SELECT {qk1} FROM {qt} WHERE {qk1} IS NOT NULL AND {qk2} IS NOT NULL GROUP BY {qk1} HAVING COUNT(DISTINCT {qk2}) > 1)"
-                            ).fetchone()[0]
-                            m21 = con.execute(
-                                f"SELECT COUNT(*) FROM (SELECT {qk2} FROM {qt} WHERE {qk1} IS NOT NULL AND {qk2} IS NOT NULL GROUP BY {qk2} HAVING COUNT(DISTINCT {qk1}) > 1)"
-                            ).fetchone()[0]
-                            if m12 == 0 and m21 > 0:
-                                intra_fd_notes.append(({t}, f"`{t}.{k1} -> {k2}` (exact N:1 hierarchy: each `{k1}` belongs to 1 `{k2}`)."))
-                            elif m21 == 0 and m12 > 0:
-                                intra_fd_notes.append(({t}, f"`{t}.{k2} -> {k1}` (exact N:1 hierarchy: each `{k2}` belongs to 1 `{k1}`)."))
-                            elif m12 > 0 and m21 > 0 and max(d1, d2) >= 8 and not ("date" in k1.lower() or "date" in k2.lower() or "week" in k1.lower() or "week" in k2.lower()):
-                                finer, df, mf, coarser, dc = (k1, d1, m12, k2, d2) if d1 >= d2 else (k2, d2, m21, k1, d1)
-                                intra_fd_notes.append(
-                                    (
-                                        {t},
-                                        f"M:N DIMENSION SPLIT in `{t}`: `{finer}` <-> `{coarser}` is MANY-TO-MANY ({mf} of {df} `{finer}` values appear under multiple `{coarser}` values)! "
-                                        f"Attaching `{coarser}` to a `{finer}`-level query or grouping by `({coarser}, {finer})` repeats multi-`{coarser}` `{finer}` entities!",
-                                    )
-                                )
-                        if d1 >= 5:
-                            for acol in cols:
-                                if acol == k1:
-                                    continue
-                                ann, andist = cstats[acol]
-                                if 0 < ann < n_rows and andist <= d1:
-                                    qa = '"' + acol.replace('"', '""') + '"'
-                                    nsplit = con.execute(
-                                        f"SELECT COUNT(*) FROM (SELECT {qk1} FROM {qt} WHERE {qk1} IS NOT NULL GROUP BY {qk1} HAVING SUM({qa} IS NULL) > 0 AND SUM({qa} IS NOT NULL) > 0)"
-                                    ).fetchone()[0]
-                                    if nsplit > 0:
-                                        intra_fd_notes.append(
-                                            (
-                                                {t},
-                                                f"NULL-SPLIT TRAP in `{t}`: {nsplit} `{k1}` entities have BOTH non-NULL and NULL `{acol}` across their rows! "
-                                                f"`GROUP BY {k1}, {acol}` splits a single `{k1}` entity into two rows — resolve `{acol}` at `{k1}` grain (`MAX({acol})` per `{k1}`) first!",
-                                            )
-                                        )
-
-            for c in cols:
-                cl = c.lower()
-                if cl in known_single_uks:
-                    continue
-                if len(col_owners.get(cl, ())) >= 2 or "unique" in cl:
-                    qc = '"' + c.replace('"', '""') + '"'
-                    nn, ndist = con.execute(f"SELECT COUNT({qc}), COUNT(DISTINCT {qc}) FROM {qt} WHERE {qc} IS NOT NULL").fetchone()
-                    if 0 < ndist < nn and nn >= 10 and (nn / max(ndist, 1)) >= 1.15:
-                        ratio = round(nn / ndist, 2)
-                        non_unique_warnings.append(
-                            (
-                                {t},
-                                f"`{t}.{c}` is NOT unique ({nn} non-null rows across {ndist} distinct values, {ratio}x avg repeats/value) — check duplicates before joining on `{c}`.",
-                            )
-                        )
-
-    finally:
-        con.close()
-    return pkg, sampled, safe_to_orig
-
-
-def _build_worker(bench: str, db_name: str, pkg_dir: Path, sampled_json: str, build_dir: Path, base_url: str) -> None:
-    neural_on = os.environ.get("WG_NEURAL") == "1"
-    decision_on = os.environ.get("WG_DECISION") == "1"
-    sandbox(
-        ports=(
-            *PORTS,
-            *(NEURAL_PORTS if neural_on else ()),
-            *(DECISION_PORTS if decision_on else ()),
-        )
-    )
-    _environment()
-    from witnessgraph.build import build, compile_dab
-    from witnessgraph.induction.client import COUNTERS, QwenClient, endpoints, get_neural_stats, reset_neural_stats
-    from witnessgraph.ir import Completeness
-    from witnessgraph.registry import SourceRegistry
-
-    sampled = json.loads(sampled_json)
-    allowed = [p.name for p in sorted(pkg_dir.iterdir()) if p.is_file() and p.name != "_packaged.json"]
-    registry = SourceRegistry(pkg_dir, allowed=allowed)
-    for fname in allowed:
-        if fname == "schema.sql":
-            registry.register(fname, completeness=Completeness.SCHEMA_ONLY)
-        elif fname.endswith(".parquet"):
-            comp = Completeness.SAMPLE if sampled.get(fname) else Completeness.COMPLETE
-            registry.register(fname, completeness=comp)
-        else:
-            registry.register(fname, completeness=Completeness.COMPLETE)
-
-    m2_tag = tuple(sorted((k, v) for k, v in os.environ.items() if k.startswith("WG_M2"))) if os.environ.get("WG_M2") == "1" else ()
-    neural_tag = (
-        os.environ.get("WG_NEURAL", "0"),
-        os.environ.get("WG_EMBED_MODEL", ""),
-        os.environ.get("WG_RERANK_MODEL", ""),
-        *(("d2",) if decision_on else ()),
-        *m2_tag,
-    )
-    sig = fingerprint(f"fanout_v14_{bench}", db_name, "wg_27b_auto", registry.manifest_hash, neural_tag)
-    marker = build_dir / "build.json"
-    if marker.is_file():
-        info = json.loads(marker.read_bytes())
-        if info.get("signature") == sig and not info.get("degraded"):
-            _verify(build_dir, info)
-            print("wg_27b_auto", bench, db_name, "resume", info["snapshot_id"], flush=True)
-            return
-
-    reset_neural_stats()
-    endpoints(base_url)
-    client = QwenClient(base_url, workers=4)
-    start = perf_counter()
-    build_dir.mkdir(parents=True, exist_ok=True)
-    res = build(registry, mode="wg_27b_auto", llm_client=client, workers=4)
-    compiler = compile_dab(res, catalog)
-    snap = res.release(build_dir, compiler)
-    usage = res.llm_usage or dict.fromkeys(COUNTERS, 0) | dict(endpoint_used=None)
-    epochs = list(res.epoch_telemetry) or [dict(epoch=0, llm_usage=usage)]
-    info = dict(
-        signature=sig,
-        arm="wg_27b_auto",
-        unit=f"{bench}/{db_name}",
+        unit=unit,
+        build_revision=revision,
+        build_options=dict(workers=4, base_url=base_url, mode="wg_27b_auto", v16_modules=modules),
         target="dab",
         manifest=registry.manifest_hash,
         snapshot_id=snap.id,
@@ -1513,9 +1068,8 @@ def _solve_one_task(
     for turn in range(max_turns):
         resp = client.complete(messages, tools=tools, max_tokens=2048, temperature=0.0)
         calls += 1
-        u = resp.get("usage") or {}
-        total_ptok += int(u.get("prompt_tokens", 0))
-        total_ctok += int(u.get("completion_tokens", 0))
+        total_ptok += resp["prompt_tokens"]
+        total_ctok += resp["completion_tokens"]
         if not resp.get("ok"):
             break
         msg = resp["message"]
@@ -1574,9 +1128,8 @@ def _solve_one_task(
         )
         resp = client.complete(messages, tools=[_TOOL_SUBMIT_SQL], max_tokens=2048, temperature=0.0)
         calls += 1
-        u = resp.get("usage") or {}
-        total_ptok += int(u.get("prompt_tokens", 0))
-        total_ctok += int(u.get("completion_tokens", 0))
+        total_ptok += resp["prompt_tokens"]
+        total_ctok += resp["completion_tokens"]
         if resp.get("ok"):
             for tc in (resp.get("tool_calls") or []):
                 raw_args = (tc.get("function") or {}).get("arguments") or "{}"
