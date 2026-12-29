@@ -251,9 +251,9 @@ def _parse_eob_ext(obj: dict) -> dict:
     return result
 
 
-def _toks(name: str) -> set[str]:
+def _preview_terms(name: str) -> list[str]:
     parts = re.sub(r"([a-z0-9])([A-Z])", r"\1_\2", str(name)).casefold()
-    return set(re.findall(r"[^\W_]+", parts))
+    return re.findall(r"[^\W_]+", parts)
 
 
 def _items(value):
@@ -302,6 +302,30 @@ def _sql_text(expression):
     return _sql_text(expression.get("expression") or expression.get("sql"))
 
 
+def _generated_columns(ext):
+    """Only the outputs of a namespace or key translation are synthetic."""
+    generated = set(_items(ext.get("occurrence_key")))
+    namespaces = ext.get("member_namespaces") or {}
+    if isinstance(namespaces, dict):
+        generated.update(namespaces.values())
+    for translation in _items(ext.get("key_translations")):
+        if isinstance(translation, dict):
+            generated.update(_items(translation.get("columns")))
+    return generated
+
+
+def _physical_alias(col, info, anchors, generated):
+    if col in generated or info.get("derived") or info.get("synthetic"):
+        return None
+    expr = _sql_text(info.get("expression"))
+    if re.fullmatch(r'"(?:[^"]|"")*"', expr):
+        expr = expr[1:-1].replace('""', '"')
+    elif expr and not re.fullmatch(r"[A-Za-z_]\w*", expr):
+        return None
+    raw = anchors.get(col) or info.get("physical_column") or expr
+    return raw if raw and raw != col else None
+
+
 def _location(lake, ds, ext):
     raw, parse = ext.get("raw") or {}, ext.get("parse") or {}
     path = raw.get("path")
@@ -318,7 +342,7 @@ def _location(lake, ds, ext):
         if raw.get("table") and (not mounted or ext.get("source_kind") == "sqlite"):
             location += f" table={raw['table']}"
     else:
-        location = "source metadata " + _readable(ds.get("source"))
+        location = "source metadata " + _readable(ds["source"]) if ds.get("source") else ""
     notes = []
     if sheet := raw.get("sheet", parse.get("sheet")):
         notes.append(f"sheet={sheet}")
@@ -330,7 +354,7 @@ def _location(lake, ds, ext):
             notes.append(f"{key}={_readable(parse[key])}")
     if "na_values" in ext:
         notes.append("na_values=" + _readable(ext["na_values"]))
-    return " | ".join([location, *notes])
+    return " | ".join(filter(None, [location, *notes]))
 
 
 def _cardinality(value):
@@ -397,7 +421,9 @@ def _join_preview(relationships, keys, families, nullable_fields, add):
         a, b = left + _tuple_text(xs), right + _tuple_text(ys)
         notes = _notes(rel)
         line = f"`{a}` -> `{b}` [{', '.join(flags)}]"
-        add("Join paths", line + (f" | {notes}" if notes else ""), left)
+        tables = (left, right)
+        add("Join paths", line + (f" | {notes}" if notes else ""), left, tables=tables,
+            refs=[f"{table}.{col}" for table, cols in ((left, xs), (right, ys)) for col in cols])
         if partial or nullable or conditional or card == "unknown" or card == "many_to_many":
             continue
         # Pair order is significant within a mapping, but not for uniqueness.
@@ -406,87 +432,217 @@ def _join_preview(relationships, keys, families, nullable_fields, add):
         parent = right + _tuple_text(ys)
         fanout = info.get("max_fanout")
         if (info.get("target_duplicates") or isinstance(fanout, (int, float)) and fanout > 1) and card != "one_to_many":
-            add("Join fan-out and grain", f"Observed multiple matches on `{parent}`. Check the matching rows.", right)
+            add("Join fan-out and grain", f"Observed multiple matches on `{parent}`. Check the matching rows.",
+                right, tables=tables)
             continue
         if not any(k <= frozenset(ys) for k in keys.get(right, ())):
-            add("Join fan-out and grain", f"Uniqueness of `{parent}` is not published as a key. "
-                "Check the data before assuming either uniqueness or duplicates.", right)
+            add("Join fan-out and grain", f"`{parent}` is not published as a key. Check uniqueness in the data.",
+                right, tables=tables)
         if card == "one_to_one" or left == right:
             continue
         pairs = sorted(zip(ys, xs))
         group = right, tuple(y for y, _ in pairs)
         child = left + _tuple_text(x for _, x in pairs)
-        by_parent[group][child] = families.get(left, left)
+        by_parent[group][child] = left
     for (table, columns), children in sorted(by_parent.items()):
-        if len(set(children.values())) < 2:
+        if len({families.get(name, name) for name in children.values()}) < 2:
             continue
         details = ", ".join(f"`{name}`" for name in children)
         add("Join fan-out and grain",
             f"Joining {details} through `{table}{_tuple_text(columns)}` can multiply rows. "
-            "Check the requested output grain and each table's natural key. Preserve individual records "
-            "needed for predicates and entity counts. Independent measures may require different grouping.", table)
+            "Check grain and keys. Keep rows for predicates and entity counts. "
+            "Measures may need separate groups.", table, tables=(table, *children.values()))
 
 
-def _bounded_sections(header, sections, query, budget):
-    """Interleave datasets within sections, then share space across sections."""
-    query = query.casefold()
-    words = _toks(query)
+def _question_matcher(question):
+    """Whole names and synonyms are stronger evidence than words in prose."""
+    terms = _preview_terms(question)
+    phrase = " " + " ".join(terms) + " "
+    words = set(terms)
 
-    def relevance(text):
-        return (-int(bool(text) and text.casefold() in query), -len(_toks(text) & words)) if words else (0, 0)
+    def match(obj, *names):
+        if not words:
+            return 0
+        ctx = obj.get("ai_context")
+        synonyms = _items(ctx.get("synonyms")) if isinstance(ctx, dict) else ()
+        best = 0
+        for name in (*names, *_items(obj.get("synonyms")), *synonyms):
+            if name and (tokens := _preview_terms(name)) and " " + " ".join(tokens) + " " in phrase:
+                best = max(best, 1 + len(tokens))
+        return best or int(any(len(w) >= 4 and w in words for w in _preview_terms(_notes(obj))))
 
+    return words, match
+
+
+def _join_focus(edges, focus):
+    """Find shortest connections between hits, then their immediate neighbors."""
+    graph = defaultdict(set)
+    for left, right in edges:
+        graph[left].add(right)
+        graph[right].add(left)
+    hits = {name for name in graph if focus.get(name)}
+    neighbors = {neighbor for name in hits for neighbor in graph[name]}
+    # Incidental matches in notes should not displace a route between named endpoints.
+    hits = {name for name in hits if focus[name] > 1} or hits
+    paths = set()
+    for start in sorted(hits):
+        parents = {start: None}
+        queue = deque([start])
+        while queue:
+            node = queue.popleft()
+            if node in hits and node != start:
+                end = node
+                while (prev := parents[end]) is not None:
+                    paths.add((prev, end))
+                    paths.add((end, prev))
+                    end = prev
+                continue
+            for neighbor in sorted(graph[node]):
+                if neighbor not in parents:
+                    parents[neighbor] = node
+                    queue.append(neighbor)
+    return paths, neighbors
+
+
+def _rank_sections(sections, focus, words):
+    edges = (tables for _, tables, *_ in sections.get("Join paths", {}).values())
+    paths, neighbors = _join_focus(edges, focus)
+    bridges = {a for a, _ in paths}
     ordered = {}
-    for title, groups in sections.items():
-        ranked = {g: sorted(dict.fromkeys(groups[g]), key=relevance) for g in groups}
-        order = sorted(groups, key=lambda g: min(relevance(g), relevance(ranked[g][0])))
-        queues = [deque(ranked[g]) for g in order]
+    for title, entries in sections.items():
+        # Round-robin across datasets within each priority, never across priorities.
+        bands = defaultdict(lambda: defaultdict(list))
+        for line, (group, tables, refs, hit, important) in entries.items():
+            direct = max([hit, *(focus.get(ref, 0) for ref in refs)])
+            related = max((focus.get(t, 0) for t in tables), default=0)
+            bridge = any(t in bridges for t in tables)
+            near = any(t in neighbors for t in tables)
+            if title in ("Datasets, paths and grain", "Dataset notes", "Logical layouts"):
+                band = (hit > 1, related, bridge, near)
+            elif title in ("Join paths", "Join fan-out and grain"):
+                on_path = any((tables[0], t) in paths for t in tables[1:])
+                band = (on_path, related, direct, near)
+            elif title in ("Inferred calculations", "Ontology calculations"):
+                band = (hit > 1, direct > 1)
+            else:
+                band = (direct > 1, important, direct, related, bridge, near)
+            overlap = len(words.intersection(_preview_terms(line))) if words else 0
+            bands[band][group].append(((hit, direct, related, overlap), line))
         lines = []
-        while queues:
-            lines.extend(q.popleft() for q in queues)
-            queues = [q for q in queues if q]
+        for band in sorted(bands, reverse=True):
+            groups = [sorted(items, key=lambda x: x[0], reverse=True) for items in bands[band].values()]
+            queues = [deque(items) for items in sorted(groups, key=lambda items: items[0][0], reverse=True)]
+            while queues:
+                lines.extend(q.popleft()[1] for q in queues)
+                queues = [q for q in queues if q]
         ordered[title] = lines
+    return ordered
+
+
+def _bounded_sections(header, sections, focus, words, budget, duplicates):
+    """Spend on decision facts, then summaries, then column chunks. Never slice a fact."""
+    core = ("Notes", "Datasets, paths and grain", "Dataset notes", "Logical layouts", "Join paths",
+            "Join fan-out and grain", "Field semantics", "Conditional mappings", "Ontology calculations")
+    summary = ("Concepts and constraints", "Inferred calculations", "Concept mappings")
+    ordered = _rank_sections(sections, focus, words)
+    titles = [t for t in (*core, *summary, "Columns") if t in ordered]
 
     def omitted(n):
         return f"(... {n} more omitted)"
 
-    def render(included):
+    def compact_concepts(entries, included):
+        # A description can only be dropped if the matching field actually fit.
+        if not duplicates:
+            return
+        shown = set(included.get("Field semantics", ()))
+        title = "Concepts and constraints"
+        compact = []
+        for line in entries[title]:
+            if line in duplicates:
+                sources, shorter = duplicates[line]
+                if not shown.isdisjoint(sources):
+                    line = shorter
+            if line:
+                compact.append(line)
+        entries[title] = compact
+
+    def render(entries, included):
         blocks = [header]
-        for title, entries in ordered.items():
+        for title in titles:
+            if not entries[title]:
+                continue
             rows = included[title]
-            missing = len(entries)-len(rows)
+            missing = len(entries[title])-len(rows)
             blocks.append("\n".join([f"### {title}", *rows, *([omitted(missing)] if missing else [])]))
         return "\n\n".join(blocks)
 
-    full = render(ordered)
-    if len(full) <= budget:
-        return full
-    included = {t: [] for t in ordered}
-    remaining = budget - len(render(included))
+    # A short final row may be smaller than its omission marker.
+    full = ordered.copy()
+    compact_concepts(full, full)
+    if len(text := render(full, full)) <= budget:
+        return text
+    included = {t: [] for t in titles}
+    remaining = budget - len(render(ordered, included))
     if remaining < 0:
         marker = omitted(sum(map(len, ordered.values())))
         if len(header)+2+len(marker) <= budget:
             return header+"\n\n"+marker
         return marker if len(marker) <= budget else ""
-    # Reserve headings and omitted counts up front. A long item can be
-    # skipped without splitting it or losing every subsequent section.
-    pending = {t: deque(rows) for t, rows in ordered.items()}
-    while pending:
-        share = remaining // len(pending)
-        if all(len(q[0])+1 > share for q in pending.values()):
-            share = remaining
-        for title, queue in list(pending.items()):
-            while queue and len(queue[0])+1 > remaining:
-                queue.popleft()
-            if not queue:
-                del pending[title]
-                continue
-            if len(queue[0])+1 <= min(share, remaining):
-                line = queue.popleft()
-                included[title].append(line)
-                remaining -= len(line)+1
-                if not queue:
+
+    def cost(title, line):
+        missing = len(ordered[title]) - len(included[title])
+        # The last entry replaces the omission marker, including its newline.
+        after = len(omitted(missing-1))+1 if missing > 1 else 0
+        return len(line) + after - len(omitted(missing))
+
+    # Weight by characters, allowing for longer path/parse/key and semantic rows.
+    weights = {"Datasets, paths and grain": 3, "Field semantics": 2.5, "Join paths": 2}
+    spent = defaultdict(int)
+
+    def take(title, line):
+        nonlocal remaining
+        delta = cost(title, line)
+        remaining -= delta
+        spent[title] += delta
+        included[title].append(line)
+
+    def allocate(tier):
+        pending = {t: deque(ordered[t][len(included[t]):]) for t in tier if t in ordered}
+        while pending:
+            choices = {}
+            for title, queue in list(pending.items()):
+                while queue and cost(title, queue[0]) > remaining:
+                    queue.popleft()
+                if queue:
+                    choices[title] = (spent[title] + cost(title, queue[0])) / weights.get(title, 1)
+                else:
                     del pending[title]
-    return render(included)
+            if choices:
+                title = min(choices, key=choices.get)
+                take(title, pending[title].popleft())
+
+    # Keep one connected set of structural facts when it fits. In particular,
+    # many short paths should not displace their one long fan-out warning.
+    notes = ("Notes", "Dataset notes")
+    first = [t for t in core if t in ordered and t not in notes]
+    if sum(cost(t, ordered[t][0]) for t in first) <= remaining:
+        for title in first:
+            take(title, ordered[title][0])
+        # A calculation named explicitly in the question can accompany its
+        # inputs once there is room for the first row of every core section.
+        inferred = "Inferred calculations"
+        if inferred in ordered:
+            line = ordered[inferred][0]
+            _, _, _, hit, _ = sections[inferred][line]
+            note_cost = sum(cost(t, ordered[t][0]) for t in notes if t in ordered)
+            if hit > 1 and cost(inferred, line) + note_cost <= remaining:
+                take(inferred, line)
+    allocate(core)
+    compact_concepts(ordered, included)
+    remaining = budget - len(render(ordered, included))
+    allocate(summary)
+    allocate(("Columns",))
+    return render(ordered, included)
 
 
 def _mapping_text(mapping):
@@ -500,19 +656,50 @@ def _mapping_text(mapping):
     return ", ".join(parts) or _readable(mapping)
 
 
-def _concept_preview(ontology, mapping, fields, add):
+def _column_refs(sql, fields, inputs=None):
+    """Resolve mappings and metric inputs without guessing between same-named fields."""
+    table, _, col = sql.partition(".")
+    if col in fields.get(table, ()):
+        return {sql}
+    from witnessgraph.compiler.ob_checks import _references
+    refs = _references(sql)
+    if inputs is not None:
+        # Do not treat string literals, functions or qualified names as bare columns.
+        ident = r'"(?:[^"]|"")*"|[A-Za-z_]\w*'
+        token = rf"'(?:[^']|'')*'|(?:{ident})\s*\.\s*(?:{ident})|(?:{ident})\s*\(|({ident})"
+        bare = {m[1][1:-1].replace('""', '"') if m[1].startswith('"') else m[1]
+                for m in re.finditer(token, sql) if m[1]}
+        scope = inputs or {ref.partition(".")[0] for ref in refs} or fields
+        for col in bare:
+            owners = [name for name in scope if col in fields.get(name, ())]
+            if len(owners) == 1:
+                refs.add(f"{owners[0]}.{col}")
+    return refs
+
+
+def _concept_preview(ontology, mapping, fields, descriptions, match, add):
     concepts = {c["concept"]: c for c in ontology.get("ontology") or () if isinstance(c, dict) and c.get("concept")}
     described = set()
     entries = [m for m in mapping.get("concept_mappings") or () if isinstance(m, dict)]
     identities = {}
+    bindings = defaultdict(set)
+    duplicates = {}
     for entry in entries:
         name = entry.get("concept")
         objects = entry.get("object_mappings") or ()
+        for obj in objects:
+            bindings[name].update(_column_refs(_mapping_text(obj), fields))
+        for link in entry.get("link_mappings") or ():
+            for child in link.get("children") or ():
+                obj = child.get("object_mapping") or {}
+                if isinstance(obj, dict) and obj.get("concept"):
+                    bindings[obj["concept"]].update(_column_refs(_mapping_text(obj), fields))
         if len(objects) == 1 and isinstance(objects[0], dict):
             refs = objects[0].get("referent_mappings")
             if refs and [r.get("relationship") for r in refs] == concepts.get(name, {}).get("identify_by"):
                 identities[name] = objects[0]
     for name, item in concepts.items():
+        refs = bindings[name]
         parts = [_notes(item)]
         if item.get("extends"):
             parts.append("extends=" + _readable(item["extends"]))
@@ -521,7 +708,16 @@ def _concept_preview(ontology, mapping, fields, add):
             parts.append("identify_by " + roles)
         if any(parts):
             described.add(name)
-            add("Concepts and constraints", f"`{name}` | " + " | ".join(filter(None, parts)), name)
+            prefix = f"`{name}` | "
+            line = add("Concepts and constraints", prefix + " | ".join(filter(None, parts)), name,
+                       refs=refs, hit=match(item, name),
+                       important=bool(item.get("requires") or item.get("extends") or item.get("identify_by")))
+            desc = _readable(item.get("description"))
+            sources = {descriptions[r][1] for r in refs if r in descriptions and descriptions[r][0] == desc}
+            if sources:
+                parts[0] = _notes(item | {"description": None})
+                short = " | ".join(filter(None, parts))
+                duplicates[line] = (sources, "- " + prefix + short if short else "")
     direct = defaultdict(list)
     for item in entries:
         concept = item.get("concept", "")
@@ -534,7 +730,8 @@ def _concept_preview(ontology, mapping, fields, add):
                     and concept not in described):
                 direct[dataset, None].append(column)
             elif ref:
-                add("Concept mappings", f"`{concept}` <- `{ref}`", dataset.split("=")[-1])
+                add("Concept mappings", f"`{concept}` <- `{ref}`", dataset.split("=")[-1],
+                    refs=_column_refs(ref, fields), hit=match({}, concept), important=True)
         for link in item.get("link_mappings") or ():
             for child in link.get("children") or ():
                 obj = child.get("object_mapping") or {}
@@ -549,11 +746,13 @@ def _concept_preview(ontology, mapping, fields, add):
                     direct[dataset, concept].append(column)
                 else:
                     suffix = f" (target `{target}`)" if target else ""
-                    add("Concept mappings", f"`{concept}.{role}` <- `{ref}`"+suffix, concept)
+                    add("Concept mappings", f"`{concept}.{role}` <- `{ref}`"+suffix, concept,
+                        refs=_column_refs(ref, fields), hit=match({}, role, target), important=True)
     # Collapse only mechanically reversible copies of the column list.
     # Non-trivial aliases, predicates and constrained concepts stay explicit.
     if len(fields) >= 3 and all(set(direct.get((d, None), ())) == cols for d, cols in fields.items()):
-        add("Concept mappings", "Each value concept `<dataset>__<column>` maps to `<dataset>.<column>`.")
+        add("Concept mappings", "Each value concept `<dataset>__<column>` maps to `<dataset>.<column>`.",
+            important=True)
         for d in fields:
             del direct[d, None]
     for (dataset, owner), columns in direct.items():
@@ -561,7 +760,7 @@ def _concept_preview(ontology, mapping, fields, add):
         excluded = sorted(fields[dataset] - set(columns))
         if len(columns) > 2 and len(excluded) < min(5, len(columns)):
             suffix = " except " + ", ".join(excluded) if excluded else ""
-            add("Concept mappings", f"{pattern} <- all columns of `{dataset}`"+suffix, dataset)
+            add("Concept mappings", f"{pattern} <- all columns of `{dataset}`"+suffix, dataset, important=True)
         else:
             for i in range(0, len(columns), 12):
                 cols = columns[i:i+12]
@@ -569,30 +768,40 @@ def _concept_preview(ontology, mapping, fields, add):
                     text = pattern.replace("<column>", cols[0])+f" <- `{dataset}.{cols[0]}`"
                 else:
                     text = f"{pattern} <- `{dataset}` columns " + ", ".join(cols)
-                add("Concept mappings", text, dataset)
+                add("Concept mappings", text, dataset, refs=[f"{dataset}.{c}" for c in cols])
     conditions = _parse_eob_ext(mapping).get("conditional_mappings") or mapping.get("conditional_mappings") or ()
     for item in conditions:
         if isinstance(item, dict):
             name = item.get("target") or item.get("concept", "")
             when = item.get("when") or item.get("condition")
-            add("Conditional mappings", f"`{name}` when `{_sql_text(when) or _readable(when)}`"
-                + (" | " + _readable(item["roles"]) if item.get("roles") else ""), name)
+            condition = _sql_text(when) or _readable(when)
+            roles = _readable(item.get("roles"))
+            add("Conditional mappings", f"`{name}` when `{condition}`" + (" | " + roles if roles else ""), name,
+                refs=_column_refs(condition + " " + roles, fields), hit=match({}, name))
+    return duplicates
 
 
 def _ontology_preview(onto_dir: Path, onto_files: list[str], question_text: str = "", *,
-                      lake_dir: Path | None = None, max_chars: int = 10500) -> str:
+                      lake_dir: Path | None = None, max_chars: int = 5600) -> str:
     """Symmetric digest of the three sanitized Ossie documents and mounted paths."""
     if not onto_files:
         notice = "No ontology provided (`none`). Inspect `./lake/` directly via Python."
         return notice if len(notice) <= max_chars else ""
     lake = lake_dir if lake_dir is not None else onto_dir.parent / "lake"
-    header = (f"Read the files in `./ontology/` first ({', '.join(onto_files)}). "
-              "Verify calculations directly against `./lake/` with Python.")
-    sections = defaultdict(lambda: defaultdict(list))
+    header = "Read the files in `./ontology/` first. Verify calculations directly against `./lake/` with Python."
+    sections = defaultdict(dict)
+    words, match = _question_matcher(question_text)
+    focus = defaultdict(int)
 
-    def add(section, text, group=""):
+    def add(section, text, group="", *, tables=(), refs=(), hit=0, important=False):
+        tables = tables or tuple(dict.fromkeys(r.partition(".")[0] for r in refs)) or (group,)
+        if hit:
+            for key in (*tables, *refs):
+                focus[key] = max(focus[key], hit)
         if text:
-            sections[section][group].append("- " + text)
+            line = "- " + text
+            sections[section][line] = (group, tables, refs, hit, important)
+            return line
 
     docs = {}
     for fn in onto_files:
@@ -602,10 +811,19 @@ def _ontology_preview(onto_dir: Path, onto_files: list[str], question_text: str 
             add("Notes", f"Could not read `{fn}`. Inspect the file directly.")
             continue
         if isinstance(loaded, dict):
-            docs[Path(fn).stem.split(".")[-1]] = loaded
-            add("Notes", _notes(loaded))
+            kind = Path(fn).stem.split(".")[-1]
+            if "datasets" in loaded:
+                kind = "semantic_model"
+            elif "concept_mappings" in loaded:
+                kind = "mapping"
+            elif "ontology" in loaded:
+                kind = "ontology"
+            docs[kind] = loaded
+    for kind in sorted(docs):
+        add("Notes", _notes(docs[kind]))
     model = docs.get("semantic_model", {})
     keys, grains, families, fields = defaultdict(set), {}, {}, defaultdict(set)
+    descriptions = {}
     nullable_fields = set()
     for ds in model.get("datasets") or ():
         if not isinstance(ds, dict) or not ds.get("name"):
@@ -628,13 +846,17 @@ def _ontology_preview(onto_dir: Path, onto_files: list[str], question_text: str 
             unique = ext.get("grain_unique", ds.get("grain_unique")) is True
             if unique:
                 keys[name].add(frozenset(grains[name]))
-            details.append("grain " + _tuple_text(grains[name]) + (" (unique)" if unique else " (uniqueness unspecified)"))
+            qualifier = " (unique)" if unique else " (uniqueness unspecified)"
+            if not unique and frozenset(grains[name]) in keys[name]:
+                qualifier = ""  # The same tuple was already published as a key.
+            details.append("grain " + _tuple_text(grains[name]) + qualifier)
         if not keys[name]:
             details.append("no unique key published")
         if name in families:
             details.append("member of a shared source family")
-        add("Datasets, paths and grain", f"`{name}` | " + " | ".join(details), name)
-        if notes := _notes(ds):
+        add("Datasets, paths and grain", f"`{name}` | " + " | ".join(filter(None, details)), name,
+            hit=match(ds, name))
+        if (notes := _notes(ds)) and notes != name:
             add("Dataset notes", f"`{name}` | {notes}", name)
         layout = ext.get("logical_layout") or ext.get("unpivot_plan")
         if isinstance(layout, dict):
@@ -643,7 +865,8 @@ def _ontology_preview(onto_dir: Path, onto_files: list[str], question_text: str 
             add("Logical layouts", f"`{name}` | {layout.get('kind')} | Check the long-form layout "
                 f"before using wide or transposed values{periods}", name)
         columns = []
-        anchors = {a.get("internal_safe_name"): a for a in ext.get("column_anchors") or ()}
+        generated = _generated_columns(ext)
+        anchors = {a.get("internal_safe_name"): a.get("raw_header") for a in ext.get("column_anchors") or ()}
         for field in ds.get("fields") or ():
             if not isinstance(field, dict) or not field.get("name"):
                 continue
@@ -652,24 +875,29 @@ def _ontology_preview(onto_dir: Path, onto_files: list[str], question_text: str 
             info = field | _parse_eob_ext(field)
             if info.get("nullable") or info.get("null_count") or info.get("nulls"):
                 nullable_fields.add((name, col))
-            expr = _sql_text(field.get("expression"))
-            physical = expr[1:-1].replace('""', '"') if expr.startswith('"') and expr.endswith('"') else expr
-            physical = anchors.get(col, {}).get("raw_header") or info.get("physical_column") or physical
-            columns.append(f"{col} (physical `{physical}`)" if physical and physical != col else col)
+            ref = f"{name}.{col}"
+            physical = _physical_alias(col, info, anchors, generated)
+            columns.append((ref, f"{col} (physical `{physical}`)" if physical else col, bool(physical)))
             field_notes = [_notes(field)]
             if field.get("label") and field["label"] != col:
                 field_notes.append("label=" + _readable(field["label"]))
+            executable = bool(field.get("requires"))
             for key in ("unit", "na_values", "value_labels", "requires"):
                 value = info.get(key, (info.get("parse") or {}).get(key))
                 if key == "requires" and field.get("requires"):
                     continue
-                if value:
+                if value or value == 0:
                     field_notes.append(f"{key}={_readable(value)}")
-            if any(field_notes):
-                add("Field semantics", f"`{name}.{col}` | " + " | ".join(filter(None, field_notes)), name)
+                    executable = True
+            notes = " | ".join(filter(None, field_notes))
+            line = add("Field semantics", f"`{ref}` | {notes}" if notes else "", name, refs=(ref,),
+                       hit=match(field, col, physical, field.get("label")), important=executable)
+            if line and field.get("description"):
+                descriptions[ref] = (_readable(field["description"]), line)
         # A wide schema can be split between fields, never inside an alias.
         for pos in range(0, len(columns), 12):
-            add("Columns", f"`{name}` | " + ", ".join(columns[pos:pos+12]), name)
+            refs, labels, aliases = zip(*columns[pos:pos+12])
+            add("Columns", f"`{name}` | " + ", ".join(labels), name, refs=refs, important=any(aliases))
 
     _join_preview(model.get("relationships") or model.get("joins") or (), keys, families, nullable_fields, add)
     for metric in model.get("metrics") or ():
@@ -678,11 +906,11 @@ def _ontology_preview(onto_dir: Path, onto_files: list[str], question_text: str 
         sql = _sql_text(metric.get("expression") or metric.get("sql"))
         if not sql:
             continue
-        ext = _parse_eob_ext(metric)
+        ext = metric | _parse_eob_ext(metric)
         inputs = _items(ext.get("input_dataset") or metric.get("dataset"))
+        refs = _column_refs(sql, fields, inputs)
         if not inputs:
-            from witnessgraph.compiler.ob_checks import _references
-            inputs = sorted({ref.split(".")[0] for ref in _references(sql)})
+            inputs = sorted({ref.partition(".")[0] for ref in refs})
         scopes = []
         for dataset in inputs:
             grain = ext.get("input_grain") or grains.get(dataset)
@@ -691,9 +919,10 @@ def _ontology_preview(onto_dir: Path, onto_files: list[str], question_text: str 
         inferred = ext.get("inferred", not notes)
         add("Inferred calculations" if inferred else "Ontology calculations",
             f"`{metric.get('name')}` | input {', '.join(scopes) or 'unspecified'} | `{sql}`"
-            + (f" | {notes}" if notes else ""), ", ".join(inputs))
-    _concept_preview(docs.get("ontology", {}), docs.get("mapping", {}), fields, add)
-    return _bounded_sections(header, sections, question_text, max_chars)
+            + (f" | {notes}" if notes else ""), ", ".join(inputs), tables=inputs, refs=refs,
+            hit=match(metric, metric.get("name")))
+    duplicates = _concept_preview(docs.get("ontology", {}), docs.get("mapping", {}), fields, descriptions, match, add)
+    return _bounded_sections(header, sections, focus, words, max_chars, duplicates)
 
 
 def _token_counts(response: dict) -> tuple[int, int]:
