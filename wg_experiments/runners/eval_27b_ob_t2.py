@@ -43,6 +43,7 @@ _RESOLVE_LOCK = Lock()
 _TOOL_TIMEOUT = 45
 _STDOUT_LIMIT = 4000
 _STDERR_LIMIT = 1400
+_ANSWER_PREVIEW_CHARS = 3800
 _MODEL = "qwen27b"
 _COMPLETION_OPTIONS = dict(max_tokens=2048, temperature=0.0)
 _MODEL_TIMEOUT = 180.0
@@ -272,8 +273,14 @@ def _readable(value):
     return " ".join(str(value).strip().splitlines()) if value is not None else ""
 
 
+def _spelling(text):
+    """Ignore case and word separators, retaining signs, units and punctuation."""
+    return re.sub(r"[\s_]+", "", str(text)).casefold()
+
+
 def _notes(obj):
-    notes = [_readable(obj.get("description"))]
+    description = _readable(obj.get("description"))
+    notes = [] if _spelling(description) == _spelling(obj.get("name", "")) else [description]
     ctx = obj.get("ai_context")
     if isinstance(ctx, dict):
         notes.append(_readable(ctx.get("instructions")))
@@ -314,16 +321,17 @@ def _generated_columns(ext):
     return generated
 
 
-def _physical_alias(col, info, anchors, generated):
+def _physical_field(col, info, anchors, generated, positions):
     if col in generated or info.get("derived") or info.get("synthetic"):
-        return None
+        return None, None
     expr = _sql_text(info.get("expression"))
     if re.fullmatch(r'"(?:[^"]|"")*"', expr):
         expr = expr[1:-1].replace('""', '"')
     elif expr and not re.fullmatch(r"[A-Za-z_]\w*", expr):
-        return None
-    raw = anchors.get(col) or info.get("physical_column") or expr
-    return raw if raw and raw != col else None
+        return None, None
+    reader = info.get("physical_column") or expr or col
+    raw = anchors.get(col) or reader
+    return (raw if raw != col else None), positions.get(reader)
 
 
 def _location(lake, ds, ext):
@@ -469,7 +477,10 @@ def _question_matcher(question):
         for name in (*names, *_items(obj.get("synonyms")), *synonyms):
             if name and (tokens := _preview_terms(name)) and " " + " ".join(tokens) + " " in phrase:
                 best = max(best, 1 + len(tokens))
-        return best or int(any(len(w) >= 4 and w in words for w in _preview_terms(_notes(obj))))
+        if best:
+            return best
+        return int(any(len(w) >= 4 and w in words for name in (*names, _notes(obj))
+                       if name for w in _preview_terms(name)))
 
     return words, match
 
@@ -637,11 +648,14 @@ def _bounded_sections(header, sections, focus, words, budget, duplicates):
             note_cost = sum(cost(t, ordered[t][0]) for t in notes if t in ordered)
             if hit > 1 and cost(inferred, line) + note_cost <= remaining:
                 take(inferred, line)
-    allocate(core)
+    # A referenced field is only actionable if its physical spelling survives.
+    show_columns = words and any(important for *_, important in sections.get("Columns", {}).values())
+    allocate((*core, "Columns") if show_columns else core)
     compact_concepts(ordered, included)
     remaining = budget - len(render(ordered, included))
     allocate(summary)
-    allocate(("Columns",))
+    if not show_columns:
+        allocate(("Columns",))
     return render(ordered, included)
 
 
@@ -788,7 +802,8 @@ def _ontology_preview(onto_dir: Path, onto_files: list[str], question_text: str 
         notice = "No ontology provided (`none`). Inspect `./lake/` directly via Python."
         return notice if len(notice) <= max_chars else ""
     lake = lake_dir if lake_dir is not None else onto_dir.parent / "lake"
-    header = "Read the files in `./ontology/` first. Verify calculations directly against `./lake/` with Python."
+    header = ("Use this index of `./ontology/` first. Verify calculations against `./lake/` with Python. "
+              "Read physical headers exactly. Check the YAML for omitted details.")
     sections = defaultdict(dict)
     words, match = _question_matcher(question_text)
     focus = defaultdict(int)
@@ -856,7 +871,7 @@ def _ontology_preview(onto_dir: Path, onto_files: list[str], question_text: str 
             details.append("member of a shared source family")
         add("Datasets, paths and grain", f"`{name}` | " + " | ".join(filter(None, details)), name,
             hit=match(ds, name))
-        if (notes := _notes(ds)) and notes != name:
+        if notes := _notes(ds):
             add("Dataset notes", f"`{name}` | {notes}", name)
         layout = ext.get("logical_layout") or ext.get("unpivot_plan")
         if isinstance(layout, dict):
@@ -867,6 +882,9 @@ def _ontology_preview(onto_dir: Path, onto_files: list[str], question_text: str 
         columns = []
         generated = _generated_columns(ext)
         anchors = {a.get("internal_safe_name"): a.get("raw_header") for a in ext.get("column_anchors") or ()}
+        parse = ext.get("parse") or {}
+        names = (parse.get("names") or ()) if parse.get("header") is False else ()
+        positions = {n: i for i, n in enumerate(names)} if len(set(names)) == len(names) else {}
         for field in ds.get("fields") or ():
             if not isinstance(field, dict) or not field.get("name"):
                 continue
@@ -876,10 +894,14 @@ def _ontology_preview(onto_dir: Path, onto_files: list[str], question_text: str 
             if info.get("nullable") or info.get("null_count") or info.get("nulls"):
                 nullable_fields.add((name, col))
             ref = f"{name}.{col}"
-            physical = _physical_alias(col, info, anchors, generated)
-            columns.append((ref, f"{col} (physical `{physical}`)" if physical else col, bool(physical)))
+            physical, index = _physical_field(col, info, anchors, generated, positions)
+            label = f"{col} (physical `{physical}`)" if physical else col
+            if index is not None:
+                label += f" [iloc {index}]"
+            hit = match(field, col, physical, field.get("label"))
+            columns.append((ref, label, physical is not None or index is not None, hit))
             field_notes = [_notes(field)]
-            if field.get("label") and field["label"] != col:
+            if field.get("label") and _spelling(field["label"]) not in {_spelling(col), _spelling(physical or "")}:
                 field_notes.append("label=" + _readable(field["label"]))
             executable = bool(field.get("requires"))
             for key in ("unit", "na_values", "value_labels", "requires"):
@@ -891,13 +913,16 @@ def _ontology_preview(onto_dir: Path, onto_files: list[str], question_text: str 
                     executable = True
             notes = " | ".join(filter(None, field_notes))
             line = add("Field semantics", f"`{ref}` | {notes}" if notes else "", name, refs=(ref,),
-                       hit=match(field, col, physical, field.get("label")), important=executable)
+                       hit=hit, important=executable)
             if line and field.get("description"):
                 descriptions[ref] = (_readable(field["description"]), line)
-        # A wide schema can be split between fields, never inside an alias.
-        for pos in range(0, len(columns), 12):
-            refs, labels, aliases = zip(*columns[pos:pos+12])
-            add("Columns", f"`{name}` | " + ", ".join(labels), name, refs=refs, important=any(aliases))
+        # Keep requested columns together without making them pay for adjacent fields.
+        for selected in (True, False):
+            group = [c for c in columns if bool(c[3]) == selected]
+            for pos in range(0, len(group), 12):
+                refs, labels, aliases, _ = zip(*group[pos:pos+12])
+                add("Columns", f"`{name}` | " + ", ".join(labels), name, refs=refs,
+                    important=selected or any(aliases))
 
     _join_preview(model.get("relationships") or model.get("joins") or (), keys, families, nullable_fields, add)
     for metric in model.get("metrics") or ():
@@ -1289,10 +1314,12 @@ def _solve_batch(
         (work / "tasks.json").write_text(json.dumps(tasks_payload, ensure_ascii=False, indent=2), encoding="utf-8")
         combined_q_text = " ".join(q["question"] for q in batch_qs)
 
+        preview = _ontology_preview(work / "ontology", onto_files, combined_q_text,
+                                    max_chars=_ANSWER_PREVIEW_CHARS)
         user_prompt = (
             f"Dataset `{dataset}` | Lake unit `{unit}`\n"
             f"Files in `./lake/` include {_lake_overview(unit_lake)}\n\n"
-            f"## Ontology context\n{_ontology_preview(work / 'ontology', onto_files, combined_q_text)}\n\n"
+            f"## Ontology context\n{preview}\n\n"
             f"## Questions (`./tasks.json`)\n{json.dumps(tasks_payload, ensure_ascii=False, indent=2)}"
         )
         messages = [dict(role="system", content=_SYSTEM_PROMPT), dict(role="user", content=user_prompt)]
