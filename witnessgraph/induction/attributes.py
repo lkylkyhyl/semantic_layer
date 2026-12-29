@@ -99,14 +99,15 @@ def field_items(reg,rel,refs,observations,dictionary,units):
                 candidates["unit_symbol"] = symbol
         if not candidates:
             continue
-        declared = bool(rel.ddl and candidates.keys()<={"enum","compare"})
+        declared = bool(rel.ddl and candidates.keys()<={"enum","compare"}
+                        and not (enabled("mb") and local.enum_basis))
         anchors.extend(d.root for d in extra.values())
         ctx = rel.context.at_anchors(reg.objects,anchors)
         ev = ctx.evidence("COLUMN_ITEMS",dict(field=f.id,values=candidates),declared=declared,
                           anchors=tuple(dict.fromkeys(anchors)))
         if rel.ddl and not declared:
             for kind in ("enum","compare"):
-                if kind in facts:
+                if kind in facts and not (enabled("mb") and kind=="enum" and local.enum_basis):
                     extra[kind] = rel.context.evidence("COLUMN_CONSTRAINT",
                         dict(field=f.id,values={kind:facts[kind]}),declared=True,anchors=(f.id,))
         # Local symbols keep the request small even for very wide headers.

@@ -33,6 +33,8 @@ class ProgramIndex:
         self.annotations, self.properties, self.publications = {}, {}, {}
         self.observed = {}
         self.domains = {}
+        self.domain_missing = {}
+        domain_bindings = None
         self.unresolved = {}
         self.rejected_roles = set()
         ma = enabled("ma")
@@ -41,19 +43,17 @@ class ProgramIndex:
                 for key in v.evidence:
                     observation = self.objects[key]
                     if enabled("mb") and observation.test=="DOMAIN_REPLAY":
-                        from ..verify.domains import validated_rules
-                        fact = json.loads(observation.claim)
-                        fid = fact["field"]
-                        atom = self.objects[fact["atom"]]
+                        from ..verify.domains import DomainBindings, validated_rules
+                        if domain_bindings is None:
+                            domain_bindings = DomainBindings(self.objects)
+                        fid = json.loads(observation.claim)["field"]
+                        _,atom = domain_bindings.replays[fid]
                         plan = json.loads(atom.value_json)
-                        if (atom.kind!="DOMAIN" or atom.anchors!=(fid,) or
-                                observation.root!=self.objects[fid].owner or observation.root not in v.sources or
-                                observation.state!=EvidenceState.VERIFIED_INSTANCE or
-                                observation.support!=(plan["support"],plan["support"]) or
-                                set(observation.anchors)!={fid,atom.id}):
-                            raise ValueError("invalid domain replay")
-                        rules = validated_rules(plan,self.objects[fid],self.objects,recovered)
+                        rules = validated_rules(plan,self.objects[fid],self.objects,recovered,bindings=domain_bindings)
                         self.domains[fid] = rules,plan["positive"]
+                        for origin in plan["origins"]:
+                            if origin["kind"]=="codebook" and origin["missing"]:
+                                self.domain_missing[fid] = origin["missing"]
                     if observation.test=="FIELD_SEMANTICS":
                         fact = json.loads(observation.claim)
                         self.observed.setdefault(fact["field"],{}).update(fact["items"])
@@ -646,19 +646,17 @@ def ob_views(graph,bindings,doc,coverage,reasons,ledger,critical,*,index=None,do
                 requires.append(sql)
                 if enabled("mb") and domains is not None:
                     # Keep lexical membership independent of file-level type aliases.
-                    outside = max(map(str,values),key=len)+"!"
-                    probes = (outside,)
-                    if {"0","1"}.issubset(values) and "2" not in values:
-                        probes += ("2",)
-                    domains[concept["concept"],sql] = (str(values[0]),probes)
+                    from ..verify.domains import enum_probes
+                    domains[concept["concept"],sql] = enum_probes(values)
             if enabled("mb") and fid in index.domains:
                 from ..verify.domains import counterexample, lower
                 rules,positive = index.domains[fid]
-                sql = lower(rules)
+                missing_codes = index.domain_missing.get(fid,())
+                sql = lower(rules,missing=missing_codes)
                 requires.append(sql)
                 if domains is None:
                     raise ValueError("missing domain fixture registry")
-                domains[concept["concept"],sql] = (positive,tuple(map(counterexample,rules)))
+                domains[concept["concept"],sql] = (positive,tuple(counterexample(p,missing_codes) for p in rules))
             elif not enabled("mb") and "compare" in meta:
                 op,bound = meta["compare"]
                 requires.append(f"CAST(value AS DECIMAL(38,12)) {op} {bound}")

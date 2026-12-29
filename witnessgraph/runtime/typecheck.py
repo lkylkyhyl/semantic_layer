@@ -3,6 +3,7 @@ import json
 
 from ..config import TRANSPOSE_COLUMNS, TRANSPOSE_ROWS
 from ..ir import Atom, DecisionSlot, Evidence, Expr, FieldRef, SourceRef, View
+from ..v16_flags import enabled
 
 RELATIONS = frozenset("SCAN PROJECT FILTER UNION_ALL UNPIVOT TRANSPOSE UNNEST JOIN GROUP_BY WINDOW".split())
 COMPARISONS = frozenset("EQ NE LT LE GT GE".split())
@@ -41,6 +42,7 @@ def check(ok, message):
 
 def typecheck(index, order):
     owners = {}
+    domain_bindings = None
     for key in order:
         o = index[key]
         if isinstance(o,Evidence) and o.test=="ROW_DOMAIN":
@@ -50,15 +52,16 @@ def typecheck(index, order):
                   and a.id!=b.id and set(o.anchors)=={a.id,b.id} and plan["op"] in ("<","<=",">",">=")
                   and plan["dtype"] in ("DATE","TIMESTAMP","DECIMAL(38,12)")
                   and o.support==(plan["support"],plan["support"]), "invalid row domain")
-        if isinstance(o,Atom) and o.kind=="DOMAIN":
-            from ..verify.domains import validated_rules
+        if isinstance(o,Atom) and o.kind=="DOMAIN" and enabled("mb"):
+            from ..verify.domains import DomainBindings, validated_rules
+            if domain_bindings is None:
+                domain_bindings = DomainBindings(index)
             check(o.dtype=="BOOL" and len(o.anchors)==1 and isinstance(index[o.anchors[0]],FieldRef),
                   "expected unary field domain")
-            validated_rules(json.loads(o.value_json),index[o.anchors[0]],index)
+            validated_rules(json.loads(o.value_json),index[o.anchors[0]],index,bindings=domain_bindings)
         if isinstance(o, DecisionSlot) and o.kind in POLICIES:
             check(set(o.domain) <= set(POLICIES[o.kind].split()) | {"OFF", "UNRESOLVED"}, "invalid policy domain")
         if isinstance(o, View) and o.kind=="GUARDED_SUBTYPE":
-            from ..v16_flags import enabled
             if enabled("mc"):
                 from ..verify.populations import native_guard
                 query = index[o.q]

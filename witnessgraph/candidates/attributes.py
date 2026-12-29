@@ -11,7 +11,7 @@ from ..ir import Completeness
 from ..recovery.datatypes import infer_text
 from .hierarchy import temporal_values
 from .keys import identifier, identifier_role, tokens
-from .measures import CATEGORY_TERMS, SUSPECT_NUMBER, numeric_marker
+from .measures import CATEGORY_TERMS, SUSPECT_NUMBER, aggregate, numeric_marker
 from .topology import _declared_domain, missing_strings, missing_token, numeric_strings
 
 # An empty CSV cell is part of the physical encoding. Only explicit nonempty
@@ -59,6 +59,8 @@ class FieldFacts:
     definitions: list = field(default_factory=list)
     contract: dict | None = None
     marker_classes: dict = field(default_factory=dict)
+    enum_basis: str | None = None
+    books: dict = field(default_factory=dict)
 
     def unresolved(self):
         return sorted(set(self.domain) - self.items.get("value_labels",{}).keys()
@@ -107,12 +109,24 @@ class FieldFacts:
                 and all(previous[k]==value[k] for k in previous.keys() & value.keys())):
             value = previous | value
         elif kind in self.items and previous!=value:
-            self.items.pop(kind)
-            self.anchors.pop(kind,None)
-            self.conflict.add(kind)
+            self.reject(kind)
             return
         self.items[kind] = value
         self.anchors[kind] = tuple(dict.fromkeys((*self.anchors.get(kind,()),*anchors)))
+
+    def reject(self, kind):
+        self.items.pop(kind,None)
+        self.anchors.pop(kind,None)
+        self.conflict.add(kind)
+
+    def decoder_anchors(self, field):
+        return tuple(dict.fromkeys((field,*self.anchors.get("value_labels",()),*self.anchors.get("na_values",()))))
+
+    def record_book(self, labels, anchor):
+        """Keep the independently decoded pairs separate from proposed field items."""
+        self.add("value_labels",labels,anchor)
+        if enabled("mb") and "value_labels" not in self.conflict:
+            self.books.setdefault(anchor,{}).update(labels)
 
 
 def canonical_unit(s):
@@ -130,6 +144,9 @@ def _unit(s):
 def header_unit(raw):
     """Distinguish unit symbols from arbitrary parenthetical qualifiers."""
     raw = raw.strip()
+    if (enabled("mb") and len(parts:=tokens(raw))>=2 and parts[-2] in {"size","capacity"}
+            and parts[-1] in {"b","byte"}):
+        return parts[-1]
     if m := re.search(r"[([]\s*([^()\[\]]{1,24}?)\s*[])]\s*$",raw):
         return _unit(m[1])
     if m := re.search(r"[%$€£¥₹]",raw):
@@ -250,14 +267,53 @@ def _declared(rel, f, facts):
             facts.add("compare",list(match.groups()))
 
 
-def _typed_observations(facts, values):
+def _typed_observations(facts, values, raw=""):
     """Small samples of scalar values supply no exhaustive vocabulary."""
     if facts.numeric or facts.temporal or facts.formatted:
         return True
     # A timestamp can have an arbitrary header. Check distinct lexemes
     # independently, so a missing token or mixed spelling cannot mask it.
-    return any(re.fullmatch(_NUM,v) or infer_text(pa.array([v])).startswith(("date","time"))
-               for v in values)
+    if any(infer_text(pa.array([v])).startswith(("date","time")) for v in values):
+        return True
+    if not any(re.fullmatch(_NUM,v) for v in values):
+        return False
+    if not enabled("mb"):
+        return True
+    # A digit can be one category among words. A missing token, a unit
+    # affix or a one-letter code cannot by itself establish that reading.
+    labels = {v.casefold() for v in values if re.search(r"[^\W\d_]{2,}",v)
+              and v.casefold() not in _PLACEHOLDER and not re.fullmatch(_MISSING,v,re.I)
+              and not re.fullmatch(_NUM,v) and not _unit(v)
+              and not ((m:=_VALUE.fullmatch(v)) and _unit(m[1] or m[2] or ""))}
+    if not labels or header_unit(raw):
+        return True
+    from .domains import boolean_role, quantity
+    measure = set(tokens(raw)) & (_AMOUNT|{"unit","measure","measurement","reading","weight","mass","size"})
+    return boolean_role(raw) or len(labels)<2 and bool(measure or aggregate(raw) or quantity(raw,None))
+
+
+def text_enum_basis(rel, f, facts):
+    """Only infer after resolving sibling units, document definitions and missing codes."""
+    from .domains import boolean_encoding, constrained
+    from ..runtime.typecheck import family
+    data = rel.index.data[f.name]
+    dtype = data.type.value_type if pa.types.is_dictionary(data.type) else data.type
+    if (not enabled("mb") or rel.context.completeness!=Completeness.COMPLETE
+            or not (pa.types.is_string(dtype) or pa.types.is_large_string(dtype))
+            or rel.ddl and family(f)!="STRING" or constrained(rel,f.raw)
+            or facts.definitions or "unit" in facts.items or facts.conflict or "enum" in facts.items):
+        return
+    domain = facts.domain
+    if not 2<=len(domain)<=32 or any(not v or v!=v.strip() or re.search(r"""[\r\n\x00'"]""",v) for v in domain):
+        return
+    missing = facts.confirmed_items().get("na_values",())
+    observed = tuple(x for x in domain if not missing_token(x) and x not in missing)
+    if boolean_encoding(f.raw,domain,missing):
+        return "boolean"
+    if (len(data)>=20 and not data.null_count and not identifier(f.name)
+            and 2<=len(observed) and len(domain)<=min(12,len(data)//5)
+            and not _typed_observations(facts,observed,f.raw)):
+        return "text"
 
 
 def _protected_lexemes(rel, f, data, hits, values):
@@ -343,15 +399,10 @@ def _observe(rel, f, data, missing):
         if explicit:
             facts.add("unit",explicit)
     limit = min(12,len(data)//5)
-    if (text and rel.context.completeness==Completeness.COMPLETE and len(data)>=20
+    if (text and not enabled("mb") and rel.context.completeness==Completeness.COMPLETE and len(data)>=20
             and data.null_count==0 and not identifier(f.name) and not rel.ddl
             and len(observed)>=2 and len(domain)<=limit
             and all(v and v==v.strip() and len(v)<=40 and not re.search(r"""[\r\n\x00'"]""",v) for v in domain)):
-        if enabled("mb") and _typed_observations(facts,observed):
-            from .domains import boolean_encoding
-            if (len(rel.members)!=1 or "unit" in facts.items or "unit" in facts.conflict
-                    or not boolean_encoding(f.raw,domain,facts.items.get("na_values",()))):
-                return facts
         facts.add("enum",list(domain))
     return facts
 
@@ -394,6 +445,7 @@ def ground_numeric_attributes(relations, recovered):
     for rel in relations:
         for f in rel.fields.values():
             by_name[" ".join(tokens(f.name))].append((rel,f))
+    books = defaultdict(lambda:defaultdict(dict))
     clauses = [(c,c.evidence(doc.source,relations[0].context.scope))
                for doc in docs for c in slice_clauses(doc.source,doc.metadata["decoded"])]
     for _,section in infer_sections(clauses,relations,by_name):
@@ -422,26 +474,40 @@ def ground_numeric_attributes(relations, recovered):
                         facts.suspect_missing = tuple(sorted(set(facts.suspect_missing)|set(pc.unique(matches).to_pylist())))
             if facts.numeric and unit_field(col.name) and (unit:=_unit_text(clause)) and _unit(unit):
                 facts.add("unit",unit,ev.root)
-            labels = {}
+            labels = books[col.id][ev.root] if domains and definitions else {}
             for code,meaning in definitions:
                 facts.define_marker(code,meaning,ev.root)
                 if code in facts.domain and genuine_label(code,meaning):
-                    if enabled("mb") and code in labels and labels[code]!=meaning:
-                        facts.conflict.add("value_labels")
-                        facts.items.pop("value_labels",None)
-                        facts.anchors.pop("value_labels",None)
+                    if domains and code in labels and labels[code]!=meaning:
+                        facts.reject("value_labels")
                     labels[code] = meaning
-            if len(set(labels.values()))>=2:
+            if not domains and len(set(labels.values()))>=2:
                 facts.add("value_labels",labels,ev.root)
+    # One field may be defined over several spans. Check even a single
+    # additional meaning against an existing dictionary before certifying it.
+    incomplete = {d.source.id for d in docs if d.completeness!=Completeness.COMPLETE}
+    for fid,sources in books.items():
+        facts = candidates[fid]
+        meanings = {v.strip().casefold() for book in sources.values() for v in book.values()}
+        if len(meanings)>=2 or "value_labels" in facts.items:
+            for root,labels in sources.items():
+                if labels:
+                    facts.record_book(labels,root)
+        if not incomplete.isdisjoint(sources):
+            facts.books.clear()
 
 
-def _partial_book(keys, labels):
+def _partial_book(keys, labels, facts=None):
     """A gap is unresolved. Two distinct declarations for one key refute the route."""
     if not len(keys):
         return None
     present = pc.and_(pc.is_valid(labels),pc.fill_null(pc.not_equal(pc.utf8_trim_whitespace(labels),""),False))
     x,y = pc.filter(keys,present),pc.filter(labels,present)
-    if not len(x) or not pc.all(pc.equal(y,pc.take(y,pc.index_in(x,value_set=x)))).as_py():
+    if not len(x):
+        return None
+    if not pc.all(pc.equal(y,pc.take(y,pc.index_in(x,value_set=x)))).as_py():
+        if facts is not None:
+            facts.reject("value_labels")
         return None
     codes = pc.unique(x)
     names = pc.take(y,pc.index_in(codes,value_set=x))
@@ -451,7 +517,7 @@ def _partial_book(keys, labels):
         return decoded
 
 
-def _book(codes, descriptions, domain):
+def _book(codes, descriptions, domain, facts=None):
     """Test an exact functional dependency on every non-missing code."""
     if not (pa.types.is_string(descriptions.type) or pa.types.is_large_string(descriptions.type)):
         return None
@@ -459,7 +525,7 @@ def _book(codes, descriptions, domain):
     active = pc.is_in(keys,value_set=pa.array(domain))
     x,y = pc.filter(keys,active),pc.filter(descriptions,active)
     if enabled("mb"):
-        return _partial_book(x,y)
+        return _partial_book(x,y,facts)
     if not len(y) or y.null_count:
         return None
     first = pc.index_in(x,value_set=x)
@@ -474,42 +540,58 @@ def _book(codes, descriptions, domain):
     return dict(zip(domain,labels))
 
 
+def description_fields(field, fields, labels=None):
+    """Require the same stem, or a bare identifier in a two-column dictionary."""
+    if labels is None:
+        labels = [f for f in fields if tokens(f.name) and tokens(f.name)[-1] in _DESCR]
+    parts = tokens(field.name)
+    stem = tuple(t for t in parts if t not in {"code","cd","abbr","abbreviation"})
+    named = [f for f in labels if f!=field and tokens(f.name)[:-1]==stem]
+    if not named and len(labels)==1:
+        if enabled("mb"):
+            fallback = len(fields)==2 and len(parts)==1 and identifier_role(field.name) is not None
+        else:
+            fallback = len(fields)==2 or set(parts) & CATEGORY_TERMS
+        if fallback:
+            named = [f for f in labels if f!=field and len(tokens(f.name))==1]
+    return named
+
+
 def observe_attributes(rel,missing=None):
     """Scan while the P1 index is live, retaining only small, typed facts."""
     data = rel.index.data
+    if enabled("mb") and any(pa.types.is_dictionary(c.type) for c in data.columns):
+        data = {k:pc.dictionary_decode(c) if pa.types.is_dictionary(c.type) else c
+                for k,c in zip(data.column_names,data.columns)}
     result = {c:_observe(rel,f,data[c],missing) for c,f in rel.fields.items()}
     parts = {c:tokens(c) for c in rel.columns}
     units,labels = [],[]
     for c,p in parts.items():
         if p and p[-1] in _DESCR:
-            labels.append(c)
+            labels.append(rel.fields[c])
         if p and (p[-1] in {"currency","unit","uom","ccy"} or p[-2:] in (("currency","code"),("unit","code"))):
             units.append(c)
     numeric = {c for c,a in result.items() if a.numeric and unit_field(c)}
+    if enabled("mb") and units:
+        from .domains import boolean_encoding
+        # A predicate may end in letters that look like an identifier
+        # suffix. A scoped unit must still be able to veto that reading.
+        numeric.update(c for c,a in result.items() if c not in numeric and a.numeric
+                       and boolean_encoding(rel.fields[c].raw,a.domain,a.items.get("na_values",())))
     for c,facts in result.items():
         domains = tuple(_lookup_domains(c,facts))
         if domains:
             stem = tuple(t for t in parts[c] if t not in {"code","cd","abbr","abbreviation"})
-            named = [k for k in labels if k!=c and parts[k][:-1]==stem]
-            if not named and len(labels)==1:
-                if enabled("mb"):
-                    # In a pair with an unqualified description, only a bare
-                    # identifier establishes scope. An injective measure does not.
-                    role = identifier_role(c)
-                    fallback = len(parts)==2 and len(parts[c])==1 and role is not None
-                else:
-                    fallback = len(parts)==2 or set(parts[c]) & CATEGORY_TERMS
-                if fallback:
-                    named = [k for k in labels if k!=c and len(parts[k])==1]
-            for k in named:
+            for label in description_fields(rel.fields[c],rel.fields.values(),labels):
+                k = label.name
                 for domain in domains:
-                    if mapping:=_book(data[c],data[k],domain):
+                    if mapping:=_book(data[c],data[k],domain,facts):
                         if parts[k][:-1]==stem or set(parts[c])&CATEGORY_TERMS:
                             for code,meaning in mapping.items():
                                 facts.define_marker(code,meaning,rel.fields[k].id)
                         decoded = {code:text for code,text in mapping.items() if genuine_label(code,text)}
                         if len(set(v.casefold().strip() for v in decoded.values()))>=2:
-                            facts.add("value_labels",decoded,rel.fields[k].id)
+                            facts.record_book(decoded,rel.fields[k].id)
                         break
         if c not in numeric or c in units:
             continue
@@ -523,10 +605,15 @@ def observe_attributes(rel,missing=None):
             elif not (set(parts[c])&_AMOUNT if currency else len(numeric)==1):
                 continue
             domain = _small_domain(data[sibling],rel.profiles.get(sibling,{}))
-            values = {_unit(v) for v in domain if not missing_token(v)}
-            if not values or None in values or currency and not values<=(_CURRENCY|set(_CURRENCY_SIGNS)):
-                continue
-            if any(missing_token(v) for v in domain) or data[sibling].null_count:
+            storage = enabled("mb") and parts[c][-1:] in {("size",),("capacity",)}
+            values = {v.casefold() if storage and v.casefold() in {"b","byte"} else _unit(v)
+                      for v in domain if not missing_token(v)}
+            if (not values or None in values or currency and not values<=(_CURRENCY|set(_CURRENCY_SIGNS))
+                    or any(missing_token(v) for v in domain) or data[sibling].null_count):
+                if enabled("mb") and len(rel.members)>1:
+                    # An incomplete or unrecognised unit in a second block
+                    # cannot be interpreted as an unqualified magnitude.
+                    facts.reject("unit")
                 continue
             value = next(iter(values)) if len(values)==1 else {"from_column":rel.fields[sibling].id}
             facts.add("unit",value,rel.fields[sibling].id)

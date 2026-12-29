@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from decimal import Decimal, localcontext
 import re
 
+from ..v16_flags import enabled
 from .keys import tokens
 
 _COMPARISONS = {"=", "<>", "<", "<=", ">", ">="}
@@ -24,6 +25,30 @@ _NON_QUANTITY = frozenset("""
     status type band range bracket bucket bin label name text is has was
     predicted expected estimate estimated prediction sampled adjusted model
 """.split())
+_VERBS = frozenset("is has was were can did does supports contains allows requires".split())
+_MODIFIERS = frozenset("""
+    avg average mean median per percent pct weighted ratio percentage fractional share
+    from until before after since overdue remaining relative minus versus
+""".split())
+_INDICATORS = {"flag","indicator","marker","bool","boolean"}
+_NON_BOOLEAN = frozenset("""
+    id identifier key uuid uid ref size weight amount format count counts total score
+    volume payload quantity qty rate ratio pct percent percentage avg average mean sum
+    number num level
+""".split())
+_ABSOLUTE_VETO = _MODIFIERS | _VERBS | _INDICATORS | {
+    "binary","inverse","reactive","potential","binding","radial","reverse",
+    "direction","directional","export","import","returned",
+}
+_MASS = {"kg","g","mg","ug","μg","lb","lbs","oz","ton","tons","tonne","tonnes"}
+_STORAGE = {"b","byte","bytes","kb","mb","gb","tb"}
+_POWER = {"w","kw","mw"}
+_ENERGY = {"j","kj","wh","kwh","mwh"}
+_AMOUNTS = _MASS | {None,"l","ml","gal","m3"}
+_DIMENSIONS = {
+    "size":_STORAGE, "power":_POWER, "energy":_ENERGY, "speed":{"m/s","km/h","mph"},
+    "capacity":_STORAGE|_POWER|_ENERGY|_AMOUNTS, "quantity":_AMOUNTS, "qty":_AMOUNTS,
+}
 
 
 @dataclass(frozen=True, slots=True, order=True)
@@ -42,7 +67,7 @@ class Predicate:
         elif self.op=="digits":
             if not re.fullmatch(r"[1-9][0-9]?",self.arg):
                 raise ValueError("invalid digit width")
-        elif self.op not in {"date","iso_date"} or self.arg:
+        elif self.arg or not (self.op in {"date","iso_date"} or self.op=="boolean" and enabled("mb")):
             raise ValueError("unknown domain predicate")
 
 
@@ -51,7 +76,7 @@ def intersect(predicates):
     rules = set(predicates)
     if not rules or len(rules)>16:
         raise ValueError("empty or oversized domain")
-    if any(p.op in {"digits","date","iso_date"} for p in rules):
+    if any(p.op in {"digits","date","iso_date","boolean"} for p in rules):
         if Predicate("iso_date") in rules:
             rules.discard(Predicate("date"))
         if len(rules)>1:
@@ -113,6 +138,21 @@ def intersect(predicates):
 def numeric_type(dtype):
     return re.fullmatch(r"(?:(?:small|big|tiny|huge)?(?:int|integer|serial)[248]?|"
                         r"decimal|numeric|float|real|double(?: precision)?)(?:\([^()]+\))?",dtype,re.I)
+
+
+def checked_columns(ddl):
+    """Respect even unsupported CHECK expressions, but only on the fields they mention."""
+    from ..evidence.sql_tokens import _id, _tokens
+    names = {c.casefold() for c in ddl.enums}
+    names.update(_id(t).casefold() for expr in ddl.checks for t in _tokens(expr))
+    return names.intersection(c.casefold() for c in ddl.columns)
+
+
+def constrained(rel, raw):
+    names = rel.diagnostics.get("checked_columns")
+    if names is None and rel.ddl:
+        names = checked_columns(rel.ddl)
+    return raw.casefold() in (names or ())
 
 
 def declared(column, checks, dtype):
@@ -184,23 +224,23 @@ def quantity(raw, unit):
     if set(phrase[2:] if cardinality else parts)&_NON_QUANTITY:
         return ()
     from .attributes import canonical_unit, header_unit
-    if unit and len(parts)>1 and canonical_unit(parts[-1])==unit:
+    if enabled("mb") and unit and "/" in unit and header_unit(raw)==unit and parts[-2:]==tokens(unit):
+        parts = parts[:-2]
+        if not parts:
+            return ()
+    elif unit and len(parts)>1 and canonical_unit(parts[-1])==unit:
         parts = parts[:-1]
     head = parts[-1]
     lower = Predicate(">=","0")
     if cardinality or head in {"count","counts","cardinality"} or phrase==("headcount",):
         # A relative offset or normalized statistic can look like a count.
-        modifiers = {"avg","average","mean","median","per","percent","pct","weighted","ratio",
-                     "percentage","fractional","share","from","until","before","after","since",
-                     "overdue","remaining","relative","minus","versus"}
-        if unit or set(parts)&modifiers:
+        if unit or set(parts)&_MODIFIERS or enabled("mb") and parts[0] in _VERBS:
             return ()
         return (lower, Predicate("step","1"))
     # A stock can be reported in scaled units. Integrality does not follow.
     if phrase==("population",) and not unit:
         return (lower,)
-    mass_units = {"kg","g","mg","ug","μg","lb","lbs","oz","ton","tons","tonne","tonnes"}
-    if parts in {("mass",),("weight",)} and unit in mass_units and header_unit(raw)==unit:
+    if parts in {("mass",),("weight",)} and unit in _MASS and header_unit(raw)==unit:
         return (lower,)
     if head in {"age","duration","latency"} and unit in {None,"years","months","weeks","days","h","hr","min","sec","ms","us","ns"}:
         return (lower,)
@@ -212,12 +252,18 @@ def quantity(raw, unit):
         return (lower,Predicate("<=","1"))
     if unit=="%" and head in {"share","proportion","fraction","completion","probability"}:
         return (lower,Predicate("<=","100"))
+    # A fixed sibling unit can establish the dimension. No integrality
+    # follows from scale, and a signed physical quantity is not a magnitude.
+    if (enabled("mb") and unit in _DIMENSIONS.get(head,()) and not set(parts)&_ABSOLUTE_VETO
+            and not (head=="energy" and "free" in parts)):
+        return (lower,)
     return ()
 
 
 def signed_description(text):
     """A signed interpretation in a field definition vetoes a header-only law."""
-    return bool(set(tokens(text.partition(":")[2])) & _SIGNED)
+    terms = set(tokens(text.partition(":")[2]))
+    return bool(terms & _SIGNED or enabled("mb") and terms & {"remaining","overdue","fiscal"})
 
 
 def row_checks(rel):
@@ -250,29 +296,84 @@ def row_checks(rel):
         yield a,b,m[2],dtype,text
 
 
+def boolean_role(raw):
+    parts = tokens(raw)
+    return bool(parts and (len(parts)>=2 and parts[0] in _VERBS or parts[-1] in _INDICATORS))
+
+
 def boolean_encoding(raw, values, missing):
     """Require an explicit Boolean role, both states and no unexplained codes."""
     parts = tokens(raw)
     terms = set(parts)
-    if not terms & {"bool","boolean","binary"} or terms & _SIGNED:
+    if not parts or terms & _SIGNED:
         return False
-    # A modifier can describe the inputs to a measure or a payload format.
-    if parts[-1] not in {"bool","boolean","flag","indicator","marker"}:
+    if enabled("mb"):
+        from .attributes import header_unit
+        if not boolean_role(raw):
+            return False
+        if terms & _NON_BOOLEAN or header_unit(raw):
+            return False
+    elif (not terms & {"bool","boolean","binary"} or parts[-1] not in _INDICATORS
+          or terms & {"id","identifier","key","size","weight","amount","format"}):
         return False
-    if quantity(raw,None) or terms & {"id","identifier","key","size","weight","amount","format"}:
+    if quantity(raw,None):
         return False
     return set(values)-set(missing)=={"0","1"}
 
 
-def calendar_source(raw):
-    """Require one unqualified reference date, independent of any ordinal."""
-    return tokens(raw) in {("date",),("datetime",),("timestamp",),("datestamp",),
-                           ("date","time"),("date","stamp"),("time","stamp")}
+def boolean_law(raw, dtype, values):
+    """A physical Boolean has a different lexical representation from an integer bit."""
+    if not enabled("mb"):
+        return
+    dtype = dtype.casefold()
+    if dtype.startswith("dictionary<values="):
+        dtype = dtype.split("=",1)[1].split(",",1)[0]
+    if dtype in {"bool","boolean"} and set(values)=={"True","False"}:
+        if boolean_encoding(raw,("0","1"),()):
+            return Predicate("boolean")
+    if (re.fullmatch(r"(?:u?int(?:8|16|32|64|2|4)?|(?:tiny|small|big|huge)?int(?:eger)?|bool(?:ean)?)(?:\(\d+\))?",dtype)
+            and boolean_encoding(raw,values,())):
+        return Predicate("in","0,1")
 
 
-def calendar_part(raw):
-    """Read an ordinal and its containing period. Reject qualified or fiscal roles."""
+def codebook_law(codes):
+    """Bind exact, distinct numeric keys. Never collapse two spellings of one code."""
+    if (enabled("mb") and 2<=len(codes)<=32 and all(re.fullmatch(_NUMBER,k) for k in codes)
+            and len(set(map(Decimal,codes)))==len(codes)):
+        return Predicate("in",",".join(sorted(codes,key=Decimal)))
+
+
+_NON_CALENDAR = _SIGNED | _NON_QUANTITY | _MODIFIERS | {
+    "age","ages","fiscal","fy","duration","durations","elapsed","interval","period",
+    "count","counts","total","quantity","qty","days","weeks","months","years","hours",
+    "minutes","seconds","between","to","over","ago","ordinal",
+}
+
+
+def _calendar_prefix(prefix):
+    return not prefix or (enabled("mb") and not set(prefix)&_NON_CALENDAR
+                          and (prefix[-1] not in {"in","of"} or prefix[-2:]==("as","of")))
+
+
+def date_prefix(raw):
+    """The empty prefix denotes a bare date. None denotes a non-reference."""
     parts = tokens(raw)
+    if parts[-2:] in {("date","time"),("date","stamp"),("time","stamp")}:
+        prefix = parts[:-2]
+    elif parts and (parts[-1] in {"date","datetime","timestamp","datestamp"}
+                    or len(parts)>1 and parts[-1]=="at"):
+        prefix = parts[:-1]
+    else:
+        return None
+    if _calendar_prefix(prefix):
+        return prefix
+
+
+def calendar_source(raw):
+    return date_prefix(raw) is not None
+
+
+def _ordinal(parts):
     suffix = {"number","num","nr","no"}
     if parts and parts[-1] in suffix:
         parts = parts[:-1]
@@ -287,6 +388,32 @@ def calendar_part(raw):
             return parts[0]
         if parts[0]=="day" and parts[2] in {"week","month"}:
             return "weekday" if parts[2]=="week" else "day"
+
+
+def calendar_role(raw):
+    """Prefer the longest complete ordinal, including its containing period."""
+    parts = tokens(raw)
+    for size in range(min(4,len(parts)),0,-1):
+        if part:=_ordinal(parts[-size:]):
+            prefix = parts[:-size]
+            if _calendar_prefix(prefix):
+                return prefix,part
+            break
+
+
+def calendar_part(raw):
+    if role:=calendar_role(raw):
+        return role[1]
+
+
+def calendar_reference(raw, sources):
+    """Resolve by heading alone, before inspecting either column's values."""
+    if role:=calendar_role(raw):
+        prefix,part = role
+        matches = [f for f in sources if (scope:=date_prefix(f.raw)) is not None
+                   and (not prefix or prefix==scope)]
+        if len(matches)==1:
+            return matches[0],part
 
 
 def calendar_law(part, convention):

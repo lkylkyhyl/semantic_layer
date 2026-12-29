@@ -69,6 +69,12 @@ def _relations(direct,con):
         first = members[0]
         name = Path(first.source.path).stem
         decl = declaration(direct.schema,first.source.path)
+        diagnostics = {}
+        if enabled("mb") and decl:
+            # An unbound table declaration cannot authorize a rule, but a
+            # check on the same heading can veto a narrower inferred domain.
+            from .candidates.domains import checked_columns
+            diagnostics["checked_columns"] = checked_columns(decl)
         # For other formats only an explicitly bound schema can establish
         # roles. A file basename alone is not a declaration.
         if decl and first.source.kind not in ("csv","tsv") and not decl.bindings:
@@ -79,7 +85,8 @@ def _relations(direct,con):
         data = first.scan() if len(members)==1 else pa.concat_tables([t.scan() for t in members],
                                                                       promote_options="permissive")
         index = ColumnarIndex(data,con=con,missing=first.tags.get("missing") if len(members)==1 else None)
-        yield Relation(f"r{i}",name,context,obj,members,fields[source.id],index,decl,unpivot_candidates(first))
+        yield Relation(f"r{i}",name,context,obj,members,fields[source.id],index,decl,unpivot_candidates(first),
+                       diagnostics=diagnostics)
         i += 1
 
 

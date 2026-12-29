@@ -37,6 +37,10 @@ class Programs:
             j = self.chosen[key]
             if j and not j.guard and not j.left_layout and not j.right_layout and (j.declared or j.kind=="STRICT_FK"):
                 self.outgoing[j.left].append(j)
+        if enabled("mb"):
+            # A dictionary field can itself reference another table. Resolve
+            # competing definitions on both ends before authorizing a domain.
+            self.linked = {r.id:linked_facts(r,self.outgoing[r.id],self.relations) for r in pool.relations}
 
     def add(self,obj,*,root=False):
         self.ids[obj.id] = obj
@@ -184,23 +188,31 @@ class Programs:
                 n = plan["support"]
                 evidence.append(rel.context.evidence("ROW_DOMAIN",plan,support=(n,n),
                     anchors=(plan["left"],plan["right"])))
-        for name,facts in linked_facts(rel,self.outgoing[rel.id],self.relations).items():
+        if enabled("mb"):
+            from ..verify.domains import certify_lookups
+            certify_lookups(rel,self.linked,self.outgoing[rel.id],self.relations,self.ids)
+            linked = self.linked[rel.id]
+        else:
+            linked = linked_facts(rel,self.outgoing[rel.id],self.relations)
+        for name,facts in linked.items():
             items = {k:v for k,v in facts.confirmed_items().items() if k in ("unit","na_values","value_labels")}
             if enabled("mb"):
                 field = rel.fields[name].id
+                if facts.enum_basis=="boolean" and "value_labels" not in items and not facts.conflict:
+                    items["enum"] = facts.items["enum"]
                 if facts.contract:
                     atom = self.atom(rel,facts.contract,"BOOL","DOMAIN",field)
                     n = facts.contract["support"]
                     evidence.append(rel.context.evidence("DOMAIN_REPLAY",dict(field=field,atom=atom),
                         support=(n,n),anchors=(field,atom)))
                 if "value_labels" in items or "na_values" in items or facts.marker_classes:
-                    sources = (field,*facts.anchors.get("value_labels",()),*facts.anchors.get("na_values",()))
+                    sources = facts.decoder_anchors(field)
                     ctx = rel.context.at_anchors(self.ids,sources)
                     evidence.append(ctx.evidence("FIELD_DECODER",
                         dict(field=field,unresolved=facts.unresolved() if "value_labels" in items else [],
                              definitions=facts.definitions,classifications=facts.classifications(),
                              decoded=items.get("value_labels",{}),missing=items.get("na_values",())),
-                        anchors=tuple(dict.fromkeys(sources))))
+                        anchors=sources))
             if items:
                 field = rel.fields[name].id
                 anchors = dict.fromkeys([field,*(a for k in items for a in facts.anchors[k])])
