@@ -117,6 +117,17 @@ def fingerprint(*values):
     return sha256(json.dumps(values,sort_keys=True).encode()).hexdigest()
 
 
+def _build_signature(revision,target,unit,arm,manifest,*,neural_env):
+    """Only neural settings can be blanked for the disabled-service resume check."""
+    from witnessgraph.v16_flags import modules
+    env = neural_env
+    m2_tag = tuple(sorted((k,v) for k,v in env.items() if k.startswith("WG_M2"))) if env.get("WG_M2")=="1" else ()
+    neural_tag = (env.get("WG_NEURAL","0"),env.get("WG_EMBED_MODEL",""),env.get("WG_RERANK_MODEL",""),
+                  *(("d2",) if env.get("WG_DECISION")=="1" else ()),*m2_tag)
+    v16_modules = sorted(modules())
+    return fingerprint(revision,target,unit,arm,manifest,neural_tag,v16_modules),v16_modules
+
+
 def _sources(target,unit):
     from witnessgraph.registry import SourceRegistry
     from witnessgraph.ir import Completeness as C
@@ -186,9 +197,8 @@ def _worker(job):
     if target=="burr" and registry.sources["schema.sql"].sha256!=job["schema_hash"]:
         raise ValueError("packaged schema revision changed")
     provenance = job["versions"]
-    m2_tag = tuple(sorted((k,v) for k,v in os.environ.items() if k.startswith("WG_M2"))) if os.environ.get("WG_M2")=="1" else ()
-    neural_tag = (os.environ.get("WG_NEURAL","0"),os.environ.get("WG_EMBED_MODEL",""),os.environ.get("WG_RERANK_MODEL",""),*(("d2",) if decision_on else ()),*m2_tag)
-    signature = fingerprint(provenance["build_revision"],target,unit,arm,registry.manifest_hash,neural_tag)
+    signature,v16_modules = _build_signature(provenance["build_revision"],target,unit,arm,
+                                             registry.manifest_hash,neural_env=os.environ)
     marker = directory/"build.json"
     if marker.is_file():
         info = json.loads(marker.read_bytes())
@@ -220,7 +230,8 @@ def _worker(job):
                 snapshot_id=snap.id,native_hash=snap.native_hash,snapshots=[s.id for s in result.snapshots],
                 validation=compiler.validation,epochs=epochs,llm_usage=usage,neural_usage=get_neural_stats(),seconds=perf_counter()-start,
                 degraded=any("fallback" in e for e in epochs),**provenance,
-                build_options=dict(workers=job["workers"],base_url=job["base_url"],mode=mode),
+                build_options=dict(workers=job["workers"],base_url=job["base_url"],mode=mode,
+                                   v16_modules=v16_modules),
                 sources=[dict(path=k,sha256=v.sha256,kind=v.kind,completeness=str(v.completeness))
                          for k,v in sorted(registry.sources.items())])
     _verify(directory,info)
@@ -239,8 +250,8 @@ def freeze(args,target,arm,unit,schema_hash=None):
     marker = directory/"build.json"
     if env.get("WG_NEURAL","0")=="0" and marker.is_file():
         previous = json.loads(marker.read_bytes())
-        unconfigured = fingerprint(args.versions["build_revision"],target,unit,arm,
-                                   previous["manifest"],("0","",""))
+        unconfigured,_ = _build_signature(args.versions["build_revision"],target,unit,arm,
+                                           previous["manifest"],neural_env={})
         if previous["signature"]==unconfigured and not any(previous.get("neural_usage",{}).values()):
             env.pop("WG_EMBED_MODEL",None)
             env.pop("WG_RERANK_MODEL",None)

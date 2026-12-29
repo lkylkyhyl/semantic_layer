@@ -13,7 +13,7 @@ RUNNERS = ROOT/"wg_experiments/runners"
 VALIDATION = ROOT/"wg_experiments/validation"
 DAB = CONTEXT.parents[2]
 _VIEWS = {"runtime/catalog.py","runtime/parameters.py","runtime/readable.py"}
-_BUILD_FUNCTIONS = {"_worker","_environment","_sources","_verify","_workspace","fingerprint"}
+_BUILD_FUNCTIONS = {"_worker","_build_signature","_environment","_sources","_verify","_workspace","fingerprint"}
 
 
 def _digest(value):
@@ -62,6 +62,7 @@ def versions(target,view=None):
     from witnessgraph.config import EXECUTOR_CONFIG
     from witnessgraph.induction.client import MODEL
     from witnessgraph.induction.policies import POLICY_SHA256,POLICY_VERSION
+    from witnessgraph.v16_flags import modules
     phase = RUNNERS/"phase3.py"
     runner = RUNNERS/f"eval_27b_{target}.py"
     core = ROOT/"witnessgraph"
@@ -98,7 +99,7 @@ def versions(target,view=None):
     code = dict(build=build,solver=solver,scorer=_files([*scoring,runner,RUNNERS/"common.py"]),
                 launchers=_files([phase,Path(__file__),runner]))
     config = dict(build=dict(target=target,model=MODEL,policy=POLICY_VERSION,policy_sha256=POLICY_SHA256,
-                             executor=json.loads(canonical_json(EXECUTOR_CONFIG))),
+                             executor=json.loads(canonical_json(EXECUTOR_CONFIG)),v16_modules=sorted(modules())),
                   solver=dict(target=target),scorer=dict(target=target))
     if target=="dab":
         from .eval_27b_dab import SOLVER_CONFIG

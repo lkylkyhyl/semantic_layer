@@ -160,7 +160,7 @@ def _evaluate(args,arm,info,layer,tasks,hashes,route):
         raise PermissionError("linked database")
     revisions = {k:args.versions[k] for k in ("solver_revision","scorer_revision")}
     revisions["build_revision"] = info.get("build_revision","legacy-unversioned")
-    solve_key = fingerprint(revisions["solver_revision"],info["snapshot_id"],file_hash(db),hashes)
+    solve_key = fingerprint(revisions["build_revision"],revisions["solver_revision"],info["snapshot_id"],file_hash(db),hashes)
     rev = fingerprint(solve_key,revisions["scorer_revision"])
     log = args.out_dir/"records.jsonl"
     ids = {str(t["task_id"]) for t in tasks}
@@ -243,6 +243,10 @@ def _contract(args,arm):
         raise ValueError("pin the contract.json of a released DAB build")
     directory = path.parents[3]
     info = json.loads((directory/"build.json").read_bytes())
+    from witnessgraph.v16_flags import modules
+    recorded = info.get("build_options",{}).get("v16_modules")
+    if recorded is not None and recorded!=sorted(modules()):
+        raise ValueError("pinned contract has mismatched WG_V16_MODULES")
     if ((info["target"],info["arm"],info["unit"])!=("dab",arm,"context")
             or info["degraded"] or info["manifest"]!=_sources("dab","context").manifest_hash
             or path.parent!=_verify(directory,info)):
