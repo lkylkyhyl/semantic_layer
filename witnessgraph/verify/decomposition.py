@@ -1,5 +1,6 @@
 """Independent checks of subject projection, reference and incidence witnesses."""
-from ..ir import Completeness, EvidenceState
+from ..ir import Backbone, Completeness, EvidenceState
+from ..v16_flags import enabled
 from .indexes import qi
 
 
@@ -46,14 +47,16 @@ def owns(bundle, keys, attrs, verified):
     return attrs <= owners
 
 
-def verified_reference(index, view, *, declared_incidence=False):
-    """Require full scope except for observed incidence on an exact DDL edge."""
+def verified_reference(index, view, *, declared_incidence=False, observed_incidence=False):
+    """Only explicit incidence checks may rely on sampled references."""
+    if observed_incidence and not enabled("ma"):
+        return False
     levels = {index.objects[s].completeness for s in view.sources}
     if view.guard or not levels <= {Completeness.COMPLETE,Completeness.SAMPLE}:
         return False
     level,state = Completeness.COMPLETE,EvidenceState.VERIFIED_INSTANCE
     if Completeness.SAMPLE in levels:
-        if not declared_incidence:
+        if not (declared_incidence or observed_incidence):
             return False
         level,state = Completeness.SAMPLE,EvidenceState.SUPPORTED
     pairs = index.pairs(view)
@@ -71,7 +74,24 @@ def verified_reference(index, view, *, declared_incidence=False):
                 or ev.completeness != level or fact.get("columns") != cols
                 or fact.get("guard") or fact.get("right") != right):
             return False
+        if observed_incidence and test=="IND" and ev.support!=(index.rows.get(left),)*2:
+            return False
     ind,counts = index.inclusion(view),index.fact(view,"KEY_FREQ")
+    if observed_incidence:
+        # The selected relationship carries just its own observations. Its
+        # slot may also contain evidence from competing, unselected joins.
+        slot = index.objects.get(dict(view.slots).get("join_key"))
+        if (not slot or slot.kind!="join_key" or slot.selected not in slot.domain
+                or slot.selected=="OFF" or slot.backbone!=Backbone.DETERMINED
+                or not set(view.evidence)<=set(slot.evidence)):
+            return False
+        if (view.sources!=(left,right) or left==right or not index.rows.get(left)
+                or ind.get("kind")!="STRICT_FK" or ind.get("source_nulls")!=0
+                or ind.get("target_nulls")!=0 or ind.get("non_null_rows")!=index.rows[left]
+                or ind.get("orphans")!=0 or counts.get("zero")!=0 or counts.get("multi")!=0):
+            return False
+        if any(index.objects[k].test=="DDL_FK" for k in view.evidence):
+            declared_incidence = True
     if declared_incidence:
         ddl = [index.objects[k] for k in view.evidence if index.objects[k].test=="DDL_FK"]
         if (len(ddl)!=1 or ddl[0].state!=EvidenceState.DECLARED

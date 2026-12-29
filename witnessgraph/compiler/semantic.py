@@ -1390,11 +1390,84 @@ def _partial_guards(index,condition):
             yield field,tuple(view.id for view,_ in items) if uncertain else ()
 
 
+def _binary_roles(index,view,fields):
+    """REIFY and COLLAPSE carry the same left-deep physical join tree."""
+    roles = dict(view.roles)
+    if len(view.sources)!=3 or set(roles)!={"via","endpoint0","endpoint1"}:
+        return
+    outer = index.objects[view.q]
+    if outer.op!="JOIN":
+        return
+    inner = index.objects[outer.args[1]]
+    if (inner.op!="JOIN" or inner.args[1]!=index.objects[roles["via"]].q
+            or inner.args[2]!=index.objects[roles["endpoint0"]].q
+            or outer.args[2]!=index.objects[roles["endpoint1"]].q):
+        return
+    left,right = index.join_pairs(inner.id),index.pairs(view)
+    source = view.sources[0]
+    columns = [x.id for x,_ in (*left,*right)]
+    # ProgramIndex.fields only indexes sources with an ENTITY_PROJECTION.
+    # Check every physical field, including unpublished and boolean payloads.
+    if len(columns)==len(set(columns)) and set(columns)==fields.get(source):
+        return left,right
+
+
+def _observed_pair(index,view,pair,entity,links):
+    """Prove uniqueness and total, single-valued incidence on the observed bag."""
+    source = view.sources[0]
+    rows = index.rows.get(source)
+    level = index.objects[source].completeness
+    if (not rows or level not in (Completeness.SAMPLE,Completeness.COMPLETE)
+            or not entity or entity.guard or len(links)!=2):
+        return
+    roles = dict(view.roles)
+    if entity.q!=index.objects[roles["via"]].q:
+        return
+    columns = {x.name for side in pair for x,_ in side}
+    identity = index.objects.get(dict(entity.slots).get("identity"))
+    if not identity or identity.kind!="identity":
+        return
+    state = EvidenceState.SUPPORTED if level==Completeness.SAMPLE else EvidenceState.VERIFIED_INSTANCE
+    # Discovery emits minimal UCCs, possibly a strict subset of the two roles.
+    # The incidence checks below independently exclude nulls in *all* roles.
+    for key in identity.evidence:
+        ev = index.objects[key]
+        if (ev.test=="UCC" and ev.root==source and ev.completeness==level and ev.state==state
+                and ev.support==(rows,rows) and (ucc:=json.loads(ev.claim)) and set(ucc)<=columns):
+            break
+    else:
+        return
+    proof = [key]
+    for i,side in enumerate(pair):
+        target = view.sources[i+1]
+        matches = [v for v in links if v.sources==(source,target) and index.pairs(v)==side]
+        if len(matches)!=1:
+            return
+        link, = matches
+        if (dict(link.roles)!={"src":roles["via"],"dst":roles[f"endpoint{i}"]}
+                or not verified_reference(index,link,observed_incidence=True)):
+            return
+        proof.extend(link.evidence)
+    return tuple(proof)
+
+
 def burr_views(graph,model,coverage,reasons,*,ledger=None):
     from .burr import (_COLUMN, bind_identity, bridge, class_map, participant_bridge,
                        publication_role, reference_columns)
     from ..ir import SourceBindingKind as Binding
     index = ProgramIndex(graph)
+    ma = enabled("ma")
+    if ma:
+        physical,entities,outgoing = {},{},{}
+        pending,observations = {},{}
+        for obj in graph.objects:
+            if isinstance(obj,FieldRef):
+                physical.setdefault(obj.owner,set()).add(obj.id)
+        for view in index.views:
+            if view.kind=="entity":
+                entities[view.sources[0]] = view
+            elif view.kind=="relationship":
+                outgoing.setdefault(view.sources[0],[]).append(view)
     classes = {c["name"]:c for c in model["classes"]}
     names = {}
     for key in classes:
@@ -1664,7 +1737,17 @@ def burr_views(graph,model,coverage,reasons,*,ledger=None):
                 reason = "guard lacks role evidence, an exact literal or a valid subject identity"
         elif v.kind=="association":
             state,reason = Loss.STRUCTURAL_LOSS,"association reified with physical endpoint maps"
-            if not v.guard and index.selected(v,"association")=="REIFY":
+            mode = None if v.guard else index.selected(v,"association")
+            if ma and mode=="REIFY" and (pair:=_binary_roles(index,v,physical)):
+                source = v.sources[0]
+                proof = _observed_pair(index,v,pair,entities.get(source),outgoing.get(source,()))
+                if proof:
+                    # Preserve a directed role's orientation without emitting a second path.
+                    directed = next(index.participant_paths(v),None)
+                    if directed:
+                        pair = tuple(index.pairs(link) for link in directed)
+                    pending[parent] = v,pair,proof
+            elif mode=="REIFY":
                 for number,(left,right) in enumerate(index.participant_paths(v)):
                     a,b = index.pairs(left),index.pairs(right)
                     src,dst = table(a[0][1].owner)+"_map",table(b[0][1].owner)+"_map"
@@ -1678,7 +1761,10 @@ def burr_views(graph,model,coverage,reasons,*,ledger=None):
                         if ledger is not None:
                             ledger.setdefault(v.id,{}).setdefault("participant_paths",[]).append(path["mapping_id"])
                         state,reason = Loss.RENAMED,None
-            if not v.guard and index.selected(v,"association")=="COLLAPSE":
+            elif ma and mode=="COLLAPSE":
+                first = index.objects[v.q].args[1]
+                pending[parent] = v,(index.join_pairs(first),index.pairs(v)),()
+            elif mode=="COLLAPSE":
                 first = index.objects[v.q].args[1]
                 left,right = index.join_pairs(first),index.join_pairs(v.q)
                 src,dst = table(left[0][1].owner)+"_map",table(right[0][1].owner)+"_map"
@@ -1760,10 +1846,59 @@ def burr_views(graph,model,coverage,reasons,*,ledger=None):
         else:
             retained.append(prop)
     model["data_properties"] = retained
+    if ma:
+        # Only the final projection knows all incoming links, retargeted joins,
+        # guarded subclasses and literals that must stay on the row subject.
+        for parent,(v,pair,proof) in pending.items():
+            if parent not in classes:
+                continue
+            name = parent.removesuffix("_map")
+            concept = classes[parent]["class"]
+            src,dst = (table(side[0][1].owner)+"_map" for side in pair)
+            if (len({src,dst,parent})!=3 or src not in classes or dst not in classes
+                    or classes[parent].get("condition") or classes[parent].get("subClassOf")
+                    or any(concept in c.get("subClassOf",()) for c in model["classes"])
+                    or any(r.get("refersToClassMap")==parent for r in rels)):
+                continue
+            left,right = ([(attr(a),attr(b)) for a,b in side] for side in pair)
+            expected = {(target,tuple(a+" = "+b for a,b in side))
+                        for target,side in ((src,left),(dst,right))}
+            edges = [r for r in rels if r["belongsToClassMap"]==parent]
+            if (len(edges)!=2 or any(r.get("condition") for r in edges)
+                    or {(r.get("refersToClassMap"),tuple(r.get("join",()))) for r in edges}!=expected):
+                continue
+            # Native COLLAPSE already assigned its key columns to the path.
+            # A REIFY override may never withdraw a retained literal.
+            consumed = set() if proof else {a for a,b in left+right}
+            attrs = [p for p in retained if p["belongsToClassMap"]==parent]
+            if any(p["column"] not in consumed for p in attrs):
+                continue
+            tag = "wg_"+v.id[-14:]
+            path = participant_bridge(tag,index.name(v,"via_"+name),src,dst,left,right)
+            if not path:
+                continue
+            rels[:] = [r for r in rels if r["belongsToClassMap"]!=parent]
+            model["classes"].remove(classes.pop(parent))
+            rels.append(path)
+            for prop in attrs:
+                retained.remove(prop)
+            # The physical joins are gone, including for roles already
+            # classified as references during literal publication.
+            for col,_ in left+right:
+                coverage[col],reasons[col] = Loss.STRUCTURAL_LOSS,"column represented by a guard or association"
+            for edge in edges:
+                key = edge["mapping_id"]
+                coverage[key],reasons[key] = Loss.STRUCTURAL_LOSS,"foreign key represented by selected topology"
+            coverage[name],reasons[name] = Loss.STRUCTURAL_LOSS,"association represented by its endpoint bridge"
+            coverage[v.id] = Loss.RENAMED
+            reasons.pop(v.id,None)
+            if ledger is not None:
+                ledger[v.id] = dict(participant_paths=[tag])
+                observations[v.id] = proof
     if ledger is not None:
         from .publication import annotate
         for v in index.views:
             row = ledger.setdefault(v.id,{})
             row.update(kind=v.kind,terminal=coverage[v.id].value,reason=reasons.get(v.id))
-            annotate(index,v,row)
+            annotate(index,v,row,projection_evidence=observations.get(v.id,()) if ma else ())
     _unmapped(graph,coverage,reasons)

@@ -3,6 +3,7 @@ from enum import StrEnum
 import json
 
 from ..ir import Backbone, Completeness, EvidenceState
+from ..v16_flags import enabled
 
 
 class Publication(StrEnum):
@@ -36,11 +37,15 @@ def publication_level(evidence, *, grounded, invariant, represented):
     return Publication.SNAPSHOT_OBSERVED
 
 
-def annotate(index, view, row):
+def annotate(index, view, row, *, projection_evidence=()):
     """Never use the terminal (physical coverage) as proof of semantic identity."""
     from .base import Loss
 
     evidence = [index.objects[k] for k in view.evidence]
+    if projection_evidence and enabled("ma") and view.kind=="association":
+        # A projected participant path can be supported by the identity and
+        # incidence witnesses even when the native view has no path claim.
+        evidence.extend(index.objects[k] for k in projection_evidence)
     slots = {role:index.objects[s] for role,s in view.slots}
     determinate = all(s.backbone == Backbone.DETERMINED for role,s in slots.items()
                       if s.kind != "annotation" and role != "cardinality")
