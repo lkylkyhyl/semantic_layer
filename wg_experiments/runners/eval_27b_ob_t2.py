@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 from collections import defaultdict, deque
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from contextlib import ExitStack
 import csv
 import hashlib
 import http.client
@@ -189,7 +190,7 @@ def _tool_code(call):
     return args["code"]
 
 
-def _dispatch_tool(call, work, lake, *, turn, final):
+def _dispatch_tool(call, work, lake, *, turn, final, session=None):
     """One transport and execution contract for every turn, including the guard."""
     fn = call.get("function")
     entry = dict(turn=turn, final=final, tool_call_id=call["id"],
@@ -198,10 +199,27 @@ def _dispatch_tool(call, work, lake, *, turn, final):
                  exit_code=None, timed_out=False, stdout="", stderr="",
                  stdout_truncated=False, stderr_truncated=False)
     try:
-        code = _tool_code(call)
+        if (session is not None and isinstance(entry["name"], str) and entry["name"] in session.names
+                and call.get("type", "function") == "function"):
+            args = fn.get("arguments", {})
+            if isinstance(args, str):
+                args = _strict_json(args)
+            if not isinstance(args, dict):
+                raise ValueError("expected an argument object")
+            code = None
+        else:
+            code = _tool_code(call)
     except (ValueError, RecursionError) as exc:
         entry.update(parse_status="error", stderr=f"Tool argument error: {exc}"[:_STDERR_LIMIT])
     else:
+        if code is None:
+            text = session.call(entry["name"], args)
+            event = session.events[-1]
+            # Deliver the full bounded MCP response. Only the ledger preview is clipped.
+            entry.update(isolation="mcp_stdio", execution_status="error" if event["is_error"] else "ok",
+                         response_sha256=event["sha256"], stdout=text[:_STDOUT_LIMIT],
+                         truncated=len(text)>_STDOUT_LIMIT, stdout_truncated=len(text)>_STDOUT_LIMIT)
+            return dict(role="tool", tool_call_id=call["id"], content=text), entry
         try:
             entry.update(_exec_python_in_workdir(code, work, timeout_s=_TOOL_TIMEOUT, read_lake=lake))
             if entry["isolation"] == "failed":
@@ -1077,6 +1095,7 @@ def _valid_trace(rec, max_turns):
             or sum(t["completion_tokens"] for t in turns) != usage["output_tokens"]):
         return False
     isolated = 0
+    semantic = []
     for entry, (event, cid) in zip(trace, expected):
         if (any(entry[k] != event[k] for k in ("turn", "final", "prompt_digest"))
                 or entry["tool_call_id"] != cid
@@ -1093,11 +1112,22 @@ def _valid_trace(rec, max_turns):
                     or entry["isolation"] != "not_executed" or not entry["stderr"]):
                 return False
             continue
+        if entry["isolation"] == "mcp_stdio":
+            if (entry["parse_status"] != "ok" or entry["final"] or entry["name"] not in rec["controller_config"]["mcp"]["names"]
+                    or code is not None or entry["timed_out"] or status not in ("ok", "error")):
+                return False
+            semantic.append((entry["name"], entry["response_sha256"], status == "error"))
+            continue
         if (entry["parse_status"] != "ok" or entry["name"] != "run_python" or type(code) is not int
                 or entry["isolation"] != "landlock" or entry["timed_out"] and code != 124
                 or status != ("timeout" if entry["timed_out"] else "error" if code else "ok")):
             return False
         isolated += 1
+    if "mcp" in rec["controller_config"]:
+        from .revisions import intact
+        events = rec["mcp"]["events"]
+        if not intact(rec) or semantic != [(e["name"], e["sha256"], e["is_error"]) for e in events]:
+            return False
     return (rec["isolation"] == dict(landlock=isolated, failed=0)
             and rec["post_hoc_audit"] == "not_run" and rec["audit_clean"] is None
             and (not trace or trace[-1]["answer_validation"] == rec["answer_validation"])
@@ -1166,7 +1196,7 @@ Write one JSON object to `./out/<qid>.json` with the exact `"id": "<qid>"` and a
 Do not round unless the question requests it. Write only under `./out/`. Verify the files in Python before replying `DONE`."""
 
 
-def _run_turns(client, messages, questions, work, lake, max_turns):
+def _run_turns(client, messages, questions, work, lake, max_turns, session=None):
     """Keep the final write guard inside the same metered and validated loop."""
     trace, turns = [], []
     usage = dict(input_tokens=0, uncached_input_tokens=0, output_tokens=0, calls=0, failed_calls=0)
@@ -1180,13 +1210,16 @@ def _run_turns(client, messages, questions, work, lake, max_turns):
             messages.append(dict(role="user", content=("FINAL STEP. " if final else "") +
                 f"Delivery checks failed for {json.dumps(errors, ensure_ascii=False)}. "
                 "Use run_python to compute and write the required valid JSON and any required CSV with a header now."))
-        event = dict(turn=turn, final=final, prompt_digest=fingerprint(messages, _TOOL_RUN_PYTHON),
+        tools = [_TOOL_RUN_PYTHON]
+        if session is not None and not final:
+            tools.extend(session.functions)
+        event = dict(turn=turn, final=final, prompt_digest=fingerprint(messages, *tools),
                      tool_call_ids=[])
         turns.append(event)
         usage["calls"] += 1
         prompt = completion = 0
         try:
-            resp = client.complete(messages, tools=[_TOOL_RUN_PYTHON], **_COMPLETION_OPTIONS)
+            resp = client.complete(messages, tools=tools, **_COMPLETION_OPTIONS)
             if not isinstance(resp, dict):
                 raise ValueError("Missing model response")
             prompt, completion = _token_counts(resp)
@@ -1232,7 +1265,8 @@ def _run_turns(client, messages, questions, work, lake, max_turns):
             assistant["tool_calls"].append(call)
         messages.append(assistant)
         for call in assistant["tool_calls"]:
-            observation, entry = _dispatch_tool(call, work, lake, turn=turn, final=final)
+            observation, entry = _dispatch_tool(call, work, lake, turn=turn, final=final,
+                                                session=None if final else session)
             validation = _validate_delivery(work/"out", questions)
             entry["answer_validation"] = validation
             entry["prompt_digest"] = event["prompt_digest"]
@@ -1286,6 +1320,7 @@ def _solve_batch(
     endpoint_url: str,
     max_turns: int = 8,
     run_revision: str | None = None,
+    *, mcp: bool = False,
 ) -> dict:
     if str(O) not in sys.path:
         sys.path.insert(0, str(O))
@@ -1296,9 +1331,9 @@ def _solve_batch(
             or any(not q["qid"] or Path(q["qid"]).name != q["qid"] for q in batch_qs)):
         raise ValueError("Expected a nonempty batch with safe output names")
     SCRATCH_T2.mkdir(parents=True, exist_ok=True)
-    work = Path(tempfile.mkdtemp(prefix=f"t2_{dataset}_{unit}_", dir=str(SCRATCH_T2)))
-    t0 = perf_counter()
-    try:
+    with ExitStack() as stack:
+        work = Path(stack.enter_context(tempfile.TemporaryDirectory(prefix=f"t2_{dataset}_{unit}_", dir=SCRATCH_T2)))
+        t0 = perf_counter()
         (work / "out").mkdir(parents=True, exist_ok=True)
         unit_lake = LAKES / dataset / unit
         os.symlink(unit_lake, work / "lake")
@@ -1314,8 +1349,27 @@ def _solve_batch(
         (work / "tasks.json").write_text(json.dumps(tasks_payload, ensure_ascii=False, indent=2), encoding="utf-8")
         combined_q_text = " ".join(q["question"] for q in batch_qs)
 
-        preview = _ontology_preview(work / "ontology", onto_files, combined_q_text,
-                                    max_chars=_ANSWER_PREVIEW_CHARS)
+        session = None
+        config = _controller_config(max_turns)
+        tools = [_TOOL_RUN_PYTHON]
+        if mcp and ontology_spec.startswith("pred:"):
+            from .mcp_ontology import ontology_contract
+            from .mcp_tools import connect
+            from .revisions import mcp_sources
+            if onto_status != "pred_ok":
+                raise ValueError("MCP requires a valid predicted T1 agent view")
+            private = Path(stack.enter_context(tempfile.TemporaryDirectory(dir=SCRATCH_T2)))
+            contract = private / "contract.json"
+            save(contract, ontology_contract(work/"ontology", onto_files))
+            session = stack.enter_context(connect(contract))
+            tools.extend(session.functions)
+            config["mcp"] = dict(**session.identity, names=sorted(session.names),
+                                 revision=fingerprint(mcp_sources("ob_t2")))
+            preview = (session.instructions + " Use these tools first for field names and physical bindings. "
+                       "The same sanitized definitions are in ./ontology/. Verify inferred metrics on ./lake/.")
+        else:
+            preview = _ontology_preview(work / "ontology", onto_files, combined_q_text,
+                                        max_chars=_ANSWER_PREVIEW_CHARS)
         user_prompt = (
             f"Dataset `{dataset}` | Lake unit `{unit}`\n"
             f"Files in `./lake/` include {_lake_overview(unit_lake)}\n\n"
@@ -1328,9 +1382,9 @@ def _solve_batch(
         rec = dict(model=_MODEL, run_revision=run_revision, ontology_spec=ontology_spec,
                    ontology_status=onto_status,
                    question_uids=[f"{q['dataset']}/{q['unit']}/{q['qid']}" for q in batch_qs],
-                   prompt_digest=fingerprint(messages, _TOOL_RUN_PYTHON),
+                   prompt_digest=fingerprint(messages, *tools),
                    ontology_digest=fingerprint({fn:_file_digest(work/"ontology"/fn) for fn in onto_files}),
-                   controller_config=_controller_config(max_turns))
+                   controller_config=config)
         rec["checkpoint_fingerprint"] = _checkpoint_digest(rec)
         cached = _completed_batch(run_dir, batch_qs, ontology_spec, max_turns, rec["checkpoint_fingerprint"])
         if cached is not None:
@@ -1338,7 +1392,7 @@ def _solve_batch(
 
         from dabstep_eval.llm import ChatClient
         client = ChatClient(endpoint_url=endpoint_url, enable_thinking=False, timeout=_MODEL_TIMEOUT)
-        usage, turns, trace, validation = _run_turns(client, messages, batch_qs, work, unit_lake, max_turns)
+        usage, turns, trace, validation = _run_turns(client, messages, batch_qs, work, unit_lake, max_turns, session)
         outcome = _outcome(usage, trace, validation, max_turns)
         if ans_dir.is_symlink():
             raise ValueError("Unexpected T2 checkpoint directory link")
@@ -1374,10 +1428,11 @@ def _solve_batch(
                    isolation=dict(landlock=sum(t["isolation"] == "landlock" for t in trace),
                                   failed=sum(t["isolation"] == "failed" for t in trace)),
                    usage_norm=_normalized_usage(usage))
+        if session is not None:
+            from .revisions import seal
+            rec = seal(dict(rec, mcp=session.record()))
         save(run_dir / "run.json", rec)
         return rec
-    finally:
-        shutil.rmtree(work, ignore_errors=True)
 
 
 def main() -> None:
@@ -1391,6 +1446,7 @@ def main() -> None:
 
     ap = argparse.ArgumentParser()
     ap.add_argument("--smoke", action="store_true")
+    ap.add_argument("--mcp", action="store_true", help="use stdio tools for the predicted ontology arm")
     ap.add_argument(
         "--ontologies",
         nargs="+",
@@ -1433,15 +1489,18 @@ def main() -> None:
     args.out_dir.mkdir(parents=True, exist_ok=True)
 
     done_cnt = 0
+    mcp_records = []
     incomplete = defaultdict(int)
     with ThreadPoolExecutor(max_workers=args.workers) as pool:
         futs = {
             pool.submit(_solve_batch, ds, unit, batch, onto, args.t1_dir, rdir, endpoint_url,
-                        args.max_turns): (ds, unit, onto)
+                        args.max_turns, mcp=args.mcp): (ds, unit, onto)
             for (ds, unit, batch, onto, rdir) in jobs
         }
         for fut in as_completed(futs):
             rec = fut.result()
+            if "mcp" in rec:
+                mcp_records.append({"mcp": rec["mcp"]})
             if rec["outcome"] in ("model_failure", "isolation_failure"):
                 incomplete[rec["outcome"]] += 1
             done_cnt += 1
@@ -1468,10 +1527,13 @@ def main() -> None:
     shutil.copy2(args.runs_dir / "eval.jsonl", args.out_dir / "eval.jsonl")
     shutil.copy2(args.runs_dir / "summary.md", args.out_dir / "summary.md")
     (args.out_dir / "official_paired_report.txt").write_text(off_proc.stdout, encoding="utf-8")
+    if args.mcp:
+        from .mcp_tools import statistics
     save(
         args.out_dir / "summary.json",
         {
             "n_questions": len(questions),
+            **({"mcp": statistics(mcp_records)} if args.mcp else {}),
             "model": _MODEL,
             "ontologies": args.ontologies,
             "t1_dir": str(args.t1_dir),

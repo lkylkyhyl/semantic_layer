@@ -57,11 +57,16 @@ def options(target):
     parser.add_argument("--out-dir",type=Path)
     if target=="dab":
         parser.add_argument("--split",choices=("open80","open200"),default="open80")
-        parser.add_argument("--view",choices=("raw","readable","readable_indexed","readable_compact"),default="readable_indexed")
+        parser.add_argument("--view",choices=("raw","readable","readable_indexed","readable_compact"))
+        parser.add_argument("--mcp",action="store_true",help="discover readable_compact tools over stdio")
         parser.add_argument("--contract-path",type=Path,help="verified released contract.json for a single arm")
     else:
         parser.add_argument("--split",choices=("dev","full"),default="dev")
     args = parser.parse_args()
+    if target=="dab":
+        if args.mcp and args.view not in (None,"readable_compact"):
+            parser.error("--mcp requires the readable_compact view")
+        args.view = args.view or ("readable_compact" if args.mcp else "readable_indexed")
     if not 1<=args.workers<=4 or len(set(args.arms))!=len(args.arms):
         parser.error("Use one to four workers and distinct arms")
     neural_on = os.environ.get("WG_NEURAL")=="1"
@@ -72,10 +77,12 @@ def options(target):
     from witnessgraph.induction.client import endpoints
     endpoints(args.base_url)
     suffix = target + ("_"+args.split+"_"+args.view if target=="dab" else ("_full" if args.split=="full" else "")) + ("_smoke" if args.smoke else "")
+    if target=="dab" and args.mcp:
+        suffix += "_mcp"
     sprint = "sprint4a" if target=="dab" else "sprint3"
     args.out_dir = _workspace(args.out_dir or ROOT/"wg_experiments/results"/sprint/suffix)
     args.out_dir.mkdir(parents=True,exist_ok=True)
-    args.versions = versions(target,getattr(args,"view",None))
+    args.versions = versions(target,getattr(args,"view",None),mcp=target=="dab" and args.mcp)
     return args
 
 

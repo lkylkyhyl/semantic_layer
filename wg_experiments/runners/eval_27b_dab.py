@@ -150,7 +150,7 @@ def _delivery(rows):
     return totals
 
 
-def _evaluate(args,arm,info,layer,tasks,hashes,route):
+def _evaluate(args,arm,info,layer,tasks,hashes,route,*,mcp=False):
     from dabstep_eval.llm import ChatClient
     from dabstep_eval.sandbox import DABstepWorkspace
     from witnessgraph.induction.client import MODEL
@@ -191,6 +191,9 @@ def _evaluate(args,arm,info,layer,tasks,hashes,route):
             worker.ws = DABstepWorkspace(context_dir=CONTEXT,duckdb_path=copy)
             worker.client = ChatClient(endpoint_url=endpoint+"/chat/completions",model=MODEL,
                                        enable_thinking=SOLVER_CONFIG["enable_thinking"],timeout=360.0)
+        if mcp:
+            from .mcp_dab import solve
+            return _grade(solve(task,worker.client,worker.ws,layer,SOLVER_CONFIG),task)
         return _grade(_solve(task,worker.client,worker.ws,layer),task)
 
     with TemporaryDirectory(dir=TMP,prefix="r4-") as tmp, ThreadPoolExecutor(max_workers=args.workers) as pool:
@@ -200,6 +203,8 @@ def _evaluate(args,arm,info,layer,tasks,hashes,route):
             try:
                 row = future.result()
             except Exception as exc:
+                if mcp:
+                    raise
                 row = dict(status="worker_error",error=f"{type(exc).__name__}: {exc}"[:400],
                            official_correct=False,audited_ext_correct=False,prediction="")
             row.update(arm=arm,task_id=task["task_id"],level=task["level"],revision=rev,view=args.view,
@@ -218,7 +223,7 @@ def _evaluate(args,arm,info,layer,tasks,hashes,route):
     tools = Counter()
     for row in rows:
         tools.update(row.get("tool_error_counts") or {})
-    return dict(split=args.split,view=args.view,overall=_accuracy(rows),
+    result = dict(split=args.split,view=args.view,overall=_accuracy(rows),
                 snapshot_id=info["snapshot_id"],task_digest=fingerprint(sorted(ids)),public_batches=hashes,
                 records_digest=fingerprint(sorted(r["record_sha256"] for r in rows)),
                 **{level:_accuracy([r for r in rows if r["level"].casefold()==level]) for level in ("easy","hard")},
@@ -231,6 +236,10 @@ def _evaluate(args,arm,info,layer,tasks,hashes,route):
                 tool_error_counts=dict(tools),tool_error_tasks=sum(bool(r.get("tool_error_counts")) for r in rows),
                 errors=sum(r["status"] not in OK for r in rows),catalog=info["validation"],resolve=resolve,
                 delivery=_delivery(rows),**build_stats([info]))
+    if mcp:
+        from .mcp_tools import statistics
+        result["mcp"] = statistics(rows)
+    return result
 
 
 def _contract(args,arm):
@@ -268,13 +277,14 @@ def main():
         doc = json.loads((path/"contract.json").read_bytes())
         if {s["name"] for s in doc["sources"]}!=set(PUBLIC):
             raise ValueError("context inventory changed")
-        ready[arm] = info,catalog(WitnessGraphLayer(doc,view=args.view))
+        layer = path/"contract.json" if args.mcp else catalog(WitnessGraphLayer(doc,view=args.view))
+        ready[arm] = info,layer
     # First and only entry into the public task reader, after every requested arm passed G9.
     tasks,hashes = _open_tasks(args.split,args.smoke)
     sys.path.insert(0,str(DATA.parents[1]))
     urllib.request.install_opener(direct_opener())
     route = lru_cache(maxsize=1)(lambda:discover_endpoint(args.base_url))
-    finish(args,{arm:_evaluate(args,arm,info,layer,tasks,hashes,route)
+    finish(args,{arm:_evaluate(args,arm,info,layer,tasks,hashes,route,mcp=args.mcp)
                  for arm,(info,layer) in ready.items()})
 
 

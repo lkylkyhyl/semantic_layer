@@ -1020,6 +1020,7 @@ def _solve_one_task(
     endpoint_url: str,
     wg_card: dict | None,
     max_turns: int = 8,
+    *, session=None,
 ) -> dict:
     from dabstep_eval.llm import ChatClient
 
@@ -1028,10 +1029,15 @@ def _solve_one_task(
     schema_txt = _schema_briefing(sqlite_path, task["question"], evidence)
     ev_block = f"\n\n## External Knowledge / Evidence\n{evidence}" if evidence else ""
     wg_txt = ""
-    if arm == "wg_27b_auto" and wg_card is not None:
+    if session is not None:
+        wg_txt = ("\n\n## WitnessGraph tools\nUse the read-only tools before writing SQL. "
+                  "Inspect relevant joins to check grain and keys. " + session.instructions)
+    elif arm == "wg_27b_auto" and wg_card is not None:
         wg_txt = "\n\n" + _format_semantic_card(wg_card, task["question"], evidence)
 
     tools = [_TOOL_RUN_SQL, _TOOL_SUBMIT_SQL]
+    if session is not None:
+        tools.extend(session.functions)
     sys_prompt = (
         "You are an expert SQLite data analyst.\n"
         "Rules:\n"
@@ -1096,6 +1102,10 @@ def _solve_one_task(
                 fargs = json.loads(raw_args) if isinstance(raw_args, str) else raw_args
             except Exception:
                 fargs = {}
+            if session is not None and fn in session.names:
+                text = session.call(fn, fargs)
+                messages.append(dict(role="tool", tool_call_id=tc.get("id", f"tc_{turn}"), content=text))
+                continue
             q_sql = _clean_sql_text(str(fargs.get("sql") or ""))
 
             if fn == "submit_sql":
@@ -1159,6 +1169,18 @@ def _solve_one_task(
         "elapsed_s": round(perf_counter() - t0, 3),
         "usage": {"calls": calls, "prompt_tokens": total_ptok, "completion_tokens": total_ctok},
     }
+
+
+def _solve_mcp_task(task, arm, endpoint_url, contract, max_turns):
+    from .mcp_tools import connect
+    start = perf_counter()
+    path, table_map = contract
+    with connect(path, table_map=table_map) as session:
+        setup = perf_counter() - start
+        result = _solve_one_task(task, arm, endpoint_url, None, max_turns, session=session)
+        result["mcp"] = dict(**session.record(), setup_s=round(setup, 3))
+    result["elapsed_s"] = round(result["elapsed_s"] + setup, 3)
+    return result
 
 
 def _paired_perm_p(xs: list[float], ys: list[float], n_perm: int = 10000, seed: int = 42) -> float:
@@ -1256,6 +1278,7 @@ def main() -> None:
     ap.add_argument("--worker-sampled")
     ap.add_argument("--worker-build-dir", type=Path)
     ap.add_argument("--smoke", action="store_true")
+    ap.add_argument("--mcp", action="store_true", help="use stdio MCP tools in the WitnessGraph arm")
     ap.add_argument("--arms", nargs="+", choices=("no_graph", "wg_27b_auto"), default=["no_graph", "wg_27b_auto"])
     ap.add_argument("--base-url", default="auto")
     ap.add_argument("--workers", type=int, default=10)
@@ -1281,6 +1304,7 @@ def main() -> None:
     print(f"[{args.bench}] Full tasks: {len(tasks)} across {len(dbs)} DBs | arms={args.arms}", flush=True)
 
     build_infos = []
+    contracts = {}
     wg_cards: dict[str, dict] = {}
     if "wg_27b_auto" in args.arms:
         for db_id, db_path in dbs:
@@ -1308,11 +1332,22 @@ def main() -> None:
             binfo = json.loads((bdir / "build.json").read_bytes())
             snap_out = _verify(bdir, binfo)
             build_infos.append(binfo)
-            wg_cards[db_id] = _extract_grain_fanout_card(snap_out / "contract.json", db_path, safe_to_orig)
+            if args.mcp:
+                table_map = {f"{name}.parquet": table for name, table in safe_to_orig.items()}
+                contracts[db_id] = snap_out / "contract.json", table_map
+            else:
+                wg_cards[db_id] = _extract_grain_fanout_card(snap_out / "contract.json", db_path, safe_to_orig)
 
     rec_file = args.out_dir / "records.jsonl"
     existing = records(rec_file) if rec_file.is_file() else []
-    done_map: dict[tuple[str, str], dict] = {(r["arm"], r["id"]): r for r in existing}
+    revision = None
+    if args.mcp:
+        from .phase3 import fingerprint
+        from .revisions import mcp_sources
+        revision = fingerprint(mcp_sources("fanout"), Path(__file__).read_text(), args.max_turns,
+                               [info["snapshot_id"] for info in build_infos])
+    done_map = {(r["arm"], r["id"]): r for r in existing
+                if r["arm"] == "no_graph" or r.get("mcp_revision") == revision}
 
     summary: dict = {"bench": args.bench, "n_tasks": len(tasks), "n_dbs": len(dbs)}
     if build_infos:
@@ -1320,17 +1355,21 @@ def main() -> None:
 
     arm_scores: dict[str, dict] = {}
     for arm in args.arms:
+        via_mcp = arm == "wg_27b_auto" and args.mcp
+        solve, inputs = (_solve_mcp_task, contracts) if via_mcp else (_solve_one_task, wg_cards)
         pending = [t for t in tasks if (arm, t["id"]) not in done_map]
         print(f"[{args.bench}:{arm}] {len(tasks)-len(pending)} cached, {len(pending)} pending", flush=True)
         solved_cnt = len(tasks) - len(pending)
         if pending:
             with ThreadPoolExecutor(max_workers=args.workers) as pool:
                 futs = {
-                    pool.submit(_solve_one_task, t, arm, endpoint_url, wg_cards.get(t["db_id"]), args.max_turns): t["id"]
+                    pool.submit(solve, t, arm, endpoint_url, inputs.get(t["db_id"]), args.max_turns): t["id"]
                     for t in pending
                 }
                 for fut in as_completed(futs):
                     rec = fut.result()
+                    if via_mcp:
+                        rec["mcp_revision"] = revision
                     with _WRITE_LOCK:
                         append(rec_file, rec)
                         done_map[(arm, rec["id"])] = rec
@@ -1339,6 +1378,9 @@ def main() -> None:
                             print(f"[{args.bench}:{arm}] solved {solved_cnt}/{len(tasks)}", flush=True)
 
         arm_recs = [done_map[(arm, t["id"])] for t in tasks]
+        if via_mcp:
+            from .mcp_tools import statistics
+            summary["mcp"] = statistics(arm_recs)
         sql_by_id = {r["id"]: r["sql"] for r in arm_recs}
         sc = _score_arm(args.bench, tasks, sql_by_id)
         sc["total_calls"] = sum(r["usage"]["calls"] for r in arm_recs)
