@@ -1,0 +1,72 @@
+[
+  {
+    "path": "wg_experiments/results/v1_3_step2_ablation/burr_dev20_core/summary.json",
+    "sha256": "c85def13793a7e4f1bd123effb79a2e4546a0897c83300e1112efb47d306bda0",
+    "arm": "wg_l0_full",
+    "build": "315aa7170a6cd8334a0a0a179c29921ca3dfed50d84834f67119ce3110305cb0",
+    "scorer": "2400245d44f7f1ed81086bb6e35c20db4231c45afec9fd93e9f6cc43fac8aae7",
+    "valid": 20,
+    "errors": 0,
+    "llm_calls": 0,
+    "neural_lakes": 0,
+    "seconds": 89.81212889123708,
+    "objective": null,
+    "macro_f1": 0.717825
+  },
+  {
+    "path": "wg_experiments/results/v1_3_step2_ablation/burr_dev20_qwen06b_bgererank/summary.json",
+    "sha256": "1fff996252d42aaca95a1022e084a56883d8f132059210afdd9d531b58499a46",
+    "arm": "wg_l0_full",
+    "build": "315aa7170a6cd8334a0a0a179c29921ca3dfed50d84834f67119ce3110305cb0",
+    "scorer": "2400245d44f7f1ed81086bb6e35c20db4231c45afec9fd93e9f6cc43fac8aae7",
+    "valid": 20,
+    "errors": 0,
+    "llm_calls": 0,
+    "neural_lakes": 12,
+    "seconds": 94.2085873419419,
+    "objective": null,
+    "macro_f1": 0.70845
+  },
+  {
+    "path": "wg_experiments/results/v1_3_step2_ablation/ob_dev18_core/summary.json",
+    "sha256": "f1e7536bea29130971ef15f8fad9384928d8056b5f1784ab8f9b2f6308274b8a",
+    "arm": "wg_l0_full",
+    "build": "d974dedd04d8f0f477222cb7d4433935ff1b64da81f29cf86ffb95dc6edfa09b",
+    "scorer": "2cd70ccf818c83879429438ff31892025c8add0d8cb7b67d07c0bf9b4a3c0541",
+    "valid": 18,
+    "errors": 0,
+    "llm_calls": 0,
+    "neural_lakes": 0,
+    "seconds": 329.28731013508514,
+    "objective": "0.220",
+    "macro_f1": null
+  },
+  {
+    "path": "wg_experiments/results/v1_3_step2_ablation/ob_dev18_qwen06b_bgererank/summary.json",
+    "sha256": "b1517922b21df9214688f2b10017d832ecf0c1a62749e5b1bd51a8ba5468394b",
+    "arm": "wg_l0_full",
+    "build": "ba15d1f33e9b735fee2bffcde19bf750c77a6436e6c58a871ce42449a2333ada",
+    "scorer": "2cd70ccf818c83879429438ff31892025c8add0d8cb7b67d07c0bf9b4a3c0541",
+    "valid": 18,
+    "errors": 0,
+    "llm_calls": 0,
+    "neural_lakes": 18,
+    "seconds": 323.87517662346363,
+    "objective": "0.219",
+    "macro_f1": null
+  },
+  {
+    "path": "wg_experiments/results/v1_3_full_pipeline/burr_dev20_qwen06b_qwen4b/summary.json",
+    "sha256": "eb7fc009d931550302ddfc13716808c6ff9b406eea9de1aaf073116814b652c9",
+    "arm": "wg_l0_full",
+    "build": "38a5accf7af7a55c404141e00c586aac1a11f7f5affa707124fc4250eeee8c20",
+    "scorer": "2400245d44f7f1ed81086bb6e35c20db4231c45afec9fd93e9f6cc43fac8aae7",
+    "valid": 20,
+    "errors": 0,
+    "llm_calls": 0,
+    "neural_lakes": 2,
+    "seconds": 91.7497326429002,
+    "objective": null,
+    "macro_f1": 0.71785
+  }
+]

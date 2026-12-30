@@ -1,0 +1,44 @@
+suite,unit,bit,kind,key,attr,source
+ob,bi-bench/103904845,1,role,['BrowserId'],,SourceRef:673fbb560a7ede5a5950c26d23b3a43a180fc05b7e00f1225a4c9e8730a1ec00
+ob,bi-bench/103904845,2,role,['CountryIsoCode'],,SourceRef:c22b8aae2542299f7f06f5cb0a591784625a540487f91fc74b1ffdef69d95ec1
+ob,bi-bench/103904845,3,role,['ContactId'],,SourceRef:673fbb560a7ede5a5950c26d23b3a43a180fc05b7e00f1225a4c9e8730a1ec00
+ob,bi-bench/103904845,4,attribute_owner,['CountryIsoCode'],PostalCode,SourceRef:c22b8aae2542299f7f06f5cb0a591784625a540487f91fc74b1ffdef69d95ec1
+ob,bi-bench/103904845,5,attribute_owner,['CountryIsoCode'],City,SourceRef:c22b8aae2542299f7f06f5cb0a591784625a540487f91fc74b1ffdef69d95ec1
+ob,bi-bench/103904845,6,attribute_owner,['CountryIsoCode'],OperatingSystemVersion,SourceRef:c22b8aae2542299f7f06f5cb0a591784625a540487f91fc74b1ffdef69d95ec1
+ob,bi-bench/103904845,7,attribute_owner,['ContactId'],EmailAddressUsed,SourceRef:673fbb560a7ede5a5950c26d23b3a43a180fc05b7e00f1225a4c9e8730a1ec00
+ob,bi-bench/103904845,8,attribute_owner,['CountryIsoCode'],EmailDomain,SourceRef:c22b8aae2542299f7f06f5cb0a591784625a540487f91fc74b1ffdef69d95ec1
+ob,bi-bench/120119190,1,role,['CountryRegionCode'],,SourceRef:21f4a85ce09ca2ceba4093083695ee74475c4c0372438e89a4ff80930a8cf9b4
+ob,bi-bench/120119190,2,attribute_owner,['CountryRegionCode'],SpanishCountryRegionName,SourceRef:21f4a85ce09ca2ceba4093083695ee74475c4c0372438e89a4ff80930a8cf9b4
+ob,bi-bench/120119190,3,attribute_owner,['CountryRegionCode'],FrenchCountryRegionName,SourceRef:21f4a85ce09ca2ceba4093083695ee74475c4c0372438e89a4ff80930a8cf9b4
+ob,bi-bench/120119190,4,attribute_owner,['CountryRegionCode'],EnglishCountryRegionName,SourceRef:21f4a85ce09ca2ceba4093083695ee74475c4c0372438e89a4ff80930a8cf9b4
+ob,bi-bench/159612708,1,role,['Initiative JIRA Key'],,SourceRef:8194529c7f652ec1a7feece376b0be50a98c7007cbd87dedb2115b336471c737
+ob,bi-bench/159612708,2,role,['DW Unique Issue ID'],,SourceRef:777717f086ef649beffc6da3b1772affd6e37d1b538597b5b719cc9d621f7b4f
+ob,bi-bench/159612708,3,role,['jira_issue_key_cd'],,SourceRef:777717f086ef649beffc6da3b1772affd6e37d1b538597b5b719cc9d621f7b4f
+ob,bi-bench/159612708,4,role,['DW Unique Issue ID'],,SourceRef:419f6265c49ee47b36f5212a45259a850d1ff8af7dc27e9d7d0d7d5a86a3c2cc
+ob,bi-bench/159612708,5,role,['jira_issue_key_cd'],,SourceRef:419f6265c49ee47b36f5212a45259a850d1ff8af7dc27e9d7d0d7d5a86a3c2cc
+ob,bi-bench/159612708,6,attribute_owner,['Initiative JIRA Key'],Initiative DWKey,SourceRef:8194529c7f652ec1a7feece376b0be50a98c7007cbd87dedb2115b336471c737
+ob,bi-bench/159612708,7,attribute_owner,['Initiative JIRA Key'],Initiative Summary,SourceRef:8194529c7f652ec1a7feece376b0be50a98c7007cbd87dedb2115b336471c737
+ob,bi-bench/168584084,1,role,['match_key'],,SourceRef:14c4e60038b443909320f77c1e8f205d089c53222aa83f99fe40a00ec396fbb3
+ob,bi-bench/168584084,2,role,['match_key'],,SourceRef:ca69219d4c789af3a768e6867dbc0e9baf4a5f6ba1a3182a4ef1a48f134385b3
+ob,bi-bench/168584084,3,role,['match_key'],,SourceRef:93c6bb680956a5cec26a05e4256e58e8082195660ebec248cc518772e874658f
+ob,bi-bench/168584084,4,role,['player_key'],,SourceRef:ca69219d4c789af3a768e6867dbc0e9baf4a5f6ba1a3182a4ef1a48f134385b3
+ob,bi-bench/296511271,1,role,['ID'],,SourceRef:d41b0edc7a5b8bf66a846ca948930404a94437e168096e4332bd52ce95734c64
+ob,bi-bench/296511271,2,attribute_owner,['ID'],Number,SourceRef:d41b0edc7a5b8bf66a846ca948930404a94437e168096e4332bd52ce95734c64
+ob,fdabench/professional_basketball,1,role,['lgID'],,SourceRef:3d3a7cea018a431e67f570ae3082ca89108b586a8d370749ebf4d2257932bc3f
+ob,fdabench/professional_basketball,2,role,['tmID'],,SourceRef:907e5efff6a3116a247d628e7a0a281fc3c8fd3e22aed4bc770908746b49d152
+ob,fdabench/professional_basketball,3,role,['tmID'],,SourceRef:9a932991b959927571ad498ea678c4d4a3ae1edb02b45756fd85d4e0addfd808
+ob,fdabench/professional_basketball,4,attribute_owner,['lgID'],award,SourceRef:3d3a7cea018a431e67f570ae3082ca89108b586a8d370749ebf4d2257932bc3f
+ob,fdabench/superstore,1,role,['Customer ID'],,SourceRef:bc200033c7377cf466b83ab1e93dda376d46b89ba6d6030946eb730a17abe84b
+ob,fdabench/superstore,2,role,['Product ID'],,SourceRef:bc200033c7377cf466b83ab1e93dda376d46b89ba6d6030946eb730a17abe84b
+burr,unit_002,1,role,['blkid'],,SourceRef:b58f9e3e8320cd0a066b7e95b7007878e62d355f9e85eef21bbb1ba30cf3f36c
+burr,unit_002,2,role,['lsunpdidlithostrat'],,SourceRef:2518b5d03a3a9721a75cf4bb999ad13fe0499109c327637e2d7e2b83babab700
+burr,unit_002,3,attribute_owner,['lsunpdidlithostrat'],lsuname,SourceRef:2518b5d03a3a9721a75cf4bb999ad13fe0499109c327637e2d7e2b83babab700
+burr,unit_002,4,attribute_owner,['blkid'],blklabel,SourceRef:b58f9e3e8320cd0a066b7e95b7007878e62d355f9e85eef21bbb1ba30cf3f36c
+burr,unit_023,1,role,['person_id_b'],,SourceRef:85e3a283696212c7c4280913ef01abdb14eb75c5788661ab91f8ba5ac6c58bfc
+burr,unit_023,2,role,['person_id_a'],,SourceRef:85e3a283696212c7c4280913ef01abdb14eb75c5788661ab91f8ba5ac6c58bfc
+burr,unit_023,3,attribute_owner,['person_id_a'],address_a,SourceRef:cac5bc00b34f28eb932fdebbf46a2cfb9a6e9ba669677287acadcd1ee73b80e4
+burr,unit_023,4,attribute_owner,['person_id_b'],address_b,SourceRef:cac5bc00b34f28eb932fdebbf46a2cfb9a6e9ba669677287acadcd1ee73b80e4
+burr,unit_048,1,role,['person_id_a'],,SourceRef:c7643b3a2db11eb17380cfdc90c9d409002add1293ea9af998e71f3b45a0c453
+burr,unit_048,2,role,['person_id_b'],,SourceRef:c7643b3a2db11eb17380cfdc90c9d409002add1293ea9af998e71f3b45a0c453
+burr,unit_048,3,attribute_owner,['person_id_b'],address_b,SourceRef:c7643b3a2db11eb17380cfdc90c9d409002add1293ea9af998e71f3b45a0c453
+burr,unit_048,4,attribute_owner,['person_id_a'],address_a,SourceRef:c7643b3a2db11eb17380cfdc90c9d409002add1293ea9af998e71f3b45a0c453

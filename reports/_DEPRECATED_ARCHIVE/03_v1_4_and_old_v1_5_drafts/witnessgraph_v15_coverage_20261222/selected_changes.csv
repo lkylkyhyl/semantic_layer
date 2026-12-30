@@ -1,0 +1,87 @@
+suite,unit,arm,kind,change,key,attrs
+ob,bi-bench/103904845,D,role,plus,['BrowserId'],['EmailDomain']
+ob,bi-bench/103904845,D,role,plus,['CountryIsoCode'],"['City', 'EmailDomain', 'OperatingSystemVersion', 'PostalCode']"
+ob,bi-bench/103904845,D,role,plus,['ContactId'],['EmailAddressUsed']
+ob,bi-bench/103904845,D,attribute_owner,plus,['CountryIsoCode'],PostalCode
+ob,bi-bench/103904845,D,attribute_owner,plus,['CountryIsoCode'],City
+ob,bi-bench/103904845,D,attribute_owner,plus,['CountryIsoCode'],OperatingSystemVersion
+ob,bi-bench/103904845,D,attribute_owner,plus,['ContactId'],EmailAddressUsed
+ob,bi-bench/103904845,D,attribute_owner,plus,['CountryIsoCode'],EmailDomain
+ob,bi-bench/103904845,DT,role,plus,['BrowserId'],['EmailDomain']
+ob,bi-bench/103904845,DT,role,plus,['CountryIsoCode'],"['City', 'EmailDomain', 'OperatingSystemVersion', 'PostalCode']"
+ob,bi-bench/103904845,DT,role,plus,['ContactId'],['EmailAddressUsed']
+ob,bi-bench/103904845,DT,attribute_owner,plus,['CountryIsoCode'],PostalCode
+ob,bi-bench/103904845,DT,attribute_owner,plus,['CountryIsoCode'],City
+ob,bi-bench/103904845,DT,attribute_owner,plus,['CountryIsoCode'],OperatingSystemVersion
+ob,bi-bench/103904845,DT,attribute_owner,plus,['ContactId'],EmailAddressUsed
+ob,bi-bench/103904845,DT,attribute_owner,plus,['CountryIsoCode'],EmailDomain
+ob,bi-bench/120119190,D,role,plus,['CountryRegionCode'],"['EnglishCountryRegionName', 'FrenchCountryRegionName', 'SpanishCountryRegionName']"
+ob,bi-bench/120119190,D,attribute_owner,plus,['CountryRegionCode'],SpanishCountryRegionName
+ob,bi-bench/120119190,D,attribute_owner,plus,['CountryRegionCode'],FrenchCountryRegionName
+ob,bi-bench/120119190,D,attribute_owner,plus,['CountryRegionCode'],EnglishCountryRegionName
+ob,bi-bench/120119190,DT,role,plus,['CountryRegionCode'],"['EnglishCountryRegionName', 'FrenchCountryRegionName', 'SpanishCountryRegionName']"
+ob,bi-bench/120119190,DT,attribute_owner,plus,['CountryRegionCode'],SpanishCountryRegionName
+ob,bi-bench/120119190,DT,attribute_owner,plus,['CountryRegionCode'],FrenchCountryRegionName
+ob,bi-bench/120119190,DT,attribute_owner,plus,['CountryRegionCode'],EnglishCountryRegionName
+ob,bi-bench/159612708,D,role,plus,['Initiative JIRA Key'],"['Initiative DWKey', 'Initiative Summary']"
+ob,bi-bench/159612708,D,attribute_owner,plus,['Initiative JIRA Key'],Initiative DWKey
+ob,bi-bench/159612708,D,attribute_owner,plus,['Initiative JIRA Key'],Initiative Summary
+ob,bi-bench/159612708,T,role,plus,['DW Unique Issue ID'],[]
+ob,bi-bench/159612708,T,role,plus,['jira_issue_key_cd'],[]
+ob,bi-bench/159612708,T,role,plus,['DW Unique Issue ID'],[]
+ob,bi-bench/159612708,T,role,plus,['jira_issue_key_cd'],[]
+ob,bi-bench/159612708,DT,role,plus,['Initiative JIRA Key'],"['Initiative DWKey', 'Initiative Summary']"
+ob,bi-bench/159612708,DT,role,plus,['DW Unique Issue ID'],[]
+ob,bi-bench/159612708,DT,role,plus,['jira_issue_key_cd'],[]
+ob,bi-bench/159612708,DT,role,plus,['DW Unique Issue ID'],[]
+ob,bi-bench/159612708,DT,role,plus,['jira_issue_key_cd'],[]
+ob,bi-bench/159612708,DT,attribute_owner,plus,['Initiative JIRA Key'],Initiative DWKey
+ob,bi-bench/159612708,DT,attribute_owner,plus,['Initiative JIRA Key'],Initiative Summary
+ob,bi-bench/168584084,T,role,plus,['match_key'],[]
+ob,bi-bench/168584084,T,role,plus,['match_key'],[]
+ob,bi-bench/168584084,T,role,plus,['match_key'],[]
+ob,bi-bench/168584084,T,role,plus,['player_key'],[]
+ob,bi-bench/168584084,DT,role,plus,['match_key'],[]
+ob,bi-bench/168584084,DT,role,plus,['match_key'],[]
+ob,bi-bench/168584084,DT,role,plus,['match_key'],[]
+ob,bi-bench/168584084,DT,role,plus,['player_key'],[]
+ob,bi-bench/296511271,D,role,plus,['ID'],['Number']
+ob,bi-bench/296511271,D,attribute_owner,plus,['ID'],Number
+ob,bi-bench/296511271,DT,role,plus,['ID'],['Number']
+ob,bi-bench/296511271,DT,attribute_owner,plus,['ID'],Number
+ob,fdabench/professional_basketball,D,role,plus,['lgID'],['award']
+ob,fdabench/professional_basketball,D,attribute_owner,plus,['lgID'],award
+ob,fdabench/professional_basketball,T,role,plus,['tmID'],[]
+ob,fdabench/professional_basketball,T,role,plus,['tmID'],[]
+ob,fdabench/professional_basketball,DT,role,plus,['lgID'],['award']
+ob,fdabench/professional_basketball,DT,role,plus,['tmID'],[]
+ob,fdabench/professional_basketball,DT,role,plus,['tmID'],[]
+ob,fdabench/professional_basketball,DT,attribute_owner,plus,['lgID'],award
+ob,fdabench/superstore,T,role,plus,['Customer ID'],[]
+ob,fdabench/superstore,T,role,plus,['Product ID'],[]
+ob,fdabench/superstore,DT,role,plus,['Customer ID'],[]
+ob,fdabench/superstore,DT,role,plus,['Product ID'],[]
+burr,unit_002,D,role,plus,['blkid'],['blklabel']
+burr,unit_002,D,role,plus,['lsunpdidlithostrat'],['lsuname']
+burr,unit_002,D,attribute_owner,plus,['lsunpdidlithostrat'],lsuname
+burr,unit_002,D,attribute_owner,plus,['blkid'],blklabel
+burr,unit_002,DT,role,plus,['blkid'],['blklabel']
+burr,unit_002,DT,role,plus,['lsunpdidlithostrat'],['lsuname']
+burr,unit_002,DT,attribute_owner,plus,['lsunpdidlithostrat'],lsuname
+burr,unit_002,DT,attribute_owner,plus,['blkid'],blklabel
+burr,unit_023,D,attribute_owner,plus,['person_id_a'],address_a
+burr,unit_023,D,attribute_owner,plus,['person_id_b'],address_b
+burr,unit_023,T,role,plus,['person_id_b'],[]
+burr,unit_023,T,role,plus,['person_id_a'],[]
+burr,unit_023,DT,role,plus,['person_id_b'],[]
+burr,unit_023,DT,role,plus,['person_id_a'],[]
+burr,unit_023,DT,attribute_owner,plus,['person_id_a'],address_a
+burr,unit_023,DT,attribute_owner,plus,['person_id_b'],address_b
+burr,unit_048,D,role,plus,['person_id_a'],['address_a']
+burr,unit_048,D,role,plus,['person_id_b'],['address_b']
+burr,unit_048,D,attribute_owner,plus,['person_id_b'],address_b
+burr,unit_048,D,attribute_owner,plus,['person_id_a'],address_a
+burr,unit_048,DT,role,plus,['person_id_a'],['address_a']
+burr,unit_048,DT,role,plus,['person_id_b'],['address_b']
+burr,unit_048,DT,attribute_owner,plus,['person_id_b'],address_b
+burr,unit_048,DT,attribute_owner,plus,['person_id_a'],address_a

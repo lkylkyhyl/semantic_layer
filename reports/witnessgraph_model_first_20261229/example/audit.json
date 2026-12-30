@@ -1,0 +1,250 @@
+{
+  "calls": 0,
+  "comparisons": 2,
+  "dab_hash": "f270d429b992947818a377c2e25da75353f7b50d3c941c945a0b8d309d8126a3",
+  "delivered": 1,
+  "gates": {
+    "G0": {
+      "objects": 53
+    },
+    "G1": {
+      "edges": 111
+    },
+    "G2": {
+      "manifest": "2edc0c96ec48438cf2390122e104135b947cb6a36de7fe9810c2bf3bb34b63ac"
+    },
+    "G3": "PASS",
+    "G4": "PASS",
+    "G5": {
+      "checks": [
+        [
+          "permits.csv",
+          "OBSERVED",
+          "6049d1bd23a130fb480b01daa6dc34a6cb5323690a37529de733aea30c0cf4d8"
+        ],
+        [
+          "ports.csv",
+          "OBSERVED",
+          "6049d1bd23a130fb480b01daa6dc34a6cb5323690a37529de733aea30c0cf4d8"
+        ],
+        [
+          "trips.csv",
+          "OBSERVED",
+          "6049d1bd23a130fb480b01daa6dc34a6cb5323690a37529de733aea30c0cf4d8"
+        ],
+        [
+          "DecisionSlot:c9cf68074dcd18712d35807b30455e656e8fcd7fc7f1c2d2510e46f02b53dca0",
+          "PASS",
+          "6049d1bd23a130fb480b01daa6dc34a6cb5323690a37529de733aea30c0cf4d8"
+        ],
+        [
+          "DecisionSlot:a35112d45adf4a623f9ebb58bd41db60b02021f8eff7a719cecc9c80dbae1498",
+          "PASS",
+          "6049d1bd23a130fb480b01daa6dc34a6cb5323690a37529de733aea30c0cf4d8"
+        ],
+        [
+          "DecisionSlot:c8f4333f49c1b2aef38743e50e4cfedd596dacb34a840e2bc019dcc273aeec3d",
+          "PASS",
+          "6049d1bd23a130fb480b01daa6dc34a6cb5323690a37529de733aea30c0cf4d8"
+        ],
+        [
+          "DecisionSlot:baba9c4ca2099a18de81dc9594bdcc7076bfacfbedfa9903f62130d8713c45f7",
+          "PASS",
+          "6049d1bd23a130fb480b01daa6dc34a6cb5323690a37529de733aea30c0cf4d8"
+        ]
+      ],
+      "explanations": {}
+    },
+    "G6": "PASS",
+    "G7": [
+      {
+        "n10": "EXACT",
+        "n14": "EXACT",
+        "n17": "EXACT",
+        "n22": "EXACT",
+        "n25": "EXACT",
+        "n37": "EXACT",
+        "n38": "EXACT",
+        "n40": "EXACT",
+        "n41": "EXACT",
+        "n42": "EXACT",
+        "n43": "EXACT",
+        "n44": "EXACT",
+        "n45": "EXACT",
+        "n46": "EXACT",
+        "n48": "EXACT",
+        "n52": "EXACT",
+        "n7": "EXACT"
+      }
+    ],
+    "G8": {
+      "dab": {
+        "complete": 17,
+        "executable": 15,
+        "maximum": 3623,
+        "p50": 899,
+        "p95": 3623,
+        "passed": true,
+        "roots": 17,
+        "sources": 3,
+        "truncation": 0
+      }
+    }
+  },
+  "issues": [],
+  "limits": {
+    "comparisons": 256,
+    "pairs": 256,
+    "proposals": 16,
+    "reply_bytes": 16384,
+    "request_bytes": 65536,
+    "rows": 100000,
+    "samples": 0
+  },
+  "manifest": "2edc0c96ec48438cf2390122e104135b947cb6a36de7fe9810c2bf3bb34b63ac",
+  "measured_pairs": 4,
+  "native_hash": "b68c77fa6045d0e36e1312dbf20311feb6e3e00e5d3afad00b124e432f2af825",
+  "proposals": [
+    {
+      "cardinality": "NU",
+      "dab": "n52",
+      "evidence": [
+        "Evidence:388f0ea5e0ce5eba9c76c3a904856808cc031674abe2bd4472e94f0a2a3f4e8b",
+        "Evidence:5c4e4826fdecd4174fe194abf3b988b84bfac7fb7c261207f90dd9cee5034ffa",
+        "Evidence:b9fa208633254958741618a8294069df77a921b2132106c5e562d7b57f5c0755"
+      ],
+      "executable": true,
+      "exposure": "CONDITIONAL",
+      "join": "j504da3eb3af85063",
+      "matched_rows": 10,
+      "native": "View:15a7004a33020a207a7a38666e0c54a9d65b0a939b3a682359d6c2b7d77245a4",
+      "role": "目的港提议",
+      "source": "FieldRef:25f494a61a761e79ea1651011098726224d3ae581acab692ead9e9f8501e3ac1",
+      "status": "DELIVERED",
+      "summary": {
+        "active_policies": {
+          "cardinality": "NU FIXED CARD_MAXENT_V1",
+          "join_key": "j504da3eb3af85063 FIXED STRUCTURAL_CHOICE",
+          "view_active": "ON FIXED"
+        },
+        "drift_warnings": [],
+        "expression": "trips INNER JOIN ports ON trips.mark = ports.glyph",
+        "grain": "ports row × trips row",
+        "provenance": [],
+        "sources_and_columns": {
+          "ports.csv": [
+            "glyph"
+          ],
+          "trips.csv": [
+            "mark"
+          ]
+        },
+        "unresolved_params": []
+      },
+      "target": "FieldRef:8009bb229d0a6bcac8a1be1a5c91766161388cdb91e7359707205dc111a2febd"
+    }
+  ],
+  "request_id": "7bf022b60e15ca8552e4520f0fcab069d452c0d2a3cf5f07af16b06d3ddeefa0",
+  "required_pairs": 4,
+  "scope": "6049d1bd23a130fb480b01daa6dc34a6cb5323690a37529de733aea30c0cf4d8",
+  "searches": {
+    "FieldRef:25f494a61a761e79ea1651011098726224d3ae581acab692ead9e9f8501e3ac1": {
+      "comparisons": [
+        {
+          "first_mismatch": 0,
+          "key": "FieldRef:b621592fc092db75017ea35893591cf87f0badc27796987cdc69cb7e55791a26",
+          "matched": 0,
+          "rows": 10,
+          "source": "FieldRef:735328b7851b694e884a56bcc8bf8745a87b528930392fb5310687439916074b",
+          "status": "DISAGREE",
+          "target": "FieldRef:dba8d15d0552d9acc05f480e55c539398eb23ada4a2ddbc66f5d692577177a48"
+        },
+        {
+          "first_mismatch": null,
+          "key": "FieldRef:8009bb229d0a6bcac8a1be1a5c91766161388cdb91e7359707205dc111a2febd",
+          "matched": 10,
+          "rows": 10,
+          "source": "FieldRef:735328b7851b694e884a56bcc8bf8745a87b528930392fb5310687439916074b",
+          "status": "AGREE",
+          "target": "FieldRef:9078190304e98e90930a8dfd5c69256e7a92326f3b746421fde0093c66ae2544"
+        }
+      ],
+      "probes": {
+        "FieldRef:8009bb229d0a6bcac8a1be1a5c91766161388cdb91e7359707205dc111a2febd": {
+          "declared": false,
+          "errors": [],
+          "kind": "STRICT_FK",
+          "matched_distinct": 5,
+          "max_fanout": 1,
+          "multi": 0,
+          "pairs": 10,
+          "rows": 10,
+          "source_distinct": 5,
+          "source_missing": 0,
+          "target_distinct": 5,
+          "target_missing": 0,
+          "target_rows": 5,
+          "zero": 0
+        },
+        "FieldRef:9078190304e98e90930a8dfd5c69256e7a92326f3b746421fde0093c66ae2544": {
+          "declared": false,
+          "errors": [
+            "TARGET_NOT_UNIQUE",
+            "ORPHANS",
+            "NOT_TOTAL_SINGLE_MATCH"
+          ],
+          "kind": "UNVERIFIED",
+          "matched_distinct": 0,
+          "max_fanout": 0,
+          "multi": 0,
+          "pairs": 0,
+          "rows": 10,
+          "source_distinct": 5,
+          "source_missing": 0,
+          "target_distinct": 3,
+          "target_missing": 0,
+          "target_rows": 5,
+          "zero": 10
+        },
+        "FieldRef:b621592fc092db75017ea35893591cf87f0badc27796987cdc69cb7e55791a26": {
+          "declared": false,
+          "errors": [],
+          "kind": "STRICT_FK",
+          "matched_distinct": 5,
+          "max_fanout": 1,
+          "multi": 0,
+          "pairs": 10,
+          "rows": 10,
+          "source_distinct": 5,
+          "source_missing": 0,
+          "target_distinct": 5,
+          "target_missing": 0,
+          "target_rows": 5,
+          "zero": 0
+        },
+        "FieldRef:dba8d15d0552d9acc05f480e55c539398eb23ada4a2ddbc66f5d692577177a48": {
+          "declared": false,
+          "errors": [
+            "TARGET_NOT_UNIQUE",
+            "ORPHANS",
+            "NOT_TOTAL_SINGLE_MATCH"
+          ],
+          "kind": "UNVERIFIED",
+          "matched_distinct": 0,
+          "max_fanout": 0,
+          "multi": 0,
+          "pairs": 0,
+          "rows": 10,
+          "source_distinct": 5,
+          "source_missing": 0,
+          "target_distinct": 3,
+          "target_missing": 0,
+          "target_rows": 5,
+          "zero": 10
+        }
+      },
+      "reason": "ATTRIBUTE_AGREEMENT",
+      "winner": "FieldRef:8009bb229d0a6bcac8a1be1a5c91766161388cdb91e7359707205dc111a2febd"
+    }
+  }
+}

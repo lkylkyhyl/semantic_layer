@@ -1,0 +1,506 @@
+diff -ruN -x __pycache__ -x '*.pyc' /data/workspace/yanmy/witnessgraph_v1/.snapshots/v13_pass1/witnessgraph/candidates/joins.py /data/workspace/yanmy/witnessgraph_v1/witnessgraph/candidates/joins.py
+--- /data/workspace/yanmy/witnessgraph_v1/.snapshots/v13_pass1/witnessgraph/candidates/joins.py	2026-12-20 18:34:36.170667352 +0800
++++ /data/workspace/yanmy/witnessgraph_v1/witnessgraph/candidates/joins.py	2026-12-20 18:58:18.553544459 +0800
+@@ -79,7 +79,7 @@
+     return any(k.declared and k.valid is not False and set(k.columns)<=set(names) for k in rel.keys)
+ 
+ 
+-def measure(left,right,pairs,*,declared=False,match="SIMPLE",reference=True):
++def measure(left,right,pairs,*,declared=False,match="SIMPLE",reference=True,fallback_alignment=0):
+     pairs = tuple(pairs)
+     a,b = tuple(zip(*pairs,strict=True))
+     if left.id==right.id and a==b:
+@@ -125,6 +125,8 @@
+     ctx = replace(left.context,completeness=level)
+     claim = (right.context.root,pairs,match)
+     alignment = max(_match(x,y,right.name,left.id==right.id) for x,y in pairs)
++    if not alignment and len(pairs)==1 and not declared:
++        alignment = _contained_role(a[0],b[0],right) or fallback_alignment
+     support = (stats.left_rows-stats.zero,stats.left_rows-stats.nulls) if stats else None
+     # A partial-null tuple refutes FULL on the referencing side alone.
+     if partial:
+@@ -178,6 +180,12 @@
+     return "".join(_parts(name))
+ 
+ 
++@lru_cache(maxsize=16384)
++def _compound(name):
++    word = "".join(tokens(name))
++    return word if word.endswith(("ss","us","is","ies")) else word.removesuffix("s")
++
++
+ def _contains(parts,needle):
+     width = len(needle)
+     return bool(width and any(parts[i:i+width]==needle for i in range(len(parts)-width+1)))
+@@ -206,14 +214,13 @@
+ @lru_cache(maxsize=32768)
+ def _match(source,target,table,self_ref):
+     x,y,t = _words(source),_words(target),_words(table)
+-    if (not x or not y or self_ref and x==y or
+-            any(re.fullmatch(r"column\d+",s) for s in (x,y))):
++    if not x or not y or any(re.fullmatch(r"column\d{3,}",s) for s in (x,y)):
+         return 0
+-    if x==y:
+-        if x in _GENERIC|{"name","value","number"}:
++    if x==y or _compound(source)==_compound(target):
++        if self_ref or y in _GENERIC|{"name","value","number"}:
+             return 0
+         exact = tokens(source)==tokens(target)
+-        return (9 if exact else 8) if x in (t+"id",t+"code",t+"key",t+"sk",t+"bk") else (6 if exact else 5)
++        return (9 if exact else 8) if y in (t+"id",t+"code",t+"key",t+"sk",t+"bk") else (6 if exact else 5)
+     if _grain(source) and _grain(target) and _grain(source)!=_grain(target):
+         return 0
+     if y in ("id","key","code","name","number","pid","uid") or identifier(target):
+@@ -234,6 +241,8 @@
+                 continue
+             if _contains(parts,stem) or re.sub(r"\d+$","",x)==word:
+                 return 8 if word==t else 5
++        if len(y)>3 and x.endswith(y) and identifier(target) and not set(parts)&(_NON_ENTITY|_TIME):
++            return 5
+     return 0
+ 
+ 
+@@ -249,12 +258,19 @@
+     return frozenset()
+ 
+ 
++def _single_key(rel,col):
++    return any(k.columns==(col,) and k.valid and not k.nullable for k in rel.keys)
++
++
+ def _conflict(left,x,right,y):
++    if _words(x)==_words(y) and _words(x) in {"name","value","number"}:
++        return _words(x)!="name" or _single_key(left,x)
++    if _compound(x)==_compound(y) and _compound(x) not in _GENERIC|{"name","value","number"}:
++        return False
+     a,b = _stem(x,left.name),_stem(y,right.name)
+     if _grain(x) and _grain(y) and _grain(x)!=_grain(y):
+         return True
+-    if (_words(x)==_words(y) and _words(x) in {"name","value","number"} or
+-            identifier(y) and (aggregate(x) or set(_parts(x)) & (_NON_ENTITY|_TIME))):
++    if identifier(y) and (aggregate(x) or set(_parts(x)) & (_NON_ENTITY|_TIME)):
+         return True
+     return bool(a and b and a.isdisjoint(b))
+ 
+@@ -266,46 +282,41 @@
+     if (a==b or (a and b and a[-1]==b[-1] and a[-1] in common and len(a[-1])>2
+                     and not a[-1].isnumeric())):
+         return "ENTITY_NAMESPACE"
++    for values,taken in _matched_descriptors(left,x,right,y):
++        if not values.null_count and pc.count_distinct(values).as_py()>=3 and values.equals(taken):
++            return "DESCRIPTOR_NAMESPACE"
++
++
++def _matched_descriptors(left,x,right,y):
+     if not left.index.rows or not right.index.rows:
+         return
++    def unpack(values):
++        return pc.dictionary_decode(values) if pa.types.is_dictionary(values.type) else values
++    idx = None
+     for col in left.columns:
+         if (col in (x,y) or col not in right.fields or col in left.synthetic|right.synthetic
+-                or not set(_parts(col)) & {"name","description","label","title","email"}):
+-            continue
+-        src,dst = left.index.data[x],right.index.data[y]
+-        lhs,rhs = left.index.data[col],right.index.data[col]
+-        if lhs.type!=rhs.type or src.type!=dst.type:
++                or not set(_parts(col)) & {"name","description","label","title","email"}
++                or not _compatible_columns(left,col,right,col)):
+             continue
+-        idx = pc.index_in(src,value_set=dst,skip_nulls=True)
+-        mask = pc.is_valid(idx)
+-        values = pc.filter(lhs,mask)
+-        if (not values.null_count and pc.count_distinct(values).as_py()>=3 and
+-                values.equals(pc.take(rhs,pc.filter(idx,mask)))):
+-            return "DESCRIPTOR_NAMESPACE"
++        if idx is None:
++            idx = pc.index_in(unpack(left.index.data[x]),value_set=unpack(right.index.data[y]),skip_nulls=True)
++            mask = pc.is_valid(idx)
++            idx = pc.filter(idx,mask)
++        yield unpack(pc.filter(left.index.data[col],mask)),unpack(pc.take(right.index.data[col],idx))
+ 
+ 
+ def _descriptor_contradiction(left,x,right,y):
+-    """Veto neural generic-ID promotion if a shared descriptor column explicitly disagrees."""
+-    if not left.index.rows or not right.index.rows:
+-        return False
+-    for col in left.columns:
+-        if (col in (x,y) or col not in right.fields or col in left.synthetic|right.synthetic
+-                or not set(_parts(col)) & {"name","description","label","title","email"}):
+-            continue
+-        src,dst = left.index.data[x],right.index.data[y]
+-        lhs,rhs = left.index.data[col],right.index.data[col]
+-        if lhs.type!=rhs.type or src.type!=dst.type:
+-            continue
+-        idx = pc.index_in(src,value_set=dst,skip_nulls=True)
+-        mask = pc.is_valid(idx)
+-        values = pc.filter(lhs,mask)
+-        taken = pc.take(rhs,pc.filter(idx,mask))
+-        both_ok = pc.and_(pc.is_valid(values),pc.is_valid(taken))
+-        n_comp = pc.sum(both_ok).as_py() or 0
+-        if n_comp>=3:
+-            matches = pc.sum(pc.filter(pc.equal(values,taken),both_ok)).as_py() or 0
+-            if matches==0:
+-                return True
++    """Only populated, varying descriptions on matched keys can contradict a namespace."""
++    def present(values):
++        if pa.types.is_string(values.type) or pa.types.is_large_string(values.type):
++            return pc.not_equal(pc.utf8_trim_whitespace(values),"")
++        return pc.is_valid(values)
++    for lhs,rhs in _matched_descriptors(left,x,right,y):
++        comparable = pc.and_(present(lhs),present(rhs))
++        a,b = pc.filter(lhs,comparable),pc.filter(rhs,comparable)
++        if (pc.count_distinct(a).as_py()>=3 and pc.count_distinct(b).as_py()>=3
++                and 2*pc.sum(pc.equal(a,b)).as_py()<len(a)):
++            return True
+     return False
+ 
+ 
+@@ -590,21 +601,23 @@
+         if weak:
+             if _conflict(left,x,right,y):
+                 risks.add("role_conflict")
+-            if generic or risks:
+-                anchor = _namespace(left,x,right,y)
+-                if anchor:
+-                    reasons.add(anchor)
+-                if generic:
+-                    domains = _integer_domain(left,x),_integer_domain(right,y)
+-                    if not anchor or all(d and d[2] for d in domains):
++            if generic and not risks:
++                ld,rd = _integer_domain(left,x),_integer_domain(right,y)
++                if all(d and d[2] for d in (ld,rd)) or _descriptor_contradiction(left,x,right,y):
++                    risks.add("local_namespace")
++                elif _single_key(left,x) or _words(x)=="index" or (ld and ld[2]) or "VALUE" not in reasons:
++                    if anchor:=_namespace(left,x,right,y):
++                        reasons.add(anchor)
++                    else:
+                         risks.add("local_namespace")
+-                if not anchor or "local_namespace" in risks:
+-                    filtered = left.diagnostics.setdefault("filtered_roles",{})
+-                    filtered.setdefault((x,),{})[right.id,y] = tuple(sorted(risks))
+-                    for reason in risks:
+-                        left.pruned[reason] = left.pruned.get(reason,0)+1
+-                    continue
+-        candidate = measure(left,right,pairs)
++            if risks:
++                filtered = left.diagnostics.setdefault("filtered_roles",{})
++                filtered.setdefault((x,),{})[right.id,y] = tuple(sorted(risks))
++                for reason in risks:
++                    left.pruned[reason] = left.pruned.get(reason,0)+1
++                continue
++        fallback = (6 if neural_cal[key][0]>=0.78 else 5) if key in neural_cal else 0
++        candidate = measure(left,right,pairs,fallback_alignment=fallback)
+         if not candidate:
+             continue
+         seen.add(key)
+@@ -619,17 +632,11 @@
+                 candidate.kind!="UNVERIFIED" and not candidate.range_collision,
+             )
+         if weak and (candidate.kind=="UNVERIFIED" or
+-                     candidate.matched_distinct<MIN_MATCHED_KEYS and "VALUE" in reasons and not generic):
++                     candidate.matched_distinct<MIN_MATCHED_KEYS and "VALUE" in reasons):
+             continue
+         if "NEURAL_CAC" in reasons and reasons <= {"NEURAL_CAC","VALUE","GENERIC"}:
+             if candidate.kind=="UNVERIFIED" or candidate.range_collision:
+                 continue
+-        if len(pairs)==1 and not candidate.alignment:
+-            priority = _contained_role(x,y,right)
+-            if not priority and key in neural_cal:
+-                priority = 6 if neural_cal[key][0]>=0.78 else 5
+-            if priority:
+-                candidate = replace(candidate,alignment=priority)
+         if candidate.kind!="UNVERIFIED":
+             witness = _member_support(left,right,candidate,member_freq)
+             if witness:
+diff -ruN -x __pycache__ -x '*.pyc' /data/workspace/yanmy/witnessgraph_v1/.snapshots/v13_pass1/witnessgraph/candidates/keys.py /data/workspace/yanmy/witnessgraph_v1/witnessgraph/candidates/keys.py
+--- /data/workspace/yanmy/witnessgraph_v1/.snapshots/v13_pass1/witnessgraph/candidates/keys.py	2026-12-20 16:56:43.186037200 +0800
++++ /data/workspace/yanmy/witnessgraph_v1/witnessgraph/candidates/keys.py	2026-12-20 18:50:27.581411208 +0800
+@@ -103,7 +103,7 @@
+     def __post_init__(self):
+         self.synthetic = frozenset(h.name for h in self.members[0].headers if
+             (not h.raw.strip() and not any(p.strip() for p in h.path))
+-            or re.fullmatch(r"column\d+","".join(tokens(h.name)))) if self.members else frozenset()
++            or re.fullmatch(r"column\d{3,}","".join(tokens(h.name)))) if self.members else frozenset()
+ 
+     @property
+     def suppressed(self):
+diff -ruN -x __pycache__ -x '*.pyc' /data/workspace/yanmy/witnessgraph_v1/.snapshots/v13_pass1/witnessgraph/candidates/topology.py /data/workspace/yanmy/witnessgraph_v1/witnessgraph/candidates/topology.py
+--- /data/workspace/yanmy/witnessgraph_v1/.snapshots/v13_pass1/witnessgraph/candidates/topology.py	2026-12-20 17:03:36.109738302 +0800
++++ /data/workspace/yanmy/witnessgraph_v1/witnessgraph/candidates/topology.py	2026-12-20 18:56:21.976502759 +0800
+@@ -258,6 +258,8 @@
+         if not j.declared or j.left==j.right:
+             continue
+         child,parent = relations[j.left],relations[j.right]
++        if not child.ddl or not parent.ddl:
++            continue
+         if (child.physical(child.ddl.primary_key)!=j.source_cols or
+                 parent.physical(parent.ddl.primary_key)!=tuple(y for _,y in j.pairs)):
+             continue
+@@ -290,18 +292,21 @@
+ 
+ 
+ def _hierarchy(pool,rel,key,j,target,eligible):
+-    if (not rel.ddl or not j.declared or rel is target or not target.ddl
+-            or set(rel.physical(rel.ddl.primary_key))!={x for x,_ in j.pairs}
+-            or set(target.physical(target.ddl.primary_key))!={y for _,y in j.pairs}):
++    if not rel.ddl or not j.declared or rel is target or not target.ddl:
++        return
++    src,dst = rel.physical(rel.ddl.primary_key),target.physical(target.ddl.primary_key)
++    if set(src)!={x for x,_ in j.pairs} or set(dst)!={y for _,y in j.pairs}:
+         return
+     name = key+":layout"
+-    options = ("LOCAL","SAME_CONCEPT","PK_INHERITANCE")
++    options = ("LOCAL","SAME_CONCEPT")
++    if len(src)==len(dst)==len(j.pairs) and dict(zip(src,dst))==dict(j.pairs):
++        options += ("PK_INHERITANCE",)
+     evidence = j.evidence
+     ratings = {}
+     if any(f.target==target.ddl.name and rel.physical(f.columns)!=j.source_cols for f in rel.ddl.foreign_keys):
+         # A second participant cannot be silently converted to the same subject.
+         options = ("LOCAL",)
+-    elif j.id in eligible:
++    elif "PK_INHERITANCE" in options and j.id in eligible:
+         anchors = (*eligible[j.id],target.context.root)
+         ctx = min((r.context for r in pool.relations if r.context.root in anchors),key=lambda c:_RANK[c.completeness])
+         ev = ctx.evidence("DECLARED_SUBSET_ROLES",dict(child=rel.context.root,parent=target.context.root,
+@@ -605,14 +610,16 @@
+         pool.factors.append(tabulate(pool.domains,(key,slot),legal))
+ 
+ 
+-def member_key_verified(rel,col):
++def member_key_verified(rel,col,*,key_only=False):
+     """Equality of all payload cells, including order, is sufficient for replicas."""
+     if len(rel.members)==1:
+         return rel.index.unique_pli((col,))
+     head = rel.members[0].scan()
+-    if not all(t.scan().equals(head) for t in rel.members[1:]):
++    if not len(head) or head[col].null_count or pc.count_distinct(head[col]).as_py()!=len(head):
+         return False
+-    return bool(len(head) and not head[col].null_count and pc.count_distinct(head[col]).as_py()==len(head))
++    if key_only:
++        return all(t.scan()[col].equals(head[col]) for t in rel.members[1:])
++    return all(t.scan().equals(head) for t in rel.members[1:])
+ 
+ 
+ def _stars(relations,joins):
+@@ -620,6 +627,7 @@
+     from .keys import identifier_role
+ 
+     centers = defaultdict(set)
++    divergent = set()
+     by_id = {r.id:r for r in relations}
+     for r in relations:
+         parts = tokens(re.sub(r"\s*\(\d+\)$","",r.name))
+@@ -629,43 +637,63 @@
+         for c in r.columns:
+             role = identifier_role(c)
+             if (not role or role.qualifier or not role.stem or c in r.synthetic or
+-                    _words("_".join(role.stem))!=name or not member_key_verified(r,c)):
++                    _words("_".join(role.stem))!=name):
+                 continue
+             if r.ddl and r.ddl.primary_key and r.physical(r.ddl.primary_key)!=(c,):
+                 continue
++            if not member_key_verified(r,c):
++                if len(r.members)==1 or not member_key_verified(r,c,key_only=True):
++                    continue
++                divergent.add((r.id,_words(c)))
+             centers[_words(c)].add(r.id)
+     potential = defaultdict(dict)
+     for j in joins:
+-        if j.declared or j.kind!="STRICT_FK" or len(j.pairs)!=1 or j.left==j.right or j.right_layout:
++        if (j.declared or j.kind!="STRICT_FK" or len(j.pairs)!=1 or j.left==j.right
++                or j.left_layout or j.right_layout):
+             continue
+         x,y = j.pairs[0]
+         role = _words(x)
+-        if _words(y)!=role or centers.get(role)!={j.left}:
++        if _words(y)!=role or len(centers.get(role,()))!=1:
+             continue
+-        satellite = by_id[j.right]
+-        if (not member_key_verified(satellite,y) or not set(satellite.columns)-{y}
++        hub, = centers[role]
++        # A single center is the referenced key. Identical replicas are
++        # unique only within each member, so only the outward FK is valid.
++        if len(by_id[hub].members)==1:
++            if j.right!=hub:
++                continue
++            satellite,col = by_id[j.left],x
++        else:
++            if j.left!=hub:
++                continue
++            satellite,col = by_id[j.right],y
++        if (not member_key_verified(satellite,col) or not set(satellite.columns)-{col}
+                 or j.stats.nulls or j.matched_distinct<2):
+             continue
+-        potential[j.left,role][j.right] = j
++        potential[hub,role][satellite.id] = j
+     stars,blocked = {},set()
+     for (hub,role),peers in potential.items():
+         if len(peers)<2:
+             continue
++        # Matching keys with divergent payloads cannot certify a replica
++        # star, nor do they justify a clique between its satellites.
++        blocked.update((rid,other,role) for rid in peers for other in peers if rid!=other)
++        if (hub,role) in divergent:
++            continue
+         center = by_id[hub]
+         for rid,j in peers.items():
+             satellite = by_id[rid]
+             if any(satellite.index.data.equals(by_id[other].index.data) for other in peers if rid!=other):
+                 continue
+             ctx = min((center.context,satellite.context),key=lambda c:_RANK[c.completeness])
+-            ev = ctx.evidence("HUB_SATELLITE",dict(hub=center.context.root,key=j.source_cols,
++            x,y = j.pairs[0]
++            ev = ctx.evidence("HUB_SATELLITE",dict(hub=center.context.root,key=(x if j.left==hub else y,),
+                 members=[t.locator for t in center.members],satellite=satellite.context.root,
+                 member_key_verified=True,member_rows=[t.rows for t in center.members]),
+                 anchors=(center.context.root,satellite.context.root))
+             stars[j.id] = replace(j,evidence=(ev,*j.evidence))
+-            satellite.diagnostics.setdefault("filtered_roles",{}).setdefault((j.pairs[0][1],),{})[
+-                hub,j.pairs[0][0]] = ("HUB_SATELLITE_REVERSE",)
+-            blocked.add((rid,hub,role))
+-            blocked.update((rid,other,role) for other in peers if other!=rid)
++            by_id[j.right].diagnostics.setdefault("filtered_roles",{}).setdefault((y,),{})[
++                j.left,x] = ("HUB_SATELLITE_REVERSE",)
++            blocked.add((j.right,j.left,role))
+     filtered = [stars.get(j.id,j) for j in joins if j.declared or len(j.pairs)!=1 or
+                 (j.left,j.right,_words(j.source_cols[0])) not in blocked]
+     return filtered,set(stars)
+diff -ruN -x __pycache__ -x '*.pyc' /data/workspace/yanmy/witnessgraph_v1/.snapshots/v13_pass1/witnessgraph/compiler/ob_checks.py /data/workspace/yanmy/witnessgraph_v1/witnessgraph/compiler/ob_checks.py
+--- /data/workspace/yanmy/witnessgraph_v1/.snapshots/v13_pass1/witnessgraph/compiler/ob_checks.py	2026-12-20 16:57:38.835214176 +0800
++++ /data/workspace/yanmy/witnessgraph_v1/witnessgraph/compiler/ob_checks.py	2026-12-20 18:51:42.162174991 +0800
+@@ -344,12 +344,17 @@
+     require(n==t.rows*len(positions),"period multiplicity changed")
+     columns = [h.safe for h in t.headers]
+     keep = [quote(c) for i,c in enumerate(columns) if i not in positions]
++    occupied = {c[0].casefold() for c in con.execute("DESCRIBE "+parent).fetchall()}
++    row = "__wg_rn"
++    while row in occupied:
++        row += "_"
++    numbered = f"WITH numbered AS MATERIALIZED (SELECT *,row_number() OVER () AS {quote(row)} FROM {parent}) "
+     expected = []
+     for label,i in zip(plan["label_text"],positions,strict=True):
+         literal = "'"+label.replace("'","''")+"'"
+-        projection = [literal,str(i),quote(columns[i]),"row_number() OVER ()",*keep]
+-        expected.append(f"SELECT {','.join(projection)} FROM {parent}")
+-    require(check_multiset(con,"("+" UNION ALL ".join(expected)+")",core),"period cells changed")
++        projection = [literal,str(i),quote(columns[i]),quote(row),*keep]
++        expected.append(f"SELECT {','.join(projection)} FROM numbered")
++    require(check_multiset(con,"("+numbered+" UNION ALL ".join(expected)+")",core),"period cells changed")
+     value = con.execute("DESCRIBE "+core).fetchall()[2][0]
+     blanks = _scalar(con,f"SELECT count(*) FROM {core} WHERE CAST({quote(value)} AS VARCHAR)=''")
+     return dict(rows=n,periods=len(positions),blanks=blanks,raw_rows=size)
+diff -ruN -x __pycache__ -x '*.pyc' /data/workspace/yanmy/witnessgraph_v1/.snapshots/v13_pass1/witnessgraph/compiler/semantic.py /data/workspace/yanmy/witnessgraph_v1/witnessgraph/compiler/semantic.py
+--- /data/workspace/yanmy/witnessgraph_v1/.snapshots/v13_pass1/witnessgraph/compiler/semantic.py	2026-12-20 16:55:09.265220818 +0800
++++ /data/workspace/yanmy/witnessgraph_v1/witnessgraph/compiler/semantic.py	2026-12-20 18:51:42.162174991 +0800
+@@ -776,7 +776,7 @@
+                         # The ordered key occurrences must encode identical suffixes.
+                         src = re.findall("@@(.*?)@@",classes[parent]["id"])
+                         dst = re.findall("@@(.*?)@@",classes[target]["id"])
+-                        if not src or list(zip(src,dst,strict=True))!=pairs:
++                        if not src or len(src)!=len(dst) or len(src)!=len(pairs) or dict(zip(src,dst))!=dict(pairs):
+                             raise ValueError("incompatible inherited URI")
+                         classes[parent].setdefault("subClassOf",[]).append(ancestor)
+                         inherited.update(pairs)
+diff -ruN -x __pycache__ -x '*.pyc' /data/workspace/yanmy/witnessgraph_v1/.snapshots/v13_pass1/witnessgraph/induction/enrichment.py /data/workspace/yanmy/witnessgraph_v1/witnessgraph/induction/enrichment.py
+--- /data/workspace/yanmy/witnessgraph_v1/.snapshots/v13_pass1/witnessgraph/induction/enrichment.py	2026-12-20 16:51:06.596031207 +0800
++++ /data/workspace/yanmy/witnessgraph_v1/witnessgraph/induction/enrichment.py	2026-12-20 18:52:07.891747471 +0800
+@@ -18,7 +18,12 @@
+ 
+ class Enrichment:
+     def __init__(self, base, docs, programs, observations, conflicts, sensitivities):
+-        self.pool = replace(base,domains=dict(base.domains),choices=dict(base.choices),
++        traces = {k:replace(t,excluded=dict(t.excluded),comparisons=list(t.comparisons),
++                            attempted=list(t.attempted),passed=list(t.passed),
++                            new_evidence=list(t.new_evidence),stages=list(t.stages))
++                  for k,t in base.traces.items()}
++        choices = {k:replace(c,values=dict(c.values)) for k,c in base.choices.items()}
++        self.pool = replace(base,domains=dict(base.domains),choices=choices,traces=traces,
+                             factors=list(base.factors),checks=list(base.checks),contested=dict(base.contested))
+         self.docs, self.programs, self.observations = docs, programs, dict(observations)
+         self._observed_choices = {}
+diff -ruN -x __pycache__ -x '*.pyc' /data/workspace/yanmy/witnessgraph_v1/.snapshots/v13_pass1/witnessgraph/induction/review.py /data/workspace/yanmy/witnessgraph_v1/witnessgraph/induction/review.py
+--- /data/workspace/yanmy/witnessgraph_v1/.snapshots/v13_pass1/witnessgraph/induction/review.py	2026-12-20 18:34:36.170817932 +0800
++++ /data/workspace/yanmy/witnessgraph_v1/witnessgraph/induction/review.py	2026-12-20 18:52:07.892747454 +0800
+@@ -493,21 +493,27 @@
+         return
+     x = rivals[0].source_cols[0]
+     proposals = []
+-    if rivals[0].matched_distinct>=REVIEW_KEYS[0]:
++    removed = set()
++    if rivals[0].matched_distinct>=REVIEW_KEYS[0] and verified.get(src.id):
++        trace.attempt("T2")
++        for j in rivals:
++            if proof:=_redundant(src,j,relations,verified):
++                removed.add(j.id)
++                yield "T2",j.id,proof
++    remaining = [j for j in rivals if j.id not in removed]
++    if not remaining:
++        return
++    # Elimination is not a positive witness. T1 still needs a counterexample.
++    if len(remaining)>=2 and remaining[0].matched_distinct>=REVIEW_KEYS[0]:
+         trace.attempt("T1")
+-        finding = _join_evidence(relations,choice,trace.feasible_rivals,None,graded=True,trace=trace)
++        finding = _join_evidence(relations,choice,[j.id for j in remaining],None,graded=True,trace=trace)
+         if finding:
+             proposals.append(("T1",*finding))
+-        if verified.get(src.id):
+-            trace.attempt("T2")
+-            for j in rivals:
+-                if proof:=_redundant(src,j,relations,verified):
+-                    yield "T2",j.id,proof
+     from ..candidates.joins import _parts, _grain
+     ignored = {"id","sk","key","code","category","dim","fact","table","data","ref","index"}
+-    terms = [set(_parts(relations[j.right].name))|set(_parts(j.pairs[0][1])) for j in rivals]
++    terms = [set(_parts(relations[j.right].name))|set(_parts(j.pairs[0][1])) for j in remaining]
+     qualifiers = (set(_parts(src.name))|set(_parts(x)))-ignored-set.intersection(*terms)
+-    for j,target_terms in zip(rivals,terms):
++    for j,target_terms in zip(remaining,terms):
+         right = relations[j.right]
+         y = j.pairs[0][1]
+         if j.kind!="STRICT_FK" or not j.target_unique:
+@@ -552,11 +558,7 @@
+             # Sample-local hypotheses keep their existing citation review.
+             trace.first_failed_gate = "SAMPLE_REVIEW"
+             continue
+-        findings = list(_tests(trace,choice,relations,verified,partitions))
+-        removed = {v for test,v,_ in findings if test=="T2"}
+-        for test,value,detail in findings:
+-            if test!="T2" and value in removed:
+-                continue
++        for test,value,detail in _tests(trace,choice,relations,verified,partitions):
+             j = choice.values[value]
+             if test=="T1":
+                 ev = detail
+@@ -574,15 +576,16 @@
+             if test not in trace.passed:
+                 trace.passed.append(test)
+             trace.new_evidence.append(ev.id)
+-            choice.evidence = (*choice.evidence,ev)
++            values = dict(choice.values)
+             changed = True
+             if test=="T2":
+                 trace.excluded[value] = detail
+                 pool.factors.append(Factor((k,),{(v,):ZERO for v in choice.values if v!=value},ev.id))
+             else:
+-                choice.values[value] = replace(j,evidence=(ev,*j.evidence))
++                values[value] = replace(j,evidence=(ev,*j.evidence))
+                 pool.contested.pop(k,None)
+                 pool.factors.append(Factor((k,),{(v,):score(s=int(v==value)) for v in choice.values},ev.id))
++            choice = pool.choices[k] = replace(choice,values=values,evidence=(*choice.evidence,ev))
+         if trace.new_evidence:
+             trace.stages.append("Discriminated")
+         else:
+@@ -636,8 +639,9 @@
+                 trace.first_failed_gate = None
+                 if "Discriminated" not in trace.stages:
+                     trace.stages.append("Discriminated")
+-                choice.evidence = (*choice.evidence, ev)
+-                choice.values[win_id] = replace(j_win, evidence=(ev, *j_win.evidence))
++                values = dict(choice.values)
++                values[win_id] = replace(j_win, evidence=(ev, *j_win.evidence))
++                pool.choices[k] = replace(choice, values=values, evidence=(*choice.evidence, ev))
+                 pool.contested.pop(k, None)
+                 pool.factors.append(Factor((k,), {(v,): score(s=int(v == win_id)) for v in choice.values}, ev.id))
+                 changed = True

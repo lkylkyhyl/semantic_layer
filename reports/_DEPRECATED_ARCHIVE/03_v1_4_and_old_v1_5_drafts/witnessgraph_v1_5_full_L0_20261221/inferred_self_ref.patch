@@ -1,0 +1,13 @@
+diff --git a/witnessgraph/candidates/contracts.py b/witnessgraph/candidates/contracts.py
+index 56e27ec..7f16e53 100644
+--- a/witnessgraph/candidates/contracts.py
++++ b/witnessgraph/candidates/contracts.py
+@@ -157,7 +157,7 @@ class Programs:
+             roles = select_roles(self,rel,key,bundle)
+         else:
+             roles = ()
+-        references = {j.source_cols for j in self.outgoing[rel.id]} if v15("A1") else set()
++        references = {j.source_cols for j in self.outgoing[rel.id] if j.declared or j.left!=j.right} if v15("A1") else set()
+         references.update((b.field,) for b in rel.branches)
+         redundant = bundle and _covered_bundle(bundle,references,{r.key for r,_ in roles})
+         if redundant:

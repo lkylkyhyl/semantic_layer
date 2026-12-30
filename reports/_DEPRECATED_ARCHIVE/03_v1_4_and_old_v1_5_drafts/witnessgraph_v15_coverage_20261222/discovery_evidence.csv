@@ -1,0 +1,12 @@
+unit,support,attributes,files,key,orientation,repeated_groups
+unit_048,"[345, 500]",['address_b'],1,['person_id_b'],DECLARED_KEY,136
+unit_048,"[347, 500]",['address_a'],1,['person_id_a'],DECLARED_KEY,131
+unit_002,"[160, 468]",['blklabel'],1,['blkid'],DECLARED_KEY,65
+unit_002,"[3479, 3498]",['lsuname'],1,['lsunpdidlithostrat'],DECLARED_KEY,127
+bi-bench-296511271,"[13, 13]",['Number'],1,['ID'],IDENTIFIER,3
+bi-bench-159612708,"[45, 45]","['Initiative DWKey', 'Initiative Summary']",1,['Initiative JIRA Key'],IDENTIFIER,2
+bi-bench-120119190,"[655, 655]","['EnglishCountryRegionName', 'FrenchCountryRegionName', 'SpanishCountryRegionName']",1,['CountryRegionCode'],IDENTIFIER,6
+bi-bench-103904845,"[7, 10]",['EmailAddressUsed'],1,['ContactId'],IDENTIFIER,2
+bi-bench-103904845,"[10, 10]",['EmailDomain'],1,['BrowserId'],IDENTIFIER,2
+bi-bench-103904845,"[12, 12]","['City', 'EmailDomain', 'OperatingSystemVersion', 'PostalCode']",1,['CountryIsoCode'],IDENTIFIER,2
+fdabench-professional_basketball,"[61, 61]",['award'],1,['lgID'],IDENTIFIER,2

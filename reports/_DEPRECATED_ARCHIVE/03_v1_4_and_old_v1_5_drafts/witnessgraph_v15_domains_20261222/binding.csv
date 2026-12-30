@@ -1,0 +1,68 @@
+suite,unit,source,sample,no_key,nullable,logical,compound,layout,subject,repeated,folded,whole,targets,field_exact,single,unprotected,field_only,projected
+ob,bi-bench/103098579,"('Product.csv', 0, 0)",0,0,0,0,0,0,0,0,0,0,7,0,0,0,0,0
+ob,bi-bench/108449512,"('HateCrime.csv', 0, 0)",0,0,0,0,0,0,0,0,0,0,8,0,0,0,0,0
+ob,bi-bench/108449512,"('LEOKA_Assault_Time_Weapon_Injury.csv', 0, 0)",0,1,0,0,0,0,0,0,0,0,2,0,0,0,0,0
+ob,bi-bench/108449512,"('LEOKA_Assignment Activity.csv', 0, 0)",0,1,0,0,0,0,0,0,0,0,2,0,0,0,0,0
+ob,bi-bench/108574001,"('Geography.csv', 0, 0)",0,0,0,0,1,0,0,0,0,0,4,0,0,0,0,0
+ob,bi-bench/108574001,"('Sales.csv', 0, 0)",0,1,0,0,0,0,0,1,0,0,2,0,0,0,0,0
+ob,bi-bench/108880206,"('Date.csv', 0, 0)",0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0
+ob,bi-bench/110371958,"('Orders.csv', 0, 0)",0,0,0,0,0,0,0,0,0,0,3,0,0,0,0,0
+ob,bi-bench/111676720,"('Transformed Table.csv', 0, 0)",0,1,0,0,0,0,0,0,1,0,2,0,0,0,0,0
+ob,bi-bench/119569203-1,"('Lookup_Customers.csv', 0, 0)",0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0
+ob,bi-bench/120507295,"('MudMaterialConsumption.csv', 0, 0)",0,1,0,0,0,0,0,0,0,1,12,12,11,11,0,0
+ob,bi-bench/121745354-1,"('WomenHealth.csv', 0, 0)",0,0,0,0,0,0,0,0,0,0,22,0,0,0,0,0
+ob,bi-bench/121745354-1,"('Dataset.csv', 0, 0)",0,0,0,0,0,0,0,0,0,0,20,0,0,0,0,0
+ob,bi-bench/121745354,"('Dataset.csv', 0, 0)",0,0,0,0,0,0,0,0,0,0,20,0,0,0,0,0
+ob,bi-bench/121745354,"('WomenHealth.csv', 0, 0)",0,0,0,0,0,0,0,0,0,0,22,0,0,0,0,0
+ob,bi-bench/121963756,"('CustomerDemographic.csv', 0, 0)",0,1,0,0,0,0,0,0,1,1,1,1,0,0,0,0
+ob,bi-bench/121963756,"('NewCustomerList.csv', 0, 0)",0,1,0,0,0,0,0,0,0,0,1,0,0,0,0,0
+ob,bi-bench/132725207,"('Geography.csv', 0, 0)",0,0,0,0,0,0,0,0,0,0,4,0,0,0,0,0
+ob,bi-bench/142885391,"('calendar.csv', 0, 0)",0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0
+ob,bi-bench/142885391,"('orders.csv', 0, 0)",0,0,0,0,0,0,0,0,0,1,1,1,0,0,0,0
+ob,bi-bench/142885391,"('warehouse.csv', 0, 0)",0,0,0,0,1,0,0,0,0,0,2,0,0,0,0,0
+ob,bi-bench/144879316,"('Geography.csv', 0, 0)",0,0,0,0,0,0,0,0,0,0,4,0,0,0,0,0
+ob,bi-bench/147354242,"('pdlTest.csv', 0, 0)",0,0,0,0,0,0,0,0,0,0,14,0,0,0,0,0
+ob,bi-bench/147354242,"('pdlTestHistory.csv', 0, 0)",0,1,0,0,0,0,0,0,0,0,3,0,0,0,0,0
+ob,bi-bench/148631860,"('Geography.csv', 0, 0)",0,0,0,0,0,0,0,0,0,0,4,0,0,0,0,0
+ob,bi-bench/151159190,"('retail_dw_test vbi_dimcustomer.csv', 0, 0)",0,0,0,0,0,0,0,0,0,0,10,0,0,0,0,0
+ob,bi-bench/151159190,"('retail_dw_test vbi_dimproduct.csv', 0, 0)",0,0,0,0,0,0,0,0,0,1,1,1,0,0,0,0
+ob,bi-bench/159612708,"('S1_GatherActiveSprintData.csv', 0, 0)",0,1,0,0,0,0,0,0,0,0,12,0,0,0,0,0
+ob,bi-bench/159612708,"('Story_ChangeRecords_Limited.csv', 0, 0)",0,0,0,0,0,0,0,0,0,0,9,0,0,0,0,0
+ob,bi-bench/159612708,"('Story_ChangedRecords_Limited_Counts.csv', 0, 0)",0,1,0,0,0,0,0,0,0,0,3,0,0,0,0,0
+ob,bi-bench/168584084,"('ipl_matches.csv', 0, 0)",0,0,0,0,1,0,0,0,0,0,2,0,0,0,0,0
+ob,bi-bench/170685166,"('Date.csv', 0, 0)",0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0
+ob,bi-bench/244046227,"('A005-ValidatieIBAN.csv', 0, 0)",0,0,0,0,1,0,0,0,0,0,3,0,0,0,0,0
+ob,bi-bench/244046227,"('GeneralLedger.csv', 0, 0)",0,0,0,0,1,0,0,0,0,0,3,0,0,0,0,0
+ob,bi-bench/244046227,"('SubledgerLines.csv', 0, 0)",0,0,0,0,1,0,0,0,0,0,7,0,0,0,0,0
+ob,bi-bench/253297541,"('project_facts.csv', 0, 0)",0,0,0,0,0,0,0,0,0,0,11,0,0,0,0,0
+ob,bi-bench/254957695,"('Invoice.csv', 0, 0)",0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1
+ob,bi-bench/255513606,"('ProgramActivities.csv', 0, 0)",0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0
+ob,bi-bench/311026747,"('Attendance.csv', 0, 0)",0,0,0,0,1,0,0,0,0,0,1,0,0,0,0,0
+ob,bi-bench/323781751,"('International Sales.csv', 0, 0)",0,1,0,0,0,0,0,1,0,0,2,0,0,0,0,0
+ob,fdabench/app_store,"('playstore.parquet', 0, 0)",0,1,0,0,0,0,0,1,0,0,1,0,0,0,0,0
+ob,fdabench/professional_basketball,"('awards_players.parquet', 0, 0)",0,0,0,0,1,0,0,0,0,0,2,0,0,0,0,0
+ob,fdabench/professional_basketball,"('coaches.parquet', 0, 0)",0,0,0,0,1,0,0,0,0,0,4,0,0,0,0,0
+ob,fdabench/professional_basketball,"('draft.parquet', 0, 0)",0,0,0,0,0,0,0,0,0,0,3,0,0,0,0,0
+ob,fdabench/professional_basketball,"('player_allstar.parquet', 0, 0)",0,0,0,0,1,0,0,0,0,0,15,0,0,0,0,0
+ob,fdabench/soccer_2016,"('Match.parquet', 0, 0)",0,0,0,0,0,0,0,0,0,1,3,3,1,0,0,0
+ob,fdabench/soccer_2016,"('Wicket_Taken.parquet', 0, 0)",0,0,0,0,1,0,0,0,0,0,1,0,0,0,0,0
+ob,kramabench/astronomy,"('STORM-AI/warmup/v2/GOES/goes-wu334-20160824_to_20161023.csv', 0, 0)",0,1,0,0,0,0,0,0,1,1,4,4,0,0,0,0
+ob,kramabench/astronomy,"('STORM-AI/warmup/v2/GOES/goes-wu335-20160827_to_20161026.csv', 0, 0)",0,1,0,0,0,0,0,0,1,1,4,4,0,0,0,0
+ob,kramabench/wildfire,"('Fire_Weather_Data_2002-2014_2016.csv', 0, 0)",0,1,0,0,0,0,0,0,1,0,4,0,0,0,0,0
+ob,kramabench/wildfire,"('PublicView_RAWS_-3515561676727363726.csv', 0, 0)",0,0,0,0,0,0,0,0,0,0,26,0,0,0,0,0
+burr,unit_002,"('discovery.csv', 0, 0)",1,0,0,0,0,0,0,0,0,0,6,0,0,0,0,0
+burr,unit_002,"('dscarea.csv', 0, 0)",1,0,0,0,1,0,0,0,0,0,7,0,0,0,0,0
+burr,unit_002,"('fldarea.csv', 0, 0)",1,0,0,0,1,0,0,0,0,0,2,0,0,0,0,0
+burr,unit_002,"('licence.csv', 0, 0)",1,0,0,0,0,0,0,0,0,0,3,1,1,1,0,0
+burr,unit_002,"('licence_task.csv', 0, 0)",1,0,0,0,1,0,0,0,0,0,4,0,0,0,0,0
+burr,unit_002,"('prlarea.csv', 0, 0)",1,0,0,0,1,0,0,0,0,0,2,0,0,0,0,0
+burr,unit_002,"('prlareasplitbyblock.csv', 0, 0)",1,0,0,0,1,0,0,0,0,0,2,0,0,0,0,0
+burr,unit_002,"('seaarea.csv', 0, 0)",1,0,0,0,1,0,0,0,0,0,15,0,0,0,0,0
+burr,unit_002,"('seamultiline.csv', 0, 0)",1,0,0,0,0,0,0,0,0,0,4,0,0,0,0,0
+burr,unit_002,"('seis_acquisition.csv', 0, 0)",1,0,0,0,1,0,0,0,0,0,7,0,0,0,0,0
+burr,unit_002,"('seis_acquisition_progress.csv', 0, 0)",1,0,0,0,1,0,0,0,0,0,1,0,0,0,0,0
+burr,unit_002,"('wellbore_coordinates.csv', 0, 0)",1,0,0,0,0,0,0,0,0,0,7,0,0,0,0,0
+burr,unit_002,"('wellbore_development_all.csv', 0, 0)",1,0,0,0,0,0,0,0,0,0,6,2,2,2,0,0
+burr,unit_002,"('wellbore_formation_top.csv', 0, 0)",1,0,0,0,1,0,0,0,0,0,2,0,0,0,0,0
+burr,unit_002,"('wlbpoint.csv', 0, 0)",1,0,0,0,0,0,0,0,0,0,8,0,0,0,0,0
+burr,unit_029,"('reviewer.csv', 0, 0)",1,0,0,0,0,0,0,0,0,1,3,3,3,3,0,0

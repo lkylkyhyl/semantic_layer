@@ -1,0 +1,39 @@
+suite,unit,key,support,selected,reason,predictions
+ob,bi-bench-111676720,Patient ID,SHARED_ID_DOMAIN,0,no_descriptor,[]
+ob,bi-bench-111676720,Patient ID,SHARED_ID_DOMAIN,0,no_descriptor,[]
+ob,bi-bench-111676720,Patient ID,SHARED_ID_DOMAIN,0,no_descriptor,[]
+ob,bi-bench-121745354,districtId,ROLE_FD,1,kept,"[{""attr"": ""DistrictName"", ""baseline"": 0, ""given"": false, ""cost"": 2, ""conflicts"": 0, ""copy_bits"": null, ""observed"": 194, ""role_bits"": 206, ""shared"": 32}, {""attr"": ""District"", ""baseline"": 0, ""given"": false, ""cost"": 2, ""conflicts"": 0, ""copy_bits"": null, ""observed"": 194, ""role_bits"": 207, ""shared"": 32}]"
+ob,bi-bench-121745354,provinceId,ROLE_FD,0,incumbent,"[{""attr"": ""ProvinceName"", ""baseline"": 933, ""given"": false, ""cost"": 2, ""conflicts"": 0, ""copy_bits"": 933, ""observed"": 210, ""role_bits"": 874, ""shared"": 177}, {""attr"": ""Province"", ""baseline"": 933, ""given"": false, ""cost"": 2, ""conflicts"": 0, ""copy_bits"": 933, ""observed"": 210, ""role_bits"": 874, ""shared"": 177}]"
+ob,bi-bench-121745354,regionId,ROLE_FD,1,kept,"[{""attr"": ""Region"", ""baseline"": 425, ""given"": false, ""cost"": 2, ""conflicts"": 0, ""copy_bits"": 563, ""observed"": 210, ""role_bits"": 551, ""shared"": 210}, {""attr"": ""RegionName"", ""baseline"": 375, ""given"": false, ""cost"": 2, ""conflicts"": 0, ""copy_bits"": 563, ""observed"": 210, ""role_bits"": 551, ""shared"": 210}]"
+ob,bi-bench-121745354-1,districtId,ROLE_FD,1,kept,"[{""attr"": ""DistrictName"", ""baseline"": 0, ""given"": false, ""cost"": 2, ""conflicts"": 0, ""copy_bits"": null, ""observed"": 194, ""role_bits"": 206, ""shared"": 32}, {""attr"": ""District"", ""baseline"": 0, ""given"": false, ""cost"": 2, ""conflicts"": 0, ""copy_bits"": null, ""observed"": 194, ""role_bits"": 207, ""shared"": 32}]"
+ob,bi-bench-121745354-1,provinceId,ROLE_FD,0,incumbent,"[{""attr"": ""Province"", ""baseline"": 933, ""given"": false, ""cost"": 2, ""conflicts"": 0, ""copy_bits"": 933, ""observed"": 210, ""role_bits"": 874, ""shared"": 177}, {""attr"": ""ProvinceName"", ""baseline"": 933, ""given"": false, ""cost"": 2, ""conflicts"": 0, ""copy_bits"": 933, ""observed"": 210, ""role_bits"": 874, ""shared"": 177}]"
+ob,bi-bench-121745354-1,regionId,ROLE_FD,1,kept,"[{""attr"": ""Region"", ""baseline"": 425, ""given"": false, ""cost"": 2, ""conflicts"": 0, ""copy_bits"": 563, ""observed"": 210, ""role_bits"": 551, ""shared"": 210}, {""attr"": ""RegionName"", ""baseline"": 375, ""given"": false, ""cost"": 2, ""conflicts"": 0, ""copy_bits"": 563, ""observed"": 210, ""role_bits"": 551, ""shared"": 210}]"
+ob,bi-bench-151159190,StoreGeographySK,SHARED_ID_DOMAIN,0,no_descriptor,[]
+ob,bi-bench-151159190,ProductSubcategoryKey,ROLE_FD,1,kept,"[{""attr"": ""ProductSubcategoryLabel"", ""baseline"": 513, ""given"": false, ""cost"": 2, ""conflicts"": 0, ""copy_bits"": 3045, ""observed"": 883, ""role_bits"": 3029, ""shared"": 883}, {""attr"": ""ProductSubcategoryDescription"", ""baseline"": 513, ""given"": false, ""cost"": 2, ""conflicts"": 0, ""copy_bits"": 3045, ""observed"": 883, ""role_bits"": 3029, ""shared"": 883}, {""attr"": ""ProductSubcategoryName"", ""baseline"": 513, ""given"": false, ""cost"": 2, ""conflicts"": 0, ""copy_bits"": 3045, ""observed"": 883, ""role_bits"": 3029, ""shared"": 883}]"
+ob,bi-bench-151159190,ClassID,ROLE_FD,1,kept,"[{""attr"": ""ClassName"", ""baseline"": 0, ""given"": false, ""cost"": 2, ""conflicts"": 0, ""copy_bits"": 1254, ""observed"": 883, ""role_bits"": 1252, ""shared"": 883}]"
+ob,bi-bench-151159190,ColorID,ROLE_FD,1,kept,"[{""attr"": ""ColorName"", ""baseline"": 2654, ""given"": false, ""cost"": 2, ""conflicts"": 0, ""copy_bits"": 2670, ""observed"": 883, ""role_bits"": 2654, ""shared"": 882}]"
+ob,bi-bench-151159190,StoreGeographySK,SHARED_ID_DOMAIN,0,no_descriptor,[]
+ob,bi-bench-159612708,Created By ID,SHARED_ID_DOMAIN,0,no_descriptor,[]
+ob,bi-bench-159612708,Created By ID,SHARED_ID_DOMAIN,0,no_descriptor,[]
+ob,bi-bench-159612708,Created By ID,SHARED_ID_DOMAIN,0,no_descriptor,[]
+ob,bi-bench-159612708,Created By ID,SHARED_ID_DOMAIN,0,no_descriptor,[]
+ob,bi-bench-159612708,jira_issue_key_cd,SHARED_ID_DOMAIN,0,no_descriptor,[]
+ob,bi-bench-159612708,JIRA Unique Issue ID,SHARED_ID_DOMAIN,0,no_descriptor,[]
+ob,bi-bench-168584084,player_key,SHARED_ID_DOMAIN,0,no_descriptor,[]
+ob,bi-bench-168584084,match_key,SHARED_ID_DOMAIN,0,no_descriptor,[]
+ob,bi-bench-195439535-1,CountryKey,ROLE_FD,0,incumbent,"[{""attr"": ""CountryName"", ""baseline"": 3424, ""given"": false, ""cost"": 2, ""conflicts"": 0, ""copy_bits"": 3424, ""observed"": 2831, ""role_bits"": 3413, ""shared"": 2831}]"
+ob,bi-bench-195439535-1,RegionKey,ROLE_FD,0,incumbent,"[{""attr"": ""RegionName"", ""baseline"": 9951, ""given"": false, ""cost"": 2, ""conflicts"": 0, ""copy_bits"": 9951, ""observed"": 2831, ""role_bits"": 9928, ""shared"": 2831}]"
+ob,bi-bench-195439535-1,AccidentKey,SHARED_ID_DOMAIN,0,no_descriptor,[]
+ob,bi-bench-255513606,WebpageId,ROLE_FD,0,incumbent,"[{""attr"": ""Webpage"", ""baseline"": 543, ""given"": false, ""cost"": 1, ""conflicts"": 34, ""copy_bits"": null, ""observed"": 153, ""role_bits"": 543, ""shared"": 137}]"
+ob,bi-bench-311026747,Course Code,ROLE_FD,0,incumbent,"[{""attr"": ""Course Name"", ""baseline"": 18579, ""given"": false, ""cost"": 1, ""conflicts"": 0, ""copy_bits"": 18579, ""observed"": 2562, ""role_bits"": 17908, ""shared"": 2368}]"
+ob,bi-bench-554151827,ProductID,SHARED_ID_DOMAIN,0,no_descriptor,[]
+ob,fdabench-professional_basketball,coachID,SHARED_ID_DOMAIN,0,no_descriptor,[]
+ob,fdabench-professional_basketball,lgID,SHARED_ID_DOMAIN,0,no_descriptor,[]
+ob,fdabench-professional_basketball,tmID,SHARED_ID_DOMAIN,0,no_descriptor,[]
+ob,fdabench-professional_basketball,lgID,SHARED_ID_DOMAIN,0,no_descriptor,[]
+ob,fdabench-professional_basketball,lgID,SHARED_ID_DOMAIN,0,no_descriptor,[]
+ob,fdabench-professional_basketball,tmID,SHARED_ID_DOMAIN,0,no_descriptor,[]
+ob,fdabench-superstore,Product ID,ROLE_FD,0,incumbent,"[{""attr"": ""Product Name"", ""baseline"": 53620, ""given"": false, ""cost"": 1, ""conflicts"": 96, ""copy_bits"": null, ""observed"": 5298, ""role_bits"": 53620, ""shared"": 5135}]"
+burr,unit_023,person_id_a,SHARED_ID_DOMAIN,0,no_descriptor,[]
+burr,unit_023,person_id_b,SHARED_ID_DOMAIN,0,no_descriptor,[]
+burr,unit_046,organization_id,ROLE_FD,0,incumbent,"[{""attr"": ""organization_name"", ""baseline"": 1963, ""given"": false, ""cost"": 1, ""conflicts"": 0, ""copy_bits"": 1963, ""observed"": 500, ""role_bits"": 1943, ""shared"": 500}, {""attr"": ""organization_address"", ""baseline"": 0, ""given"": false, ""cost"": 1, ""conflicts"": 500, ""copy_bits"": null, ""observed"": 500, ""role_bits"": -2540, ""shared"": 500}]"

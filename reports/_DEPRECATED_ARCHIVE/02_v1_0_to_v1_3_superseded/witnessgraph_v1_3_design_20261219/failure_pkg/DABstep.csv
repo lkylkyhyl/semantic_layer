@@ -1,0 +1,201 @@
+﻿task_id,level,official_correct,turns,forced_final_used,tool_error_counts,tool_counts,resolve_truncation
+14,easy,True,3,False,{},"{'browse_semantics': 1, 'read_file': 1}",0
+1,easy,True,2,False,{},{'run_sql': 1},0
+22,easy,True,4,False,{},"{'browse_semantics': 1, 'resolve_semantics': 1, 'run_python': 1}",0
+18,easy,False,5,False,{},"{'browse_semantics': 2, 'resolve_semantics': 1, 'read_file': 1, 'run_sql': 2}",0
+2,easy,True,4,False,{},"{'browse_semantics': 1, 'resolve_semantics': 1, 'run_sql': 1}",0
+8,easy,True,4,False,{},"{'browse_semantics': 1, 'resolve_semantics': 1, 'run_sql': 1}",0
+7,easy,True,5,False,{},"{'browse_semantics': 1, 'resolve_semantics': 1, 'run_sql': 1, 'run_python': 1}",0
+20,easy,True,5,False,{'run_sql': 1},"{'browse_semantics': 1, 'run_sql': 2, 'read_file': 1}",0
+34,easy,True,4,False,{},"{'browse_semantics': 1, 'resolve_semantics': 1, 'run_sql': 1}",0
+27,easy,True,6,False,{},"{'browse_semantics': 3, 'read_file': 1, 'run_sql': 1}",0
+29,easy,True,7,False,{},"{'browse_semantics': 5, 'read_file': 1, 'resolve_semantics': 1, 'run_python': 2}",0
+38,easy,True,7,False,{},"{'browse_semantics': 2, 'read_file': 1, 'run_sql': 3}",0
+40,easy,False,8,False,{'run_sql': 2},"{'browse_semantics': 2, 'read_file': 1, 'run_sql': 5}",0
+32,easy,False,9,False,{},"{'browse_semantics': 2, 'read_file': 2, 'resolve_semantics': 1, 'run_sql': 3, 'run_python': 3}",0
+66,easy,False,11,True,{},"{'browse_semantics': 4, 'resolve_semantics': 1, 'read_file': 3, 'run_sql': 2}",0
+62,easy,True,11,True,{},"{'browse_semantics': 6, 'read_file': 3, 'run_python': 4, 'run_sql': 1}",0
+1275,hard,False,6,False,{},"{'browse_semantics': 1, 'read_file': 2, 'resolve_semantics': 1, 'run_python': 3}",0
+71,easy,False,11,True,{'run_python': 1},"{'browse_semantics': 3, 'resolve_semantics': 1, 'read_file': 1, 'run_python': 4, 'run_sql': 1}",0
+68,easy,False,10,False,{'run_python': 1},"{'browse_semantics': 2, 'resolve_semantics': 1, 'read_file': 3, 'run_python': 3}",0
+1294,hard,False,6,False,{},"{'browse_semantics': 1, 'read_file': 2, 'resolve_semantics': 1, 'run_python': 3}",0
+1295,hard,False,7,False,{},"{'browse_semantics': 1, 'read_file': 2, 'resolve_semantics': 1, 'run_python': 4}",0
+1280,hard,False,7,False,{'run_python': 1},"{'browse_semantics': 1, 'read_file': 2, 'resolve_semantics': 1, 'run_python': 4}",0
+1300,hard,False,6,False,{},"{'browse_semantics': 1, 'read_file': 2, 'resolve_semantics': 1, 'run_python': 3}",0
+1427,hard,True,6,False,{},"{'browse_semantics': 1, 'read_file': 2, 'resolve_semantics': 1, 'run_python': 3, 'run_sql': 1}",0
+1312,hard,False,8,False,{},"{'browse_semantics': 1, 'read_file': 1, 'resolve_semantics': 1, 'run_sql': 1, 'run_python': 5}",0
+1394,hard,True,7,False,{},"{'browse_semantics': 1, 'read_file': 1, 'resolve_semantics': 1, 'run_sql': 1, 'run_python': 4}",0
+1344,hard,False,11,True,{},"{'browse_semantics': 2, 'read_file': 2, 'resolve_semantics': 2, 'run_sql': 1, 'run_python': 6}",0
+1431,hard,True,7,False,{},"{'browse_semantics': 1, 'read_file': 1, 'resolve_semantics': 1, 'run_python': 5}",0
+1615,hard,True,7,False,{},"{'browse_semantics': 1, 'read_file': 2, 'resolve_semantics': 1, 'run_python': 4}",0
+1538,hard,True,8,False,{},"{'browse_semantics': 2, 'resolve_semantics': 1, 'read_file': 1, 'run_python': 5}",0
+1643,hard,False,6,False,{},"{'browse_semantics': 1, 'read_file': 2, 'resolve_semantics': 1, 'run_python': 3}",0
+2708,hard,False,11,True,{},"{'browse_semantics': 2, 'resolve_semantics': 1, 'read_file': 4, 'run_sql': 6, 'run_python': 2}",0
+2713,hard,False,11,True,{},"{'browse_semantics': 2, 'resolve_semantics': 1, 'read_file': 4, 'run_sql': 7}",0
+1676,hard,True,10,False,{},"{'browse_semantics': 1, 'read_file': 2, 'resolve_semantics': 1, 'run_python': 7}",0
+1646,hard,True,9,False,{},"{'browse_semantics': 2, 'read_file': 2, 'resolve_semantics': 2, 'run_python': 4}",0
+2719,hard,False,11,True,{'run_sql': 1},"{'browse_semantics': 2, 'resolve_semantics': 1, 'read_file': 4, 'run_sql': 9}",0
+2728,hard,False,11,True,{},"{'browse_semantics': 2, 'resolve_semantics': 1, 'read_file': 4, 'run_sql': 7}",0
+2770,hard,False,11,True,{},"{'browse_semantics': 2, 'resolve_semantics': 1, 'read_file': 4, 'run_sql': 7}",0
+2771,hard,False,11,True,{'run_sql': 1},"{'browse_semantics': 2, 'resolve_semantics': 1, 'read_file': 4, 'run_sql': 13}",0
+2057,hard,False,11,True,{'run_sql': 1},"{'browse_semantics': 5, 'read_file': 3, 'resolve_semantics': 1, 'run_sql': 6, 'run_python': 2}",0
+2316,hard,False,11,True,{'run_sql': 1},"{'browse_semantics': 1, 'read_file': 3, 'resolve_semantics': 1, 'run_python': 2, 'run_sql': 8}",0
+2481,hard,False,11,True,{'run_sql': 1},"{'browse_semantics': 5, 'read_file': 2, 'run_python': 2, 'resolve_semantics': 1, 'run_sql': 6}",0
+2490,hard,False,11,True,{},"{'browse_semantics': 1, 'read_file': 3, 'resolve_semantics': 1, 'run_python': 2, 'run_sql': 10}",0
+2535,hard,False,11,True,{'run_python': 1},"{'browse_semantics': 2, 'resolve_semantics': 1, 'read_file': 3, 'run_python': 7, 'run_sql': 2}",0
+2484,hard,True,11,True,{'run_python': 2},"{'browse_semantics': 1, 'read_file': 3, 'resolve_semantics': 1, 'run_python': 8}",0
+2528,hard,False,11,True,"{'run_sql': 1, 'run_python': 1}","{'browse_semantics': 1, 'read_file': 3, 'resolve_semantics': 1, 'run_python': 6, 'run_sql': 4}",0
+2537,hard,False,11,True,{},"{'browse_semantics': 2, 'resolve_semantics': 1, 'read_file': 3, 'run_python': 7, 'run_sql': 2}",0
+2543,hard,False,11,True,{'run_python': 1},"{'browse_semantics': 2, 'resolve_semantics': 1, 'read_file': 3, 'run_python': 6, 'run_sql': 4}",0
+2549,hard,False,11,True,{},"{'browse_semantics': 2, 'resolve_semantics': 1, 'read_file': 3, 'run_python': 7, 'run_sql': 2}",0
+2538,hard,False,11,True,{'run_python': 2},"{'browse_semantics': 2, 'resolve_semantics': 1, 'read_file': 3, 'run_python': 7, 'run_sql': 2}",0
+1467,hard,True,5,False,{},"{'browse_semantics': 1, 'resolve_semantics': 1, 'run_python': 2}",0
+2550,hard,False,11,True,{},"{'browse_semantics': 2, 'resolve_semantics': 1, 'read_file': 3, 'run_python': 7, 'run_sql': 2}",0
+1470,hard,True,6,False,{},"{'browse_semantics': 1, 'resolve_semantics': 1, 'run_python': 3}",0
+1477,hard,True,10,False,{},"{'browse_semantics': 1, 'resolve_semantics': 1, 'run_sql': 6, 'read_file': 1}",0
+1502,hard,True,5,False,{},"{'browse_semantics': 1, 'read_file': 2, 'resolve_semantics': 1, 'run_python': 2}",0
+1485,hard,True,5,False,{},"{'browse_semantics': 1, 'resolve_semantics': 1, 'run_python': 2}",0
+1486,hard,True,5,False,{},"{'browse_semantics': 1, 'resolve_semantics': 1, 'run_python': 2}",0
+1685,hard,False,11,True,{},"{'browse_semantics': 2, 'read_file': 3, 'run_python': 3, 'resolve_semantics': 1, 'run_sql': 5}",0
+1704,hard,False,11,True,{},"{'browse_semantics': 2, 'read_file': 3, 'run_python': 2, 'run_sql': 10}",0
+1696,hard,False,11,True,{'run_python': 1},"{'browse_semantics': 2, 'read_file': 3, 'run_python': 9, 'resolve_semantics': 1}",0
+1700,hard,True,11,True,{},"{'browse_semantics': 2, 'read_file': 3, 'run_python': 6, 'resolve_semantics': 1, 'run_sql': 2}",0
+1688,hard,False,10,False,{'run_python': 1},"{'browse_semantics': 1, 'read_file': 3, 'run_sql': 2, 'run_python': 6, 'resolve_semantics': 1}",0
+1756,hard,False,11,True,{},"{'browse_semantics': 2, 'read_file': 4, 'resolve_semantics': 1, 'run_python': 3, 'run_sql': 7}",0
+1789,hard,False,11,True,{'run_python': 1},"{'browse_semantics': 2, 'read_file': 3, 'run_python': 8, 'resolve_semantics': 1}",0
+347,hard,False,6,False,{},"{'browse_semantics': 3, 'read_file': 2, 'run_sql': 2, 'resolve_semantics': 1}",0
+1757,hard,False,11,True,{},"{'browse_semantics': 2, 'read_file': 4, 'resolve_semantics': 1, 'run_python': 5, 'run_sql': 3}",0
+1775,hard,False,11,True,{'run_sql': 1},"{'browse_semantics': 1, 'read_file': 4, 'resolve_semantics': 1, 'run_python': 4, 'run_sql': 4}",0
+1012,hard,False,7,False,{},"{'browse_semantics': 2, 'resolve_semantics': 1, 'read_file': 1, 'run_sql': 5}",0
+1780,hard,True,11,True,{},"{'browse_semantics': 2, 'read_file': 3, 'run_python': 6, 'resolve_semantics': 1, 'run_sql': 3}",0
+1439,hard,False,10,False,{},"{'browse_semantics': 1, 'read_file': 2, 'resolve_semantics': 1, 'run_sql': 4, 'run_python': 5}",0
+1444,hard,False,7,False,{},"{'browse_semantics': 1, 'read_file': 2, 'resolve_semantics': 1, 'run_python': 4}",0
+1449,hard,False,9,False,{},"{'browse_semantics': 1, 'read_file': 3, 'resolve_semantics': 1, 'run_python': 6}",0
+1440,hard,False,11,True,{},"{'browse_semantics': 1, 'read_file': 2, 'resolve_semantics': 1, 'run_python': 8}",0
+1450,hard,False,7,False,{},"{'browse_semantics': 1, 'read_file': 3, 'resolve_semantics': 1, 'run_python': 4}",0
+1454,hard,False,8,False,{},"{'browse_semantics': 1, 'read_file': 3, 'resolve_semantics': 1, 'run_python': 5}",0
+1456,hard,False,9,False,{},"{'browse_semantics': 1, 'read_file': 3, 'resolve_semantics': 1, 'run_python': 6}",0
+1460,hard,False,7,False,{},"{'browse_semantics': 1, 'read_file': 3, 'resolve_semantics': 1, 'run_python': 4}",0
+1458,hard,False,11,True,{},"{'browse_semantics': 1, 'read_file': 3, 'resolve_semantics': 1, 'run_python': 8}",0
+1506,hard,True,11,True,{'run_python': 1},"{'browse_semantics': 4, 'read_file': 3, 'resolve_semantics': 1, 'run_python': 6}",0
+2524,hard,True,11,True,{},"{'browse_semantics': 2, 'read_file': 2, 'run_sql': 10, 'resolve_semantics': 1}",0
+1515,hard,False,11,True,{},"{'browse_semantics': 5, 'read_file': 4, 'resolve_semantics': 1, 'run_python': 5}",0
+2526,hard,True,11,True,{},"{'browse_semantics': 1, 'read_file': 2, 'run_sql': 11, 'resolve_semantics': 1}",0
+2557,hard,True,11,True,{},"{'browse_semantics': 1, 'read_file': 3, 'resolve_semantics': 1, 'run_python': 3, 'run_sql': 7}",0
+1509,hard,False,10,False,{},"{'browse_semantics': 4, 'read_file': 3, 'resolve_semantics': 1, 'run_python': 5}",0
+2565,hard,False,9,False,{},"{'browse_semantics': 1, 'read_file': 3, 'run_python': 1, 'resolve_semantics': 1, 'run_sql': 9}",0
+2559,hard,False,11,True,{},"{'browse_semantics': 1, 'read_file': 2, 'resolve_semantics': 1, 'run_python': 3, 'run_sql': 6}",0
+2575,hard,True,11,True,{},"{'browse_semantics': 1, 'read_file': 2, 'resolve_semantics': 1, 'run_python': 4, 'run_sql': 6}",0
+1715,hard,False,11,True,{},"{'browse_semantics': 1, 'read_file': 4, 'resolve_semantics': 1, 'run_python': 5, 'run_sql': 4}",0
+2664,hard,False,11,True,{},"{'browse_semantics': 1, 'read_file': 3, 'resolve_semantics': 1, 'run_python': 7, 'run_sql': 3}",0
+2764,hard,False,11,True,{},"{'browse_semantics': 1, 'read_file': 3, 'resolve_semantics': 1, 'run_python': 8}",0
+1712,hard,True,11,True,{'run_python': 1},"{'browse_semantics': 1, 'read_file': 4, 'resolve_semantics': 1, 'run_python': 7, 'run_sql': 1}",0
+1732,hard,False,11,True,{'run_python': 1},"{'browse_semantics': 1, 'read_file': 4, 'resolve_semantics': 1, 'run_python': 6, 'run_sql': 2}",0
+1738,hard,False,11,True,{'run_sql': 1},"{'browse_semantics': 1, 'read_file': 4, 'resolve_semantics': 1, 'run_python': 3, 'run_sql': 8}",0
+1722,hard,False,11,True,{'run_python': 2},"{'browse_semantics': 1, 'read_file': 3, 'resolve_semantics': 1, 'run_python': 6, 'run_sql': 4}",0
+1749,hard,False,11,True,{'run_sql': 2},"{'browse_semantics': 2, 'read_file': 3, 'run_sql': 11, 'resolve_semantics': 1}",0
+1861,hard,False,11,True,{},"{'browse_semantics': 1, 'read_file': 3, 'run_sql': 16, 'resolve_semantics': 1}",0
+1819,hard,False,11,True,{'run_python': 2},"{'browse_semantics': 1, 'read_file': 3, 'run_sql': 3, 'resolve_semantics': 1, 'run_python': 6}",0
+1866,hard,False,11,True,{},"{'browse_semantics': 1, 'read_file': 3, 'run_sql': 16, 'resolve_semantics': 1}",0
+17,easy,True,11,True,{},"{'browse_semantics': 7, 'read_file': 4, 'resolve_semantics': 1, 'run_sql': 4}",0
+48,easy,True,6,False,{},"{'browse_semantics': 1, 'resolve_semantics': 1, 'run_python': 3}",0
+53,easy,True,4,False,{},"{'browse_semantics': 1, 'resolve_semantics': 1, 'run_sql': 1}",0
+4,easy,True,3,False,{},"{'browse_semantics': 1, 'run_sql': 1}",0
+1851,hard,True,11,True,{'run_python': 1},"{'browse_semantics': 1, 'read_file': 3, 'run_sql': 3, 'resolve_semantics': 1, 'run_python': 6}",0
+9,easy,True,4,False,{},"{'browse_semantics': 1, 'resolve_semantics': 1, 'run_sql': 1}",0
+12,easy,True,4,False,{},"{'browse_semantics': 1, 'run_sql': 1, 'resolve_semantics': 1}",0
+61,easy,True,7,False,{'run_sql': 2},"{'browse_semantics': 2, 'resolve_semantics': 1, 'read_file': 1, 'run_sql': 4}",0
+10,easy,True,11,True,{'run_sql': 1},"{'browse_semantics': 2, 'run_sql': 6, 'read_file': 2}",0
+31,easy,True,3,False,{},"{'run_sql': 1, 'read_file': 1}",0
+1841,hard,False,11,True,{},"{'browse_semantics': 1, 'read_file': 3, 'run_sql': 3, 'resolve_semantics': 1, 'run_python': 6}",0
+42,easy,True,4,False,{'run_sql': 1},{'run_sql': 3},0
+51,easy,True,4,False,{},"{'browse_semantics': 2, 'read_file': 1, 'resolve_semantics': 1, 'run_sql': 1}",0
+59,easy,True,6,False,{},"{'browse_semantics': 3, 'read_file': 2, 'run_sql': 3, 'resolve_semantics': 1}",0
+26,easy,True,8,False,{},"{'browse_semantics': 3, 'read_file': 1, 'run_sql': 1, 'run_python': 4}",0
+65,easy,True,11,True,{},"{'browse_semantics': 2, 'read_file': 1, 'resolve_semantics': 1, 'run_sql': 7}",0
+47,easy,True,11,True,{'run_sql': 1},"{'browse_semantics': 7, 'read_file': 2, 'resolve_semantics': 1, 'run_sql': 5}",0
+67,easy,False,11,True,{},"{'browse_semantics': 3, 'resolve_semantics': 1, 'read_file': 2, 'run_sql': 6}",0
+1278,hard,False,7,False,{},"{'browse_semantics': 2, 'read_file': 2, 'resolve_semantics': 1, 'run_python': 4}",0
+1292,hard,False,6,False,{},"{'browse_semantics': 1, 'read_file': 2, 'resolve_semantics': 1, 'run_python': 3}",0
+1297,hard,False,7,False,{},"{'browse_semantics': 1, 'read_file': 2, 'resolve_semantics': 1, 'run_python': 4}",0
+1299,hard,False,6,False,{},"{'browse_semantics': 1, 'read_file': 2, 'resolve_semantics': 1, 'run_python': 3}",0
+1308,hard,False,7,False,{},"{'browse_semantics': 1, 'read_file': 2, 'resolve_semantics': 1, 'run_python': 4, 'run_sql': 1}",0
+1296,hard,False,11,True,{},"{'browse_semantics': 1, 'read_file': 2, 'resolve_semantics': 1, 'run_python': 8}",0
+1341,hard,False,8,False,{},"{'browse_semantics': 1, 'read_file': 2, 'resolve_semantics': 1, 'run_sql': 1, 'run_python': 4}",0
+1336,hard,True,8,False,{},"{'browse_semantics': 1, 'read_file': 2, 'resolve_semantics': 1, 'run_python': 5}",0
+1343,hard,False,8,False,{},"{'browse_semantics': 1, 'read_file': 2, 'resolve_semantics': 1, 'run_python': 5, 'run_sql': 1}",0
+1358,hard,True,11,True,{},"{'browse_semantics': 2, 'read_file': 3, 'resolve_semantics': 1, 'run_python': 6, 'run_sql': 1}",0
+1531,hard,True,8,False,{},"{'browse_semantics': 2, 'resolve_semantics': 1, 'read_file': 1, 'run_python': 5}",0
+1577,hard,False,11,True,{},"{'browse_semantics': 4, 'resolve_semantics': 2, 'read_file': 3, 'run_python': 5}",0
+1641,hard,False,10,False,{},"{'browse_semantics': 2, 'resolve_semantics': 1, 'read_file': 3, 'run_python': 6}",0
+1674,hard,True,6,False,{},"{'browse_semantics': 1, 'read_file': 2, 'resolve_semantics': 1, 'run_python': 3}",0
+1679,hard,True,7,False,{},"{'browse_semantics': 1, 'read_file': 2, 'resolve_semantics': 1, 'run_python': 4}",0
+2699,hard,False,11,True,{},"{'browse_semantics': 2, 'resolve_semantics': 1, 'read_file': 4, 'run_sql': 12}",0
+2703,hard,False,11,True,{},"{'browse_semantics': 2, 'resolve_semantics': 1, 'read_file': 4, 'run_sql': 10}",0
+2727,hard,False,11,True,{},"{'browse_semantics': 2, 'resolve_semantics': 1, 'read_file': 4, 'run_sql': 8, 'run_python': 1}",0
+2746,hard,False,11,True,{},"{'browse_semantics': 2, 'resolve_semantics': 1, 'read_file': 4, 'run_sql': 8}",0
+2755,hard,False,11,True,{},"{'browse_semantics': 2, 'resolve_semantics': 1, 'read_file': 4, 'run_sql': 11, 'run_python': 1}",0
+2769,hard,False,11,True,{},"{'browse_semantics': 2, 'resolve_semantics': 1, 'read_file': 4, 'run_sql': 12}",0
+1892,hard,True,11,True,{'run_sql': 1},"{'browse_semantics': 1, 'read_file': 3, 'resolve_semantics': 1, 'run_python': 3, 'run_sql': 6}",0
+2229,hard,False,11,True,{},"{'browse_semantics': 1, 'read_file': 3, 'resolve_semantics': 1, 'run_python': 3, 'run_sql': 7}",0
+2385,hard,False,11,True,{'run_python': 1},"{'browse_semantics': 3, 'read_file': 2, 'run_python': 2, 'run_sql': 9, 'resolve_semantics': 1}",0
+2419,hard,True,11,True,{},"{'browse_semantics': 4, 'read_file': 3, 'run_sql': 6, 'resolve_semantics': 1, 'run_python': 2}",0
+2482,hard,True,11,True,{'run_sql': 1},"{'browse_semantics': 1, 'read_file': 3, 'resolve_semantics': 1, 'run_sql': 9, 'run_python': 2}",0
+2496,hard,True,11,True,{'run_sql': 1},"{'browse_semantics': 1, 'read_file': 3, 'resolve_semantics': 1, 'run_sql': 9, 'run_python': 2}",0
+2506,hard,False,11,True,{},"{'browse_semantics': 1, 'read_file': 3, 'resolve_semantics': 1, 'run_sql': 12}",0
+2477,hard,False,11,True,{'run_sql': 2},"{'browse_semantics': 1, 'read_file': 3, 'resolve_semantics': 1, 'run_python': 2, 'run_sql': 9}",0
+2536,hard,False,11,True,{'run_python': 2},"{'browse_semantics': 2, 'resolve_semantics': 1, 'read_file': 3, 'run_python': 7, 'run_sql': 2}",0
+2544,hard,False,11,True,"{'run_sql': 1, 'run_python': 2}","{'browse_semantics': 1, 'read_file': 3, 'resolve_semantics': 1, 'run_python': 7, 'run_sql': 2}",0
+2532,hard,False,11,True,"{'run_sql': 1, 'run_python': 1}","{'browse_semantics': 1, 'read_file': 3, 'resolve_semantics': 1, 'run_python': 5, 'run_sql': 5}",0
+1474,hard,True,10,False,{},"{'browse_semantics': 1, 'resolve_semantics': 1, 'run_sql': 6, 'read_file': 1}",0
+1463,hard,True,6,False,{},"{'browse_semantics': 1, 'resolve_semantics': 1, 'run_python': 3}",0
+1489,hard,True,8,False,{},"{'browse_semantics': 1, 'resolve_semantics': 1, 'run_sql': 4, 'read_file': 1}",0
+2551,hard,False,11,True,{},"{'browse_semantics': 2, 'resolve_semantics': 1, 'read_file': 3, 'run_python': 7, 'run_sql': 2}",0
+1504,hard,True,5,False,{},"{'browse_semantics': 1, 'read_file': 2, 'resolve_semantics': 1, 'run_python': 2}",0
+1689,hard,False,1,False,{},{},0
+1493,hard,True,7,False,{},"{'browse_semantics': 1, 'resolve_semantics': 1, 'read_file': 1, 'run_python': 3}",0
+1684,hard,True,11,True,{},"{'browse_semantics': 2, 'read_file': 3, 'run_python': 7, 'resolve_semantics': 1, 'run_sql': 1}",0
+1686,hard,False,11,True,{'run_sql': 1},"{'browse_semantics': 2, 'read_file': 3, 'run_python': 7, 'resolve_semantics': 1, 'run_sql': 2}",0
+1706,hard,False,11,True,{'run_sql': 1},"{'browse_semantics': 2, 'read_file': 3, 'run_python': 7, 'resolve_semantics': 1, 'run_sql': 3}",0
+1694,hard,True,11,True,{},"{'browse_semantics': 2, 'read_file': 3, 'run_python': 5, 'resolve_semantics': 1, 'run_sql': 5}",0
+1752,hard,False,9,False,{},"{'browse_semantics': 2, 'read_file': 4, 'resolve_semantics': 1, 'run_python': 3, 'run_sql': 4}",0
+1744,hard,False,11,True,"{'run_sql': 1, 'run_python': 2}","{'browse_semantics': 2, 'read_file': 3, 'run_python': 7, 'run_sql': 2, 'resolve_semantics': 1}",0
+1771,hard,False,11,True,{},"{'browse_semantics': 2, 'read_file': 3, 'run_sql': 4, 'resolve_semantics': 1, 'run_python': 5}",0
+341,hard,True,8,False,{},"{'browse_semantics': 2, 'read_file': 1, 'resolve_semantics': 1, 'run_sql': 5, 'run_python': 1}",0
+1745,hard,True,11,True,{},"{'browse_semantics': 3, 'read_file': 2, 'run_python': 7, 'resolve_semantics': 1, 'run_sql': 1}",0
+623,hard,True,6,False,{},"{'browse_semantics': 2, 'resolve_semantics': 1, 'read_file': 1, 'run_sql': 4}",0
+842,hard,False,11,True,{'run_sql': 2},"{'browse_semantics': 3, 'read_file': 3, 'run_sql': 14}",0
+1217,hard,False,6,False,{},"{'browse_semantics': 2, 'read_file': 2, 'run_sql': 4}",0
+1784,hard,True,11,True,{'run_python': 1},"{'browse_semantics': 4, 'read_file': 3, 'run_python': 5, 'resolve_semantics': 2, 'run_sql': 2}",0
+1791,hard,False,11,True,{'run_python': 1},"{'browse_semantics': 2, 'read_file': 3, 'run_python': 6, 'run_sql': 1, 'resolve_semantics': 1}",0
+1434,hard,False,9,False,{},"{'browse_semantics': 1, 'read_file': 2, 'resolve_semantics': 1, 'run_sql': 4, 'run_python': 4}",0
+1435,hard,False,8,False,{},"{'browse_semantics': 1, 'read_file': 2, 'resolve_semantics': 1, 'run_python': 5}",0
+1455,hard,False,9,False,{},"{'browse_semantics': 1, 'read_file': 2, 'resolve_semantics': 1, 'run_python': 6, 'run_sql': 2}",0
+1459,hard,False,8,False,{},"{'browse_semantics': 1, 'read_file': 3, 'resolve_semantics': 1, 'run_python': 5}",0
+1461,hard,False,10,False,{},"{'browse_semantics': 1, 'read_file': 3, 'resolve_semantics': 1, 'run_python': 7}",0
+1507,hard,True,11,True,{},"{'browse_semantics': 3, 'read_file': 3, 'resolve_semantics': 1, 'run_python': 6}",0
+2521,hard,False,11,True,{},"{'browse_semantics': 1, 'resolve_semantics': 1, 'read_file': 2, 'run_python': 3, 'run_sql': 4}",0
+1513,hard,True,11,True,{},"{'browse_semantics': 5, 'read_file': 4, 'resolve_semantics': 1, 'run_python': 5}",0
+1510,hard,True,11,True,{},"{'browse_semantics': 6, 'read_file': 4, 'resolve_semantics': 1, 'run_python': 5}",0
+2527,hard,True,11,True,{'run_sql': 1},"{'browse_semantics': 2, 'read_file': 2, 'run_python': 1, 'run_sql': 10}",0
+2554,hard,True,11,True,{},"{'browse_semantics': 1, 'read_file': 3, 'resolve_semantics': 1, 'run_python': 3, 'run_sql': 5}",0
+2556,hard,True,11,True,{},"{'browse_semantics': 1, 'read_file': 2, 'resolve_semantics': 1, 'run_python': 2, 'run_sql': 8}",0
+1518,hard,True,11,True,{},"{'browse_semantics': 5, 'read_file': 4, 'resolve_semantics': 1, 'run_python': 5}",0
+2558,hard,True,11,True,{},"{'browse_semantics': 1, 'read_file': 3, 'resolve_semantics': 1, 'run_python': 2, 'run_sql': 7}",0
+2571,hard,True,11,True,{},"{'browse_semantics': 1, 'read_file': 3, 'resolve_semantics': 1, 'run_python': 3, 'run_sql': 4}",0
+2606,hard,False,11,True,{'run_sql': 1},"{'browse_semantics': 1, 'read_file': 3, 'resolve_semantics': 1, 'run_python': 4, 'run_sql': 5}",0
+2762,hard,False,11,True,{'run_sql': 1},"{'browse_semantics': 1, 'read_file': 3, 'resolve_semantics': 1, 'run_python': 5, 'run_sql': 4}",0
+2644,hard,False,11,True,{},"{'browse_semantics': 1, 'read_file': 3, 'resolve_semantics': 1, 'run_python': 5, 'run_sql': 4}",0
+1721,hard,False,11,True,{'run_sql': 1},"{'browse_semantics': 1, 'read_file': 3, 'resolve_semantics': 1, 'run_python': 2, 'run_sql': 14}",0
+2760,hard,False,11,True,"{'run_sql': 2, 'run_python': 2}","{'browse_semantics': 1, 'read_file': 3, 'resolve_semantics': 1, 'run_python': 5, 'run_sql': 5}",0
+1728,hard,False,11,True,{},"{'browse_semantics': 1, 'read_file': 3, 'resolve_semantics': 1, 'run_python': 3, 'run_sql': 10}",0
+1734,hard,False,11,True,{'run_python': 1},"{'browse_semantics': 1, 'read_file': 4, 'resolve_semantics': 1, 'run_python': 6, 'run_sql': 2}",0
+1729,hard,True,11,True,"{'run_sql': 1, 'run_python': 1}","{'browse_semantics': 1, 'read_file': 4, 'resolve_semantics': 1, 'run_python': 5, 'run_sql': 4}",0
+1747,hard,False,11,True,{},"{'browse_semantics': 2, 'read_file': 4, 'resolve_semantics': 1, 'run_sql': 17}",0
+1739,hard,False,11,True,{},"{'browse_semantics': 1, 'read_file': 3, 'resolve_semantics': 1, 'run_python': 6, 'run_sql': 5}",0
+1746,hard,False,11,True,{},"{'browse_semantics': 2, 'read_file': 4, 'run_sql': 3, 'resolve_semantics': 1, 'run_python': 5}",0
+1818,hard,False,11,True,{},"{'browse_semantics': 1, 'read_file': 3, 'run_sql': 3, 'resolve_semantics': 1, 'run_python': 6}",0
+1862,hard,False,11,True,{},"{'browse_semantics': 1, 'read_file': 3, 'run_sql': 14, 'resolve_semantics': 1}",0
+1837,hard,True,11,True,{},"{'browse_semantics': 1, 'read_file': 3, 'run_sql': 3, 'resolve_semantics': 1, 'run_python': 6}",0
+1857,hard,True,11,True,{'run_python': 1},"{'browse_semantics': 1, 'read_file': 3, 'run_sql': 3, 'resolve_semantics': 1, 'run_python': 6}",0
+1840,hard,False,11,True,{},"{'browse_semantics': 1, 'read_file': 3, 'run_sql': 3, 'resolve_semantics': 1, 'run_python': 6}",0

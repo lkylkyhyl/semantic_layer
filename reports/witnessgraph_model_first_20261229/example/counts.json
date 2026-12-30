@@ -1,0 +1,14 @@
+{
+  "View:15a7004a33020a207a7a38666e0c54a9d65b0a939b3a682359d6c2b7d77245a4": {
+    "grain": "FieldRef:8009bb229d0a6bcac8a1be1a5c91766161388cdb91e7359707205dc111a2febd",
+    "groups": {
+      "P7": 2,
+      "Q2": 2,
+      "R4": 2,
+      "S6": 2,
+      "T3": 2
+    },
+    "rows": 10,
+    "target_rows": 5
+  }
+}

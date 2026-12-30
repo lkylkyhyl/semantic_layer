@@ -1,0 +1,36 @@
+{
+  "time": "2026-12-22T02:49:43",
+  "status": "verified",
+  "commit": "f422f799882b64b2c5b28e680a8584dc23bc4147",
+  "worktree": "/data/workspace/yanmy/wg_v15_full_f422f79988",
+  "jobs": {
+    "T4_ob": {
+      "pid": 1346350,
+      "flags": [
+        "E",
+        "A1",
+        "A2",
+        "JOINT",
+        "FIXED_ROLES"
+      ],
+      "rc": 0,
+      "built": 99,
+      "scored": 99
+    },
+    "T4_burr": {
+      "pid": 1346351,
+      "flags": [
+        "E",
+        "A1",
+        "A2",
+        "JOINT",
+        "FIXED_ROLES"
+      ],
+      "rc": 0,
+      "built": 58,
+      "scored": 58
+    }
+  },
+  "pytest": 0,
+  "collect": 0
+}

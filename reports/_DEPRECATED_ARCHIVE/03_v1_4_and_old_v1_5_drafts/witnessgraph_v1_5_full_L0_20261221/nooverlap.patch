@@ -1,0 +1,13 @@
+diff --git a/witnessgraph/candidates/contracts.py b/witnessgraph/candidates/contracts.py
+index 56e27ec..81d8f4d 100644
+--- a/witnessgraph/candidates/contracts.py
++++ b/witnessgraph/candidates/contracts.py
+@@ -159,7 +159,7 @@ class Programs:
+             roles = ()
+         references = {j.source_cols for j in self.outgoing[rel.id]} if v15("A1") else set()
+         references.update((b.field,) for b in rel.branches)
+-        redundant = bundle and _covered_bundle(bundle,references,{r.key for r,_ in roles})
++        redundant = False  # Diagnostic only: retain existing bundles.
+         if redundant:
+             self.explanations.append((self.slots[name],"OVERLAPPING_ROLE_BINDING"))
+         elif bundle:

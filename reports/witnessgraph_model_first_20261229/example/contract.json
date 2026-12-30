@@ -1,0 +1,653 @@
+{
+  "assumptions": [
+    {
+      "assumption_tag": null,
+      "backbone": "DETERMINED",
+      "domain": [
+        "ON"
+      ],
+      "exposure": "CONDITIONAL",
+      "id": "n3",
+      "kind": "view_active",
+      "param": "FIXED",
+      "proof": "9c01e11745bd54d4d0ff8212ad7293ec919a1561c04476c25df5175e09b12d22",
+      "selected": "ON",
+      "state": "SUPPORTED"
+    },
+    {
+      "assumption_tag": "STRUCTURAL_CHOICE",
+      "backbone": "DETERMINED",
+      "domain": [
+        "k0ca2a1a2947ef0b4",
+        "UNRESOLVED"
+      ],
+      "exposure": "CONDITIONAL",
+      "id": "n29",
+      "kind": "identity",
+      "param": "FIXED",
+      "proof": "e57904c61312d8656a2a2bf39a6e5f63fd06b5dcfb4e0f23762a813ac7b004ac",
+      "selected": "k0ca2a1a2947ef0b4",
+      "state": "SUPPORTED"
+    },
+    {
+      "assumption_tag": "STRUCTURAL_CHOICE",
+      "backbone": "DETERMINED",
+      "domain": [
+        "j504da3eb3af85063",
+        "OFF"
+      ],
+      "exposure": "CONDITIONAL",
+      "id": "n35",
+      "kind": "join_key",
+      "param": "FIXED",
+      "proof": "3dad26dd7bb653db2a724025bf19ed5ee9608e32d5fb93b87fe4e4ea4dff28c5",
+      "selected": "j504da3eb3af85063",
+      "state": "SUPPORTED"
+    },
+    {
+      "assumption_tag": "CARD_MAXENT_V1",
+      "backbone": "DETERMINED",
+      "domain": [
+        "NU",
+        "OFF"
+      ],
+      "exposure": "CONDITIONAL",
+      "id": "n36",
+      "kind": "cardinality",
+      "param": "FIXED",
+      "proof": "2606eca8fc40bb10355bd413ad2db904725b16f9aa2f5d25c674263e9d16cfdb",
+      "selected": "NU",
+      "state": "SUPPORTED"
+    }
+  ],
+  "catalog": [
+    {
+      "id": "n7",
+      "kind": "mapping",
+      "name": "permits.csv"
+    },
+    {
+      "aliases": [
+        "dial"
+      ],
+      "dtype": "string",
+      "id": "n37",
+      "kind": "term",
+      "name": "permits.csv.dial"
+    },
+    {
+      "aliases": [
+        "zone_title"
+      ],
+      "dtype": "string",
+      "id": "n38",
+      "kind": "term",
+      "name": "permits.csv.zone_title"
+    },
+    {
+      "id": "n14",
+      "kind": "mapping",
+      "name": "ports.csv"
+    },
+    {
+      "aliases": [
+        "glyph"
+      ],
+      "dtype": "string",
+      "id": "n41",
+      "kind": "term",
+      "name": "ports.csv.glyph"
+    },
+    {
+      "aliases": [
+        "zone_name"
+      ],
+      "dtype": "string",
+      "id": "n42",
+      "kind": "term",
+      "name": "ports.csv.zone_name"
+    },
+    {
+      "id": "n22",
+      "kind": "mapping",
+      "name": "trips.csv"
+    },
+    {
+      "aliases": [
+        "ticket"
+      ],
+      "dtype": "string",
+      "id": "n44",
+      "kind": "term",
+      "name": "trips.csv.ticket"
+    },
+    {
+      "aliases": [
+        "mark"
+      ],
+      "dtype": "string",
+      "id": "n45",
+      "kind": "term",
+      "name": "trips.csv.mark"
+    },
+    {
+      "aliases": [
+        "zone_label"
+      ],
+      "dtype": "string",
+      "id": "n46",
+      "kind": "term",
+      "name": "trips.csv.zone_label"
+    },
+    {
+      "id": "n10",
+      "kind": "mapping",
+      "name": "permits.csv physical"
+    },
+    {
+      "id": "n17",
+      "kind": "mapping",
+      "name": "ports.csv physical"
+    },
+    {
+      "id": "n25",
+      "kind": "mapping",
+      "name": "trips.csv physical"
+    },
+    {
+      "id": "n40",
+      "kind": "mapping",
+      "name": "permits.csv entity"
+    },
+    {
+      "id": "n43",
+      "kind": "mapping",
+      "name": "ports.csv entity"
+    },
+    {
+      "id": "n48",
+      "kind": "mapping",
+      "name": "trips.csv entity"
+    },
+    {
+      "id": "n52",
+      "kind": "relation",
+      "name": "trips.csv relationship"
+    }
+  ],
+  "checks": [
+    {
+      "id": "c0",
+      "name": "permits.csv",
+      "scope": "6049d1bd23a130fb480b01daa6dc34a6cb5323690a37529de733aea30c0cf4d8",
+      "status": "OBSERVED"
+    },
+    {
+      "id": "c1",
+      "name": "ports.csv",
+      "scope": "6049d1bd23a130fb480b01daa6dc34a6cb5323690a37529de733aea30c0cf4d8",
+      "status": "OBSERVED"
+    },
+    {
+      "id": "c2",
+      "name": "trips.csv",
+      "scope": "6049d1bd23a130fb480b01daa6dc34a6cb5323690a37529de733aea30c0cf4d8",
+      "status": "OBSERVED"
+    },
+    {
+      "id": "c3",
+      "name": "DecisionSlot:c9cf68074dcd18712d35807b30455e656e8fcd7fc7f1c2d2510e46f02b53dca0",
+      "scope": "6049d1bd23a130fb480b01daa6dc34a6cb5323690a37529de733aea30c0cf4d8",
+      "status": "PASS"
+    },
+    {
+      "id": "c4",
+      "name": "DecisionSlot:a35112d45adf4a623f9ebb58bd41db60b02021f8eff7a719cecc9c80dbae1498",
+      "scope": "6049d1bd23a130fb480b01daa6dc34a6cb5323690a37529de733aea30c0cf4d8",
+      "status": "PASS"
+    },
+    {
+      "id": "c5",
+      "name": "DecisionSlot:c8f4333f49c1b2aef38743e50e4cfedd596dacb34a840e2bc019dcc273aeec3d",
+      "scope": "6049d1bd23a130fb480b01daa6dc34a6cb5323690a37529de733aea30c0cf4d8",
+      "status": "PASS"
+    },
+    {
+      "id": "c6",
+      "name": "DecisionSlot:baba9c4ca2099a18de81dc9594bdcc7076bfacfbedfa9903f62130d8713c45f7",
+      "scope": "6049d1bd23a130fb480b01daa6dc34a6cb5323690a37529de733aea30c0cf4d8",
+      "status": "PASS"
+    }
+  ],
+  "nodes": [
+    {
+      "args": [
+        [
+          "source",
+          "member",
+          "block",
+          "row",
+          "expansion"
+        ]
+      ],
+      "dtype": "RID",
+      "id": "n8",
+      "op": "LIT",
+      "sources": [
+        "n6"
+      ]
+    },
+    {
+      "args": [
+        [
+          "source",
+          "member",
+          "block",
+          "row",
+          "expansion"
+        ]
+      ],
+      "dtype": "RID",
+      "id": "n15",
+      "op": "LIT",
+      "sources": [
+        "n13"
+      ]
+    },
+    {
+      "args": [
+        [
+          "source",
+          "member",
+          "block",
+          "row",
+          "expansion"
+        ]
+      ],
+      "dtype": "RID",
+      "id": "n23",
+      "op": "LIT",
+      "sources": [
+        "n21"
+      ]
+    },
+    {
+      "args": [
+        "INNER"
+      ],
+      "dtype": "PLAN",
+      "id": "n50",
+      "op": "LIT",
+      "sources": [
+        "n21"
+      ]
+    },
+    {
+      "args": [
+        "n6"
+      ],
+      "dtype": "REL",
+      "id": "n7",
+      "op": "SCAN"
+    },
+    {
+      "args": [
+        "n8"
+      ],
+      "dtype": "RID",
+      "id": "n9",
+      "op": "REF"
+    },
+    {
+      "args": [
+        "n7"
+      ],
+      "assumptions": [
+        "n3"
+      ],
+      "dtype": "REL",
+      "grain": [
+        "n9"
+      ],
+      "id": "n10",
+      "key": [],
+      "kind": "physical",
+      "op": "REF",
+      "policies": {
+        "view_active": "n3"
+      }
+    },
+    {
+      "args": [
+        "n13"
+      ],
+      "dtype": "REL",
+      "id": "n14",
+      "op": "SCAN"
+    },
+    {
+      "args": [
+        "n15"
+      ],
+      "dtype": "RID",
+      "id": "n16",
+      "op": "REF"
+    },
+    {
+      "args": [
+        "n14"
+      ],
+      "assumptions": [
+        "n3"
+      ],
+      "dtype": "REL",
+      "grain": [
+        "n16"
+      ],
+      "id": "n17",
+      "key": [],
+      "kind": "physical",
+      "op": "REF",
+      "policies": {
+        "view_active": "n3"
+      }
+    },
+    {
+      "args": [
+        "n21"
+      ],
+      "dtype": "REL",
+      "id": "n22",
+      "op": "SCAN"
+    },
+    {
+      "args": [
+        "n23"
+      ],
+      "dtype": "RID",
+      "id": "n24",
+      "op": "REF"
+    },
+    {
+      "args": [
+        "n22"
+      ],
+      "assumptions": [
+        "n3"
+      ],
+      "dtype": "REL",
+      "grain": [
+        "n24"
+      ],
+      "id": "n25",
+      "key": [],
+      "kind": "physical",
+      "op": "REF",
+      "policies": {
+        "view_active": "n3"
+      }
+    },
+    {
+      "args": [
+        "n7",
+        "dial"
+      ],
+      "dtype": "string",
+      "id": "n37",
+      "op": "COL"
+    },
+    {
+      "args": [
+        "n7",
+        "zone_title"
+      ],
+      "dtype": "string",
+      "id": "n38",
+      "op": "COL"
+    },
+    {
+      "args": [
+        "n7"
+      ],
+      "checks": [
+        "c3"
+      ],
+      "dtype": "REL",
+      "grain": [
+        "n9"
+      ],
+      "id": "n40",
+      "key": [],
+      "kind": "entity",
+      "op": "REF",
+      "policies": {
+        "identity": "n27"
+      },
+      "unresolved": [
+        "n27"
+      ]
+    },
+    {
+      "args": [
+        "n14",
+        "glyph"
+      ],
+      "dtype": "string",
+      "id": "n41",
+      "op": "COL"
+    },
+    {
+      "args": [
+        "n14",
+        "zone_name"
+      ],
+      "dtype": "string",
+      "id": "n42",
+      "op": "COL"
+    },
+    {
+      "args": [
+        "n14"
+      ],
+      "assumptions": [
+        "n29"
+      ],
+      "checks": [
+        "c4"
+      ],
+      "dtype": "REL",
+      "grain": [
+        "n16"
+      ],
+      "id": "n43",
+      "key": [
+        "n41"
+      ],
+      "kind": "entity",
+      "op": "REF",
+      "policies": {
+        "identity": "n29"
+      }
+    },
+    {
+      "args": [
+        "n22",
+        "ticket"
+      ],
+      "dtype": "string",
+      "id": "n44",
+      "op": "COL"
+    },
+    {
+      "args": [
+        "n22",
+        "mark"
+      ],
+      "dtype": "string",
+      "id": "n45",
+      "op": "COL"
+    },
+    {
+      "args": [
+        "n22",
+        "zone_label"
+      ],
+      "dtype": "string",
+      "id": "n46",
+      "op": "COL"
+    },
+    {
+      "args": [
+        "n22"
+      ],
+      "checks": [
+        "c5"
+      ],
+      "dtype": "REL",
+      "grain": [
+        "n24"
+      ],
+      "id": "n48",
+      "key": [],
+      "kind": "entity",
+      "op": "REF",
+      "policies": {
+        "identity": "n31"
+      },
+      "unresolved": [
+        "n31"
+      ]
+    },
+    {
+      "args": [
+        "n45",
+        "n41"
+      ],
+      "dtype": "BOOL",
+      "id": "n49",
+      "op": "EQ"
+    },
+    {
+      "args": [
+        "INNER",
+        "n22",
+        "n14",
+        "n49"
+      ],
+      "dtype": "REL",
+      "id": "n51",
+      "op": "JOIN"
+    },
+    {
+      "args": [
+        "n51"
+      ],
+      "assumptions": [
+        "n36",
+        "n35"
+      ],
+      "binding": "DIRECT_JOIN",
+      "cardinality": "NU",
+      "checks": [
+        "c6"
+      ],
+      "deps": [
+        "n17",
+        "n25"
+      ],
+      "dtype": "REL",
+      "grain": [
+        "n24",
+        "n16"
+      ],
+      "id": "n52",
+      "key": [],
+      "kind": "relationship",
+      "op": "REF",
+      "policies": {
+        "cardinality": "n36",
+        "join_key": "n35"
+      },
+      "roles": {
+        "dst": "n17",
+        "src": "n25"
+      }
+    }
+  ],
+  "params": [],
+  "schema": "wg-contract-1",
+  "sources": [
+    {
+      "checks": [
+        "c0"
+      ],
+      "completeness": "COMPLETE",
+      "fields": [
+        "dial",
+        "zone_title"
+      ],
+      "id": "n6",
+      "name": "permits.csv",
+      "sha256": "846c0e2892467fc8448500a9e240efa2d32e731ab9d5a21515c6652063184004"
+    },
+    {
+      "checks": [
+        "c1"
+      ],
+      "completeness": "COMPLETE",
+      "fields": [
+        "glyph",
+        "zone_name"
+      ],
+      "id": "n13",
+      "name": "ports.csv",
+      "sha256": "6c055467b381d4fb79bc49fef50c4da41ccb25c575dd266d006d6001b3df3459"
+    },
+    {
+      "checks": [
+        "c2"
+      ],
+      "completeness": "COMPLETE",
+      "fields": [
+        "ticket",
+        "mark",
+        "zone_label"
+      ],
+      "id": "n21",
+      "name": "trips.csv",
+      "sha256": "c42ed730758499e5bcd66e0dcca64aa8c475f4968d032d28e550ce3ddd6aec78"
+    }
+  ],
+  "unresolved": [
+    {
+      "assumption_tag": null,
+      "backbone": "UNDERDETERMINED",
+      "domain": [
+        "k09eedc7d513d14dd",
+        "UNRESOLVED"
+      ],
+      "exposure": "CANDIDATE",
+      "id": "n27",
+      "kind": "identity",
+      "param": "FIXED",
+      "proof": "ec523c5a19347f9801c0fa614a48deb6e86bf6d1cba9e6c1541b60857c7dfbed",
+      "selected": "UNRESOLVED",
+      "state": "UNDERDETERMINED"
+    },
+    {
+      "assumption_tag": null,
+      "backbone": "UNDERDETERMINED",
+      "domain": [
+        "k1a4f98265fa64d92",
+        "UNRESOLVED"
+      ],
+      "exposure": "CANDIDATE",
+      "id": "n31",
+      "kind": "identity",
+      "param": "FIXED",
+      "proof": "e7ea982c331120e2aad2f4442fb5a2a0b2c51d56bd70493b364cf028a48ce87b",
+      "selected": "UNRESOLVED",
+      "state": "UNDERDETERMINED"
+    }
+  ]
+}

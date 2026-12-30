@@ -1,0 +1,2908 @@
+diff -ruN -x __pycache__ -x '*.pyc' /data/workspace/yanmy/witnessgraph_v1/.snapshots/v12_frozen/witnessgraph/build.py /data/workspace/yanmy/witnessgraph_v1/witnessgraph/build.py
+--- /data/workspace/yanmy/witnessgraph_v1/.snapshots/v12_frozen/witnessgraph/build.py	2026-12-18 02:00:22.317309567 +0800
++++ /data/workspace/yanmy/witnessgraph_v1/witnessgraph/build.py	2026-12-20 17:10:54.944066633 +0800
+@@ -21,7 +21,7 @@
+ from .ir import FieldRef, View
+ from .recovery import recover
+ from .recovery.folding import fold_families
+-from .recovery.layouts import unpivot_candidates
++from .recovery.layouts import transpose_candidate, unpivot_candidates
+ from .runtime.snapshot import SnapshotStore
+ from .solver.cegis import WitnessCEGIS, Status
+ from .verify.indexes import ColumnarIndex
+@@ -38,6 +38,11 @@
+     llm_usage: dict | None = None
+ 
+     @property
++    def shadow_telemetry(self):
++        return tuple(dict(right=r.id,**entry) for r in self.pool.relations
++                     for entry in r.shadow) if self.pool else ()
++
++    @property
+     def epoch_telemetry(self):
+         return tuple(epoch.telemetry for epoch in self.epochs)
+ 
+@@ -98,6 +103,8 @@
+             rel.index._dict.clear()
+             rel.bundles = discover_bundles(rel)
+             rel.attributes = observe_attributes(rel)
++            if len(rel.members)==1 and not rel.ddl:
++                rel.diagnostics["transpose"] = transpose_candidate(rel.members[0])
+         times["keys_bundles"] = perf_counter()-start
+         start = perf_counter()
+         joins = discover_joins(relations)
+@@ -111,6 +118,11 @@
+     start = perf_counter()
+     solver = WitnessCEGIS(pool.domains,pool.factors,pool.verifier())
+     solution = solver.solve()
++    from .induction.review import deterministic_review, finish_review
++    if solution.status==Status.OPTIMAL_VERIFIED and deterministic_review(pool,solution):
++        solution = WitnessCEGIS(pool.domains,pool.factors,pool.verifier()).solve()
++    if solution.status==Status.OPTIMAL_VERIFIED:
++        finish_review(pool,solution)
+     times["joint"] = perf_counter()-start
+     if solution.status!=Status.OPTIMAL_VERIFIED:
+         raise TimeoutError(f"unverified candidate program: {solution.status}")
+@@ -172,7 +184,7 @@
+ 
+ def compile_ob(build_result,official):
+     return OBCompiler(official,build_result.recovered,semantic=build_result.mode!="l0_dm",
+-                      before_load=build_result.discard_data)
++                      before_load=build_result.discard_data,traces=getattr(build_result.pool,"traces",None))
+ 
+ 
+ def compile_burr(build_result,adapter):
+diff -ruN -x __pycache__ -x '*.pyc' /data/workspace/yanmy/witnessgraph_v1/.snapshots/v12_frozen/witnessgraph/candidates/contracts.py /data/workspace/yanmy/witnessgraph_v1/witnessgraph/candidates/contracts.py
+--- /data/workspace/yanmy/witnessgraph_v1/.snapshots/v12_frozen/witnessgraph/candidates/contracts.py	2026-12-18 02:32:16.610692949 +0800
++++ /data/workspace/yanmy/witnessgraph_v1/witnessgraph/candidates/contracts.py	2026-12-20 16:52:13.831444091 +0800
+@@ -5,7 +5,7 @@
+ 
+ from ..canonical import canonical_json, digest
+ from ..ir import (Atom, Backbone, ConflictClause, ConflictWitness, DecisionSlot, EvidenceState as E,
+-                  ExposurePolicy as X, Expr, ParamPolicy as P, SourceBindingKind as B, View, make)
++                  ExposurePolicy as X, Expr, FieldRef, ParamPolicy as P, SourceBindingKind as B, View, make)
+ from ..runtime.typecheck import family
+ from .attributes import distinct_items, linked_facts
+ from .hierarchy import signature
+@@ -23,11 +23,12 @@
+         self.slots = {}
+         self.chosen = {}
+         self.columns = {}
++        self.layouts = {}
+         self._decisions(solution)
+         self.outgoing = defaultdict(list)
+         for key in pool.links:
+             j = self.chosen[key]
+-            if j and (j.declared or j.kind=="STRICT_FK"):
++            if j and not j.left_layout and not j.right_layout and (j.declared or j.kind=="STRICT_FK"):
+                 self.outgoing[j.left].append(j)
+ 
+     def add(self,obj,*,root=False):
+@@ -121,6 +122,10 @@
+                 ctx = rel.context.at_anchors(self.ids,anchors)
+                 evidence.append(ctx.evidence("FIELD_SEMANTICS",dict(field=field,items=items),
+                                              anchors=tuple(anchors)))
++        if key and key.kind!="LOGICAL":
++            for prefix,items in self.pool.boolean_families.get(rel.id,{}).items():
++                evidence.append(rel.context.evidence("BOOLEAN_FAMILY",dict(prefix=prefix,items=items),
++                    anchors=tuple(rel.fields[c].id for _,c in items)))
+         if role := signature(rel,key,self.outgoing[rel.id],self.relations,self.ids):
+             evidence.append(role)
+         for ev in evidence:
+@@ -149,9 +154,24 @@
+         bindings = (("entity_bundle",sid),)
+         if bundle.layout:
+             plan = self.atom(rel,bundle.layout.program)
+-            q = self.expr("UNPIVOT",(rel.view.q,plan))
++            transpose = bundle.mode=="TRANSPOSE_TABLE"
++            q = self.expr("TRANSPOSE" if transpose else "UNPIVOT",(rel.view.q,plan))
+             ordinal = self.expr("REF",(self.atom(rel,"column_ordinal","RID"),),"RID")
+-            self.view(rel,bundle.mode,q,grain=(*rel.view.g,ordinal),bindings=bindings,evidence=bundle.evidence)
++            grain = (ordinal,) if transpose else (*rel.view.g,ordinal)
++            owner = self.view(rel,bundle.mode,q,grain=grain,bindings=bindings,evidence=bundle.evidence)
++            self.layouts[rel.id,bundle.id] = self.ids[owner]
++            if transpose:
++                names = bundle.layout.attributes
++                lineage = tuple(f.id for f in rel.fields.values())
++            elif bundle.layout.kind=="PERIOD":
++                names = (bundle.layout.period_type,)
++                lineage = tuple(rel.fields[rel.columns[g[0]]].id for g in bundle.layout.groups)
++            else:
++                return
++            for i,name in enumerate(names):
++                field = make(FieldRef,owner=owner,ordinal=i,raw=name,name=name,dtype="string",unit=None,
++                             nullable=False,lineage=lineage)
++                self.columns[owner,name] = self.expr("COL",(owner,self.add(field)),field.dtype)
+         elif bundle.mode=="SAME_ROW_RELATION":
+             self.view(rel,bundle.mode,rel.view.q,roles=roles,binding=B.SAME_ROW,
+                       bindings=bindings,evidence=bundle.evidence)
+@@ -160,12 +180,18 @@
+             q = self.expr("PROJECT",(rel.view.q,plan))
+             self.view(rel,bundle.mode,q,keys=tuple(v for _,v in roles),bindings=bindings,evidence=bundle.evidence)
+ 
++    def endpoints(self,j):
++        return (self.layouts.get((j.left,j.left_layout),self.relations[j.left].view),
++                self.layouts.get((j.right,j.right_layout),self.relations[j.right].view))
++
+     def join(self,j,base=None,link=None):
+         left,right = self.relations[j.left],self.relations[j.right]
+-        eqs = [self.expr("EQ",(self.col(left,a),self.col(right,b)),"BOOL") for a,b in j.pairs]
++        src,dst = self.endpoints(j)
++        eqs = [self.expr("EQ",(self.columns[src.id if j.left_layout else left.id,a],
++                               self.columns[dst.id if j.right_layout else right.id,b]),"BOOL") for a,b in j.pairs]
+         pred = reduce(lambda x,y:self.expr("AND",(x,y),"BOOL"),eqs)
+         slots = self.enrichment.bindings(self,link) if self.enrichment and link else ()
+-        return self.expr("JOIN",(self.atom(left,"INNER"),base or left.view.q,right.view.q,pred),slots=slots)
++        return self.expr("JOIN",(self.atom(left,"INNER"),base or src.q,dst.q,pred),slots=slots)
+ 
+     def links(self):
+         for label,(a,b) in self.pool.alignments.items():
+@@ -184,9 +210,10 @@
+             slots = [("join_key",self.slots[key]),("cardinality",self.slots[card])]
+             if key+":layout" in self.slots:
+                 slots.append(("entity_layout",self.slots[key+":layout"]))
+-            grain = tuple(dict.fromkeys(left.view.g+right.view.g))
++            src,dst = self.endpoints(j)
++            grain = tuple(dict.fromkeys(src.g+dst.g))
+             self.view(left,"relationship",self.join(j,link=key),grain=grain,bindings=slots,
+-                      roles=(("src",left.view.id),("dst",right.view.id)),binding=j.binding,
++                      roles=(("src",src.id),("dst",dst.id)),binding=j.binding,
+                       sources=tuple(dict.fromkeys((left.context.root,right.context.root))),evidence=j.evidence)
+         for label,keys in self.pool.topology.items():
+             if self.pool.choices[label].kind!="association" or self.ids[self.slots[label]].selected=="UNRESOLVED":
+diff -ruN -x __pycache__ -x '*.pyc' /data/workspace/yanmy/witnessgraph_v1/.snapshots/v12_frozen/witnessgraph/candidates/joins.py /data/workspace/yanmy/witnessgraph_v1/witnessgraph/candidates/joins.py
+--- /data/workspace/yanmy/witnessgraph_v1/.snapshots/v12_frozen/witnessgraph/candidates/joins.py	2026-12-18 02:22:34.681739442 +0800
++++ /data/workspace/yanmy/witnessgraph_v1/witnessgraph/candidates/joins.py	2026-12-20 17:10:54.721863208 +0800
+@@ -3,7 +3,7 @@
+ from dataclasses import dataclass, replace
+ from fractions import Fraction
+ from functools import lru_cache
+-from itertools import product
++from itertools import combinations, product
+ import re
+ 
+ import numpy as np
+@@ -11,13 +11,15 @@
+ import pyarrow.compute as pc
+ 
+ from ..canonical import digest
+-from ..config import JOIN_CANDIDATES, MAX_JOIN_WIDTH
++from ..config import (JOIN_CANDIDATES, MAX_JOIN_WIDTH, MEMBER_PAIR_LIMIT, MIN_DENSITY, SHORT_RANGE,
++                      EXTERNAL_ANCHOR_KEYS, SHADOW_WIDTH, SHADOW_PROBES)
++from ..sql import bindings
+ from ..ir import Completeness as C, SourceBindingKind as Binding
+ from ..registry import _RANK
+ from ..runtime.typecheck import family
+ from ..solver.factors import cardinality_factor, cardinality_states
+ from ..verify.replay import fk_domain
+-from ..verify.structural import _compatible, equality_join
++from ..verify.structural import _compatible, difference_sets, equality_join, minimal_ucc
+ from .keys import identifier, identifier_role, tokens
+ from .measures import aggregate
+ 
+@@ -45,6 +47,10 @@
+     alignment: int = 0
+     target_declared: bool = False
+     range_collision: bool = False
++    reasons: tuple = ()
++    risks: tuple = ()
++    left_layout: str | None = None
++    right_layout: str | None = None
+ 
+     @property
+     def source_cols(self):
+@@ -52,7 +58,10 @@
+ 
+     @property
+     def id(self):
+-        return "j"+digest((self.left,self.right,self.pairs,self.match))[:16]
++        parts = (self.left,self.right,self.pairs,self.match)
++        if self.left_layout or self.right_layout:
++            parts += (self.left_layout,self.right_layout)
++        return "j"+digest(parts)[:16]
+ 
+     @property
+     def binding(self):
+@@ -109,6 +118,8 @@
+             # This claim concerns coverage of a semantic reference. It does
+             # not certify the (stronger) universal inclusion dependency.
+             kind,valid = "PARTIAL_REF",True
++    if rf and rf.nulls and kind!="UNVERIFIED":
++        kind = "NULLABLE_LOOKUP"
+     if valid is False and right.context.completeness!=C.COMPLETE:
+         valid = None
+     ctx = replace(left.context,completeness=level)
+@@ -124,6 +135,8 @@
+         if stats:
+             coverage = float(stats.ind_row) if stats.ind_row is not None else None
+             inclusion.update(orphans=stats.zero-stats.nulls,nulls=stats.nulls,source_distinct=lf.ndv,
++                             target_nulls=rf.nulls,source_nulls=stats.nulls,max_fanout=stats.max_fanout,
++                             scope="non_null" if rf.nulls else "observed",
+                              coverage=coverage,ind_row=coverage,matched_rows=support[0],non_null_rows=support[1],
+                              ind_key=float(stats.ind_key) if stats.ind_key is not None else None)
+         evidence = [ctx.evidence("IND",inclusion,anchors=(ctx.root,right.context.root),valid=valid,support=support)]
+@@ -138,21 +151,71 @@
+                 kind,matched,rf.ndv if rf else 0,unique,alignment,bool(declared_u[1]))
+ 
+ 
++_GENERIC = {"id","index","key","code","uuid","identifier"}
++_TIME = {"year","month","day","date","week","quarter","hour","minute","timestamp","datetime"}
++_PROXY = {"id","sk","bk","key","uuid","identifier"}
++_NON_ENTITY = {"postal","postcode","zip","zipcode","weekday","ordinal","position","rank","quantity",
++               "count","qty","amount","latitude","longitude","sequence","index"}
++
++
++def _singular(w):
++    if len(w)<4 or w.endswith(("ss","us","is")) or w in {"series","species","news","ties","movies"}:
++        return w
++    if re.search(r"[^aeiou]ies$",w):
++        return w[:-3]+"y"
++    if w.endswith(("sses","xes","ches","shes","zes")) or w in {"statuses","campuses","buses","bonuses"}:
++        return w[:-2]
++    return w.removesuffix("s")
++
++
++@lru_cache(maxsize=16384)
++def _parts(name):
++    return tuple(map(_singular,tokens(name)))
++
++
+ @lru_cache(maxsize=16384)
+ def _words(name):
+-    word = "".join(tokens(name))
+-    return word if word.endswith(("ss","us","is","ies")) else word.removesuffix("s")
++    return "".join(_parts(name))
++
++
++def _contains(parts,needle):
++    width = len(needle)
++    return bool(width and any(parts[i:i+width]==needle for i in range(len(parts)-width+1)))
++
++
++def _grain(name):
++    return tuple(w for w in _parts(name) if w in _TIME)
++
++
++def _contained_role(x,y,right):
++    """Keep both qualifiers. Only complete token spans can nominate a role."""
++    a,b = _parts(x),_parts(y)
++    if (_words(y) in _GENERIC|{"number","name","value"} or not _contains(a,b)
++            or len(a)==len(b) or _grain(x)!=_grain(y)):
++        return 0
++    if _grain(y):
++        return 7
++    if identifier(y):
++        return 5
++    if (len(_words(y))>=3 and not aggregate(y) and not right.profiles.get(y,{}).get("integer")
++            and (_contains(_parts(right.name),b) or len(right.columns)<=3)):
++        return 3
++    return 0
+ 
+ 
+ @lru_cache(maxsize=32768)
+ def _match(source,target,table,self_ref):
+     x,y,t = _words(source),_words(target),_words(table)
+-    if not x or not y or self_ref and x==y:
++    if (not x or not y or self_ref and x==y or
++            any(re.fullmatch(r"column\d+",s) for s in (x,y))):
+         return 0
+     if x==y:
+-        if x in {"id","key","name","value","number","index","code","column000"}:
++        if x in _GENERIC|{"name","value","number"}:
+             return 0
+-        return 9 if x in (t+"id",t+"code",t+"key") else 6
++        exact = tokens(source)==tokens(target)
++        return (9 if exact else 8) if x in (t+"id",t+"code",t+"key",t+"sk",t+"bk") else (6 if exact else 5)
++    if _grain(source) and _grain(target) and _grain(source)!=_grain(target):
++        return 0
+     if y in ("id","key","code","name","number","pid","uid") or identifier(target):
+         if x in (t,t+"id",t+"key",t+"code",t+y):
+             return 9
+@@ -160,28 +223,67 @@
+             return 4
+     if identifier(target) and len(y)>3 and re.sub(r"\d+$","",x)==y:
+         return 7
+-    # Match complete entity stems, including a numbered or qualified role on
+-    # either side of the stem. A substring inside an unrelated word is not a role.
+     if not self_ref and (identifier(target) or y in ("id","key","code")):
+-        parts = tuple(_words(w) for w in tokens(source))
+-        if (role:=identifier_role(source)) and role.stem and role.qualifier:
+-            stem = _words("_".join(role.stem))
+-            if stem==t or len(tokens(target))>1 and stem==_words("_".join(tokens(target)[:-1])):
+-                return 8
+-        stems = [t]
+-        if len(tokens(target))>1:
+-            stems.append(_words("_".join(tokens(target)[:-1])))
++        parts,other = _parts(source),_parts(target)
++        stems = [_parts(table)]
++        if len(other)>1 and other[-1] in _PROXY|{"code","ref","number"}:
++            stems.append(other[:-1])
+         for stem in stems:
+-            if len(stem)<2 or stem in {"id","key","code","name","ref","number"}:
++            word = "".join(stem)
++            if len(word)<2 or word in _GENERIC|{"name","ref","number"}:
+                 continue
+-            if (stem in parts or re.sub(r"\d+$","",x)==stem or x.endswith(stem+"id")
+-                    or x.endswith(stem+"key")):
+-                return 8 if stem==t else 5
+-    if len(y)>3 and x.endswith(y) and identifier(target):
+-        return 5
++            if _contains(parts,stem) or re.sub(r"\d+$","",x)==word:
++                return 8 if word==t else 5
+     return 0
+ 
+ 
++def _stem(col,table):
++    parts = _parts(col)
++    if len(parts)>1 and parts[-1] in _PROXY:
++        return frozenset(w for w in parts[:-1] if len(w)>=3 and w not in _GENERIC)
++    # Compressed suffixes need an independent word boundary in the table role.
++    if len(parts)==1:
++        for word in _parts(table):
++            if len(word)>=3 and any(parts[0]==word+m for m in _PROXY):
++                return frozenset((word,))
++    return frozenset()
++
++
++def _conflict(left,x,right,y):
++    a,b = _stem(x,left.name),_stem(y,right.name)
++    if _grain(x) and _grain(y) and _grain(x)!=_grain(y):
++        return True
++    if (_words(x)==_words(y) and _words(x) in {"name","value","number"} or
++            identifier(y) and (aggregate(x) or set(_parts(x)) & (_NON_ENTITY|_TIME))):
++        return True
++    return bool(a and b and a.isdisjoint(b))
++
++
++def _namespace(left,x,right,y):
++    """Independent entity name or a second exact, nonconstant description."""
++    a,b = _parts(left.name),_parts(right.name)
++    common = set(a)&set(b)-{"table","data","dim","fact","file","list","record"}
++    if (a==b or (a and b and a[-1]==b[-1] and a[-1] in common and len(a[-1])>2
++                    and not a[-1].isnumeric())):
++        return "ENTITY_NAMESPACE"
++    if not left.index.rows or not right.index.rows:
++        return
++    for col in left.columns:
++        if (col in (x,y) or col not in right.fields or col in left.synthetic|right.synthetic
++                or not set(_parts(col)) & {"name","description","label","title","email"}):
++            continue
++        src,dst = left.index.data[x],right.index.data[y]
++        lhs,rhs = left.index.data[col],right.index.data[col]
++        if lhs.type!=rhs.type or src.type!=dst.type:
++            continue
++        idx = pc.index_in(src,value_set=dst,skip_nulls=True)
++        mask = pc.is_valid(idx)
++        values = pc.filter(lhs,mask)
++        if (not values.null_count and pc.count_distinct(values).as_py()>=3 and
++                values.equals(pc.take(rhs,pc.filter(idx,mask)))):
++            return "DESCRIPTOR_NAMESPACE"
++
++
+ def _compatible_columns(left,x,right,y):
+     a,b = left.index.data[x].type,right.index.data[y].type
+     if not _compatible(a,b) or pa.types.is_nested(a) or pa.types.is_nested(b):
+@@ -199,14 +301,16 @@
+         return ()
+     options = []
+     for k in target:
+-        if k not in right.fields:
++        if k not in right.fields or k in right.synthetic:
+             return ()
+         candidates = []
+         for x in left.columns:
+-            if x in left.suppressed:
++            if x in left.suppressed or x in left.synthetic:
+                 continue
+             priority = _match(x,k,right.name,left.id==right.id)
+-            if priority==5 and _words(x)==_words(left.name) and not identifier(x):
++            if len(target)==1 and not priority and left is not right:
++                priority = _contained_role(x,k,right)
++            if priority==5 and _words(x)!=_words(k) and _words(x)==_words(left.name) and not identifier(x):
+                 continue
+             if not priority and len(target)>1 and left.id!=right.id and x.casefold()==k.casefold():
+                 priority = 3
+@@ -258,7 +362,7 @@
+                 continue
+             positions = np.linspace(0,n-1,512,dtype=np.int64) if n>512 else None
+             for col,p in rel.profiles.items():
+-                if col in rel.suppressed or p["ndv"]<MIN_MATCHED_KEYS:
++                if col in rel.synthetic or col in rel.suppressed or p["ndv"]<MIN_MATCHED_KEYS:
+                     continue
+                 data = rel.index.data[col]
+                 if pa.types.is_boolean(data.type) or pa.types.is_dictionary(data.type):
+@@ -282,7 +386,9 @@
+         if (n<6 or n<10 and profile.get("integer") or profile.get("blank")
+                 or pa.types.is_boolean(field.type) or pa.types.is_dictionary(field.type)):
+             return
+-        interval = profile.get("integer") and _dense_range(field)
++        if col in right.synthetic:
++            return
++        interval = bool((domain:=_integer_domain(right,col)) and domain[2])
+         if interval and not identifier(col) and not _unique(right,(col,)):
+             return
+         for typ,(rows,values,lengths,offsets,counts,totals) in self.batches.items():
+@@ -305,25 +411,43 @@
+                 left,x,sample,_ = rows[i]
+                 if left is right or not _compatible_columns(left,x,right,col):
+                     continue
+-                # Reused local surrogate namespaces (including opaque text
+-                # IDs) do not imply reciprocal foreign keys. Qualified roles
+-                # and independent declarations still use the name/DDL paths.
+-                if (_words(x) in {"id","key","uuid","identifier"} and _words(x)==_words(col)
+-                        and any(k.columns==(x,) and k.valid for k in left.keys)):
+-                    continue
+-                collision = False
+-                if left.profiles[x]["integer"] and interval:
+-                    # Surrogate sequences on two tables and short ordinal
+-                    # ranges included in a larger sequence are negative controls.
+-                    if identifier(x) and any(k.columns==(x,) and k.valid for k in left.keys):
+-                        continue
+-                    if len(sample)<n:
+-                        numbers = [int(v) for v in sample.to_pylist() if re.fullmatch(r"[+-]?[0-9]+",str(v))]
+-                        if numbers:
+-                            span = max(numbers)-min(numbers)+1
+-                            collision = (span*2<n and span<=4*len(numbers)
+-                                         or span==len(numbers) and span*5<4*n)
+-                yield left,((x,col),),collision
++                yield left,((x,col),),bool(interval and _collision(left,x,right,col))
++
++
++def _integer_domain(rel,col):
++    """Use the full, cached histogram. Noncanonical spellings stay lexical."""
++    cache = rel.diagnostics.setdefault("density",{})
++    if col not in cache:
++        cache[col] = None
++        if not rel.profiles.get(col,{}).get("integer"):
++            return
++        values = rel.index.frequencies((col,)).frequencies["k0"]
++        if not len(values):
++            return
++        try:
++            numbers = pc.cast(values,pa.int64())
++            if ((pa.types.is_string(values.type) or pa.types.is_large_string(values.type))
++                    and not pc.all(pc.equal(pc.cast(numbers,values.type),values)).as_py()):
++                return
++        except (pa.ArrowInvalid,pa.ArrowNotImplementedError):
++            return
++        bounds = pc.min_max(numbers).as_py()
++        span = bounds["max"]-bounds["min"]+1
++        cache[col] = (span,len(values),_dense_range(numbers))
++    return cache[col]
++
++
++def _collision(left,x,right,y):
++    target = _integer_domain(right,y)
++    if not target or not target[2]:
++        return False
++    source = _integer_domain(left,x)
++    if not source:
++        return False
++    span,ndv,dense = source
++    return ((span<SHORT_RANGE*target[0] and ndv>=MIN_DENSITY*span)
++            or dense and 5*span<4*target[1]
++            or identifier(x) and any(k.columns==(x,) and k.valid for k in left.keys))
+ 
+ 
+ def _refinements(right,relations):
+@@ -335,7 +459,7 @@
+     if not (right.pruned.get("PRUNED_WIDTH") or right.pruned.get("PRUNED_BUDGET")):
+         return
+     known = [set(k.columns) for k in right.keys if k.valid and not k.nullable]
+-    repeated = [x for x,p in right.profiles.items() if x not in right.suppressed and not p["nulls"]
++    repeated = [x for x,p in right.profiles.items() if x not in right.synthetic and x not in right.suppressed and not p["nulls"]
+                 and 1<p["ndv"]<p["n"] and {x} not in known]
+     tried = set()
+     for x in repeated:
+@@ -344,7 +468,7 @@
+         for left in relations:
+             if left is right or not _proposals(left,right,(x,)):
+                 continue
+-            shared = [y for y in repeated if y!=x and y in left.fields and y not in left.suppressed
++            shared = [y for y in repeated if y!=x and y in left.fields and y not in left.synthetic and y not in left.suppressed
+                       and right.profiles[x]["ndv"]*right.profiles[y]["ndv"]>=right.profiles[x]["n"]]
+             for y in sorted(shared,key=lambda col:(not identifier(col),col))[:JOIN_CANDIDATES]:
+                 key = frozenset((x,y))
+@@ -378,58 +502,268 @@
+     for j in out:
+         declared_paths[j.left,j.right].append(set(j.pairs))
+         declared_paths[j.right,j.left].append({(b,a) for a,b in j.pairs})
++    by_id = {r.id:r for r in relations}
+     probes = _DomainProbes(relations)
++    proposals = {}
++    member_freq = {}
+ 
+-    def consider(left,right,pairs,*,value_only=False,collision=False):
++    def consider(left,right,pairs,reason,collision=False):
+         role = left.id,frozenset(a for a,_ in pairs)
+-        key = left.id,right.id,pairs
+-        if role in protected or key in seen:
+-            return
+-        if value_only and any(aggregate(x) and identifier(y) for x,y in pairs):
+-            # A quantity inside an identifier's numeric range is not a
+-            # reference. Declarations and independently aligned roles remain.
+-            return
+-        seen.add(key)
+-        # A shard can make every part of a composite FK look individually
+-        # unique. Do not duplicate the declaration or reverse its projection.
+-        if any(set(pairs)<=path for path in declared_paths.get((left.id,right.id),())):
+-            return
+-        candidate = measure(left,right,pairs)
+-        if not candidate:
++        key = left.id,right.id,tuple(sorted(pairs))
++        if role in protected or key in seen or any(
++                set(pairs)<=path for path in declared_paths.get((left.id,right.id),())):
+             return
+-        stats = candidate.stats
+-        if stats is None or not stats.pairs or stats.ind_row<Fraction(1,2):
+-            left.pruned["LOW_INCLUSION"] = left.pruned.get("LOW_INCLUSION",0)+1
+-            return
+-        if value_only and (candidate.kind=="UNVERIFIED" or candidate.matched_distinct<MIN_MATCHED_KEYS or collision):
+-            return
+-        out.append(candidate)
+-        # A shorter projection with duplicates is a replayable counterexample,
+-        # not an alternative way to publish the refined key.
+-        if len(pairs)>1:
+-            for pair in pairs:
+-                short_key = left.id,right.id,(pair,)
+-                if (not identifier(pair[1]) or short_key in seen
+-                        or (left.id,frozenset((pair[0],))) in protected):
+-                    continue
+-                seen.add(short_key)
+-                short = measure(left,right,(pair,))
+-                if short and short.fanout:
+-                    out.append(short)
++        _,_,_,reasons,risks = proposals.setdefault(key,(left,right,pairs,set(),set()))
++        reasons.add(reason)
++        if collision:
++            risks.add("range_collision")
+ 
+     for right in relations:
+-        targets = [k.columns for k in right.keys if k.valid and not k.nullable and len(k.columns)<=MAX_JOIN_WIDTH]
++        targets = [k.columns for k in right.keys if k.valid and len(k.columns)<=MAX_JOIN_WIDTH]
+         targets.extend(_refinements(right,relations))
+-        for target in targets:
++        for target in dict.fromkeys(targets):
+             for left in relations:
+                 for pairs in _proposals(left,right,target):
+-                    consider(left,right,pairs)
++                    x,y = pairs[0]
++                    reason = "COMPOSITE" if len(pairs)>1 else (
++                        "TEMPORAL" if _grain(y) else "IDENTIFIER" if identifier(y) else "NATURAL_DIM")
++                    consider(left,right,pairs,reason)
++                if (len(target)==1 and left is not right and _words(target[0]) in _GENERIC
++                        and target[0] not in right.synthetic|right.suppressed):
++                    y = target[0]
++                    for x in left.columns:
++                        if (x not in left.synthetic|left.suppressed and _words(x)==_words(y)
++                                and _compatible_columns(left,x,right,y)):
++                            consider(left,right,((x,y),),"GENERIC")
+             if len(target)==1 and not right.suppressed.intersection(target):
+                 for left,pairs,collision in probes.sources(right,target[0]):
+-                    consider(left,right,pairs,value_only=True,collision=collision)
++                    consider(left,right,pairs,"VALUE",collision)
++
++    for key,(left,right,pairs,reasons,risks) in proposals.items():
++        x,y = pairs[0]
++        weak = reasons <= {"VALUE","GENERIC"}
++        generic = len(pairs)==1 and _words(x)==_words(y) and _words(y) in _GENERIC
++        if weak:
++            if _conflict(left,x,right,y):
++                risks.add("role_conflict")
++            if generic or risks:
++                anchor = _namespace(left,x,right,y)
++                if anchor:
++                    reasons.add(anchor)
++                if generic:
++                    domains = _integer_domain(left,x),_integer_domain(right,y)
++                    if not anchor or all(d and d[2] for d in domains):
++                        risks.add("local_namespace")
++                if not anchor or "local_namespace" in risks:
++                    filtered = left.diagnostics.setdefault("filtered_roles",{})
++                    filtered.setdefault((x,),{})[right.id,y] = tuple(sorted(risks))
++                    for reason in risks:
++                        left.pruned[reason] = left.pruned.get(reason,0)+1
++                    continue
++        candidate = measure(left,right,pairs)
++        if not candidate:
++            continue
++        seen.add(key)
++        stats = candidate.stats
++        if stats is None or not stats.pairs or stats.ind_row<Fraction(1,2):
++            left.pruned["LOW_INCLUSION"] = left.pruned.get("LOW_INCLUSION",0)+1
++            continue
++        if weak and (candidate.kind=="UNVERIFIED" or
++                     candidate.matched_distinct<MIN_MATCHED_KEYS and "VALUE" in reasons and not generic):
++            continue
++        if len(pairs)==1 and not candidate.alignment:
++            priority = _contained_role(x,y,right)
++            if priority:
++                candidate = replace(candidate,alignment=priority)
++        if candidate.kind!="UNVERIFIED":
++            witness = _member_support(left,right,candidate,member_freq)
++            if witness:
++                candidate = replace(candidate,evidence=(witness,*candidate.evidence))
++        out.append(replace(candidate,reasons=tuple(sorted(reasons)),risks=tuple(sorted(risks))))
++    # Replay shorter counterexamples only after all independent nominations.
++    for candidate in tuple(out):
++        if candidate.declared or len(candidate.pairs)==1:
++            continue
++        left,right = by_id[candidate.left],by_id[candidate.right]
++        for pair in candidate.pairs:
++            key = left.id,right.id,(pair,)
++            if (not identifier(pair[1]) or key in seen or key in proposals
++                    or (left.id,frozenset((pair[0],))) in protected):
++                continue
++            seen.add(key)
++            short = measure(left,right,(pair,))
++            if short and short.fanout:
++                out.append(short)
++    _shadow(relations)
++    out.extend(_layout_joins(relations))
+     return tuple(out)
+ 
+ 
++def _layout_joins(relations):
++    from ..verify.indexes import ColumnarIndex, KeyFrequencyIndex
++    from .bundles import Bundle
++
++    for rel in relations:
++        if len(rel.members)!=1 or not rel.index.rows or rel.members[0].tags.get("eof_truncated"):
++            continue
++        period_links = []
++        for b in rel.bundles:
++            plan = b.layout
++            if not plan or plan.kind!="PERIOD":
++                continue
++            x = plan.period_type
++            labels = pa.array(plan.program["label_text"])
++            # One observation per heading, weighted by all occurrences,
++            # including those whose measure cell is blank or NULL.
++            with ColumnarIndex({x:labels},con=rel.index.con) as idx:
++                k = (x,)
++                freq = pa.table({"k0":labels,"freq":pa.repeat(rel.index.rows,len(labels))})
++                idx._freq[k] = KeyFrequencyIndex(k,freq,0,rel.index.rows)
++                idx.rows = len(labels)*rel.index.rows
++                virtual = replace(rel,fields={x:None},index=idx,keys=(),layouts=(),ddl=None)
++                for peer in relations:
++                    if peer is rel:
++                        continue
++                    for key in peer.keys:
++                        if not key.valid or key.nullable or len(key.columns)!=1:
++                            continue
++                        y, = key.columns
++                        if (y in peer.synthetic or _parts(y)!=_parts(x)
++                                or not _compatible(labels.type,peer.index.data[y].type)):
++                            continue
++                        j = measure(virtual,peer,((x,y),))
++                        if j and j.kind=="STRICT_FK":
++                            period_links.append(replace(j,left_layout=b.id,reasons=("PERIOD",)))
++        plan = rel.diagnostics.get("transpose")
++        if not plan:
++            yield from period_links
++            continue
++        y = plan.attributes[0]
++        stem = identifier_role(y)
++        if not stem or not stem.stem or y in rel.synthetic:
++            yield from period_links
++            continue
++        anchors = []
++        with ColumnarIndex({y:pa.array(plan.keys)},con=rel.index.con) as idx:
++            if not idx.unique_pli((y,)):
++                yield from period_links
++                continue
++            virtual = replace(rel,index=idx,keys=(),layouts=(),fields={y:None})
++            for peer in relations:
++                if peer is rel:
++                    continue
++                for x in peer.columns:
++                    role = identifier_role(x)
++                    if (not role or not role.stem or x in peer.synthetic|peer.suppressed
++                            or not _compatible(peer.index.data[x].type,idx.data[y].type)
++                            or _conflict(peer,x,rel,y)):
++                        continue
++                    a,b = tuple(map(_singular,role.stem)),tuple(map(_singular,stem.stem))
++                    if a!=b and (len(plan.attributes)==2 or not _contains(a,b)):
++                        continue
++                    j = measure(peer,virtual,((x,y),))
++                    if j and j.kind=="STRICT_FK" and j.matched_distinct>=EXTERNAL_ANCHOR_KEYS:
++                        anchors.append(j)
++        if anchors and not period_links:
++            ev = rel.context.evidence("TRANSPOSE_LAYOUT",plan.program)
++            bundle = Bundle("TRANSPOSE_TABLE",(),rel.columns,0,("EXTERNAL_ANCHOR",),plan,(ev,))
++            rel.bundles = (bundle,*rel.bundles)
++            for j in anchors:
++                yield replace(j,right_layout=bundle.id,reasons=("EXTERNAL_ANCHOR",))
++        elif not anchors:
++            yield from period_links
++
++
++def _member_support(left,right,j,cache):
++    """Factor exact member histograms once per projected key, including empty members."""
++    m,n = len(left.members),len(right.members)
++    if not 1<m*n<=MEMBER_PAIR_LIMIT:
++        return
++    def grouped(rel,cols):
++        key = rel.id,cols
++        if key not in cache:
++            if len(rel.members)==1:
++                freq = rel.index.frequencies(cols).frequencies
++                cache[key] = freq.append_column("member",pa.repeat(0,len(freq)))
++            else:
++                from ..verify.indexes import key_sql, nonnull
++                parts = []
++                for i,t in enumerate(rel.members):
++                    with bindings(rel.index.con,data=t.scan(cols)) as (name,):
++                        sql = f"SELECT {key_sql(cols)},count(*) freq,{i} AS member FROM {name} WHERE {nonnull(cols)} GROUP BY ALL"
++                        parts.append(rel.index.con.sql(sql).to_arrow_table())
++                cache[key] = pa.concat_tables(parts,promote_options="permissive")
++        return cache[key]
++    a,b = (tuple(x) for x in zip(*j.pairs))
++    on = ",".join(f"k{i}" for i in range(len(a)))
++    con = left.index.con
++    with bindings(con,l=grouped(left,a),r=grouped(right,b)) as (lhs,rhs):
++        rows = con.execute(f"""SELECT l.member,r.member,count(*),sum(l.freq*r.freq),max(l.freq),max(r.freq)
++            FROM {lhs} l JOIN {rhs} r USING ({on}) GROUP BY 1,2""").fetchall()
++    observed = {(i,k):(d,p,u,v) for i,k,d,p,u,v in rows}
++    matrix = []
++    for i,l in enumerate(left.members):
++        for k,r in enumerate(right.members):
++            d,p,u,v = observed.get((i,k),(0,0,0,0))
++            matrix.append(dict(left=l.locator,right=r.locator,distinct=d,pairs=p,left_max=u,right_max=v,
++                               supported=bool(p or not l.rows or not r.rows)))
++    if sum(x["pairs"] for x in matrix)!=j.stats.pairs:
++        raise ValueError("member frequency conservation failed")
++    ctx = min((left.context,right.context),key=lambda c:_RANK[c.completeness])
++    return ctx.evidence("MEMBER_SUPPORT",dict(columns=j.pairs,matrix=matrix),
++                        anchors=(left.context.root,right.context.root))
++
++
++def _shadow(relations):
++    """Local counterexamples only. No new physical keys or solver values."""
++    for right in relations:
++        if not right.index.rows or right.index.rows>100_000:
++            continue
++        repeated = [c for c,p in right.profiles.items() if not p["nulls"] and 1<p["ndv"]<p["n"]
++                    and c not in right.synthetic|right.suppressed]
++        repeated.sort(key=lambda c:(not identifier(c),c))
++        budget = SHADOW_PROBES
++        for left in relations:
++            if left is right or not budget or not left.index.rows:
++                continue
++            shared = [c for c in repeated if c in left.profiles and c not in left.synthetic|left.suppressed
++                      and _compatible_columns(left,c,right,c)]
++            for x in shared:
++                if not budget or not identifier(x) or left.id>=right.id:
++                    continue
++                p = left.profiles[x]
++                if 1<p["ndv"]<p["n"]:
++                    budget -= 1
++                    s = equality_join(left.index,right.index,(x,),(x,))
++                    lf = left.index.frequencies((x,)).frequencies
++                    rf = right.index.frequencies((x,)).frequencies
++                    repeated_left = lf.filter(pc.greater(lf["freq"],1))["k0"]
++                    repeated_right = rf.filter(pc.greater(rf["freq"],1))["k0"]
++                    if (s.multi and len(repeated_left) and
++                            pc.any(pc.is_in(repeated_left,value_set=repeated_right)).as_py()):
++                        right.shadow.append(dict(kind="DOMAIN_ASSOCIATION",left=left.id,columns=[x],
++                            pairs=s.pairs,fanout=s.max_fanout,coverage=float(s.ind_row),grain="occurrence_pair"))
++            if len(shared)<SHADOW_WIDTH or not any(map(identifier,shared)):
++                continue
++            for key in combinations(shared[:SHADOW_PROBES],SHADOW_WIDTH):
++                if not budget:
++                    break
++                if any(k.valid and not k.nullable and set(k.columns)<=set(key) for k in right.keys):
++                    continue
++                budget -= 1
++                seed = key[:-1]
++                if right.index.unique_pli(seed):
++                    continue
++                differences = difference_sets(right.index,seed,limit=32)
++                if not differences or not all(key[-1] in d for d in differences):
++                    continue
++                if minimal_ucc(right.index,key):
++                    s = equality_join(left.index,right.index,key,key)
++                    right.shadow.append(dict(kind="WIDTH_4",left=left.id,columns=key,scope=right.context.scope,
++                        minimal=True,witnesses=len(differences),pairs=s.pairs,orphans=s.zero-s.nulls,
++                        coverage=float(s.ind_row or 0),distinct_coverage=float(s.ind_key or 0)))
++
++
+ def _shared_role(left, a, right, b):
+     """Prove namespace compatibility without joining two repeated bags."""
+     x,y = a.column,b.column
+diff -ruN -x __pycache__ -x '*.pyc' /data/workspace/yanmy/witnessgraph_v1/.snapshots/v12_frozen/witnessgraph/candidates/keys.py /data/workspace/yanmy/witnessgraph_v1/witnessgraph/candidates/keys.py
+--- /data/workspace/yanmy/witnessgraph_v1/.snapshots/v12_frozen/witnessgraph/candidates/keys.py	2026-12-18 02:25:00.104334405 +0800
++++ /data/workspace/yanmy/witnessgraph_v1/witnessgraph/candidates/keys.py	2026-12-20 16:56:43.186037200 +0800
+@@ -1,6 +1,7 @@
+ """P1 key opportunities. A UCC describes the observed bag, never its business namespace."""
+ from dataclasses import dataclass, field, replace
+ from itertools import combinations
++from functools import lru_cache
+ from math import prod
+ import re
+ 
+@@ -16,6 +17,7 @@
+ from ..verify.structural import minimal_ucc, ucc
+ 
+ 
++@lru_cache(maxsize=32768)
+ def tokens(name):
+     words = re.sub(r"(?<=[a-z0-9])(?=[A-Z])","_",name)
+     return tuple(re.findall(r"[^\W_]+",words.casefold()))
+@@ -23,7 +25,7 @@
+ 
+ def identifier(name):
+     parts = tokens(name)
+-    return bool(parts and (parts[-1] in {"id","key","code","identifier","number","ref","reference","uuid"}
++    return bool(parts and (parts[-1] in {"id","key","code","identifier","number","ref","reference","uuid","sk","bk"}
+                            or parts[-1].endswith("id") and len(parts[-1])>=3))
+ 
+ 
+@@ -94,6 +96,14 @@
+     pruned: dict = field(default_factory=dict)
+     attributes: dict = field(default_factory=dict)
+     logical: Key | None = None
++    shadow: list = field(default_factory=list)
++    diagnostics: dict = field(default_factory=dict)
++    synthetic: frozenset = field(init=False)
++
++    def __post_init__(self):
++        self.synthetic = frozenset(h.name for h in self.members[0].headers if
++            (not h.raw.strip() and not any(p.strip() for p in h.path))
++            or re.fullmatch(r"column\d+","".join(tokens(h.name)))) if self.members else frozenset()
+ 
+     @property
+     def suppressed(self):
+@@ -168,6 +178,16 @@
+     stats,codes = _profile(index,ordered)
+     if profiles is not None:
+         profiles.update(stats)
++    # Null-bearing unique projections are a separate lookup domain. A
++    # collision in the non-nullable projection cannot prune this domain.
++    for k in [k for k in ordered if k in stats and stats[k]["nulls"]][:KEY_FIELDS]:
++        if (index.rows==stats[k]["nulls"] or any(a.columns==(k,) for a in result)
++                or not ucc(index,(k,),primary=False)):
++            continue
++        freq = index.frequencies((k,))
++        ev = context.evidence("NULLABLE_UCC",dict(column=k,nulls=freq.nulls,distinct=freq.ndv),
++                              support=(freq.ndv,index.rows))
++        result.append(Key((k,),"NULLABLE_LOOKUP",True,(ev,),nullable=True))
+     cols = [k for k in stats if not stats[k]["nulls"] and (stats[k]["ndv"]>1 or index.rows==1)]
+     cols.sort(key=lambda k:(not identifier(k),not stats[k]["integer"],-stats[k]["ndv"],k))
+     pruned.update(UNSUPPORTED_TYPE=len(allowed)-len(stats),PRUNED_WIDTH=max(0,len(cols)-KEY_FIELDS))
+@@ -211,7 +231,7 @@
+ 
+ # Logical subjects describe the entity mentioned by a row. They are never
+ # inserted in Relation.keys, which is the finite domain of physical join keys.
+-_MARKERS = {"id","identifier","key","uuid","guid","code","uid"}
++_MARKERS = {"id","identifier","key","uuid","guid","code","uid","sk","bk"}
+ _QUALIFIERS = {"master","object","entity","record"}
+ _DIRECTIONS = {"parent","child","from","to","source","target","origin","destination",
+                "predecessor","successor","left","right","start","end"}
+@@ -270,7 +290,7 @@
+     """Recover repeated role IDs only when their co-described entity is consistent."""
+     from ..verify.structural import fd, STRICT_NULL
+ 
+-    roles = [r for c in rel.columns if c not in rel.suppressed and (r:=identifier_role(c))]
++    roles = [r for c in rel.columns if c not in rel.synthetic and c not in rel.suppressed and (r:=identifier_role(c))]
+     result = []
+     for role in roles:
+         c = role.column
+diff -ruN -x __pycache__ -x '*.pyc' /data/workspace/yanmy/witnessgraph_v1/.snapshots/v12_frozen/witnessgraph/candidates/topology.py /data/workspace/yanmy/witnessgraph_v1/witnessgraph/candidates/topology.py
+--- /data/workspace/yanmy/witnessgraph_v1/.snapshots/v12_frozen/witnessgraph/candidates/topology.py	2026-12-18 02:31:35.764003308 +0800
++++ /data/workspace/yanmy/witnessgraph_v1/witnessgraph/candidates/topology.py	2026-12-20 17:03:36.109738302 +0800
+@@ -1,6 +1,6 @@
+ """Finite structural alternatives, their dependencies, and scoped physical obligations."""
+ from collections import defaultdict
+-from dataclasses import dataclass, field
++from dataclasses import dataclass, field, replace
+ from fractions import Fraction
+ import re
+ 
+@@ -9,7 +9,7 @@
+ import pyarrow.compute as pc
+ 
+ from ..canonical import canonical_json, digest
+-from ..config import DISCRIMINATOR_NDV, IDENTITY_CANDIDATES, JOIN_CANDIDATES
++from ..config import BOOLEAN_FAMILY_MIN, DISCRIMINATOR_NDV, IDENTITY_CANDIDATES, JOIN_CANDIDATES
+ from ..ir import Completeness as C, EvidenceState as E
+ from ..recovery.folding import LogicalSourceView, PhysicalFileFamily, canonical_events
+ from ..runtime.typecheck import family as type_family
+@@ -62,6 +62,9 @@
+     # Statistically indistinguishable alternatives. Keep them in the
+     # solver for counterfactuals even when none can yet be published.
+     contested: dict = field(default_factory=dict)
++    traces: dict = field(default_factory=dict)
++    boolean_families: dict = field(default_factory=dict)
++    independent: set = field(default_factory=set)
+ 
+     def add(self,name,kind,rel,values,ratings,evidence=(),declared=False):
+         if name in self.domains or not values:
+@@ -233,7 +236,7 @@
+     names = tuple(k for k,_ in endpoints)
+     roles = {a for _,j in endpoints for a,_ in j.pairs}
+     payload = set(rel.columns)-roles
+-    covered = any(set(k.columns)<=roles for k in rel.keys if k.valid is not False)
++    covered = any(set(k.columns)<=roles for k in rel.keys if k.valid is not False and not k.nullable)
+     modes = ["REIFY","UNRESOLVED"]
+     if len(endpoints)==2 and not payload and covered and not referenced:
+         modes.insert(0,"COLLAPSE")
+@@ -247,14 +250,65 @@
+             ZERO if m=="UNRESOLVED" or j!="OFF" else None))
+ 
+ 
+-def _hierarchy(pool,rel,key,j,target):
++def _inheritance_candidates(relations,joins):
++    """Require multiple proper child roles and independently declared, acyclic identity edges."""
++    peers = defaultdict(list)
++    graph = defaultdict(set)
++    for j in joins:
++        if not j.declared or j.left==j.right:
++            continue
++        child,parent = relations[j.left],relations[j.right]
++        if (child.physical(child.ddl.primary_key)!=j.source_cols or
++                parent.physical(parent.ddl.primary_key)!=tuple(y for _,y in j.pairs)):
++            continue
++        graph[j.left].add(j.right)
++        payload = set(child.columns)-set(parent.columns)-set(j.source_cols)
++        others = [fk for fk in child.ddl.foreign_keys if child.physical(fk.columns)!=j.source_cols]
++        if (not payload or any(fk.target==parent.ddl.name for fk in others)
++                or not payload.difference(*(child.physical(fk.columns) for fk in others))
++                or j.kind!="STRICT_FK" or j.stats.nulls or not 0<j.matched_distinct<j.target_ndv
++                or child.index.rows!=j.matched_distinct):
++            continue
++        peers[j.right].append(j)
++    def reaches(start,end):
++        seen,stack = set(),[start]
++        while stack:
++            node = stack.pop()
++            if node==end:
++                return True
++            if node not in seen:
++                stack.extend(graph.get(node,()))
++                seen.add(node)
++        return False
++    eligible = {}
++    for parent,items in peers.items():
++        valid = [j for j in items if graph[j.left]=={parent} and not reaches(parent,j.left)]
++        if len({relations[j.left].name for j in valid})>=2:
++            for j in valid:
++                eligible[j.id] = tuple(relations[s.left].context.root for s in valid)
++    return eligible
++
++
++def _hierarchy(pool,rel,key,j,target,eligible):
+     if (not rel.ddl or not j.declared or rel is target or not target.ddl
+             or set(rel.physical(rel.ddl.primary_key))!={x for x,_ in j.pairs}
+             or set(target.physical(target.ddl.primary_key))!={y for _,y in j.pairs}):
+         return
+     name = key+":layout"
+     options = ("LOCAL","SAME_CONCEPT","PK_INHERITANCE")
+-    pool.add(name,"entity_layout",rel,dict.fromkeys(options,key),{"LOCAL":score(utility=1)},j.evidence)
++    evidence = j.evidence
++    ratings = {}
++    if any(f.target==target.ddl.name and rel.physical(f.columns)!=j.source_cols for f in rel.ddl.foreign_keys):
++        # A second participant cannot be silently converted to the same subject.
++        options = ("LOCAL",)
++    elif j.id in eligible:
++        anchors = (*eligible[j.id],target.context.root)
++        ctx = min((r.context for r in pool.relations if r.context.root in anchors),key=lambda c:_RANK[c.completeness])
++        ev = ctx.evidence("DECLARED_SUBSET_ROLES",dict(child=rel.context.root,parent=target.context.root,
++            siblings=eligible[j.id],support=j.matched_distinct,parent_keys=j.target_ndv),anchors=anchors)
++        evidence = (*evidence,ev)
++        ratings["PK_INHERITANCE"] = score(s=1)
++    pool.add(name,"entity_layout",rel,dict.fromkeys(options,key),ratings,evidence)
+     pool.topology[name] = (key,)
+     pool.factors.append(tabulate(pool.domains,(name,key),lambda m,v:ZERO if m=="LOCAL" or v!="OFF" else None))
+ 
+@@ -394,9 +448,43 @@
+         if member.rows:
+             verified, = rel.index.con.from_arrow(data.select(list(candidates))).aggregate(checks).fetchall()
+             member.tags["numeric_measures"] = {c:candidates[c] for c,ok in zip(candidates,verified) if ok}
++            member.tags["nullable_measures"] = tuple(c for c in member.tags["numeric_measures"]
++                if data[c].null_count and not candidates[c][2])
++
++
++def boolean_families(rel):
++    """Repeated predicate with distinct object parameters and an exact two-sided truth domain."""
++    if not any(k.valid and not k.nullable and (k.declared or all(map(identifier,k.columns))) for k in rel.keys):
++        return {}
++    groups = defaultdict(list)
++    for col in rel.columns:
++        parts = tokens(col)
++        if (len(parts)<2 or col in rel.synthetic or rel.profiles.get(col,{}).get("ndv",0)>4
++                or not rel.index.rows):
++            continue
++        raw = rel.index.data[col]
++        if pa.types.is_nested(raw.type):
++            continue
++        values = pc.unique(pc.drop_null(raw))
++        if len(values)>4:
++            continue
++        domain = {str(v).casefold() for v in values.to_pylist()}
++        if domain not in ({"0","1"},{"true","false"},{"t","f"},{"y","n"},{"yes","no"}):
++            continue
++        for i in range(1,len(parts)):
++            groups[parts[:i]].append((parts[i:],col))
++    families,covered = {},set()
++    for prefix,items in sorted(groups.items(),key=lambda p:(-len(p[0]),p[0])):
++        items = [(obj,c) for obj,c in items if c not in covered]
++        if len({obj for obj,_ in items})>=BOOLEAN_FAMILY_MIN:
++            families[prefix] = tuple(items)
++            covered.update(c for _,c in items)
++    return families
+ 
+ 
+ def _structures(pool,rel,references):
++    if families:=boolean_families(rel):
++        pool.boolean_families[rel.id] = families
+     guards = list(discriminators(rel))
+     _measure_fields(rel,{col for col,_,_ in guards})
+     if any(type_family(f)=="NUMERIC" for f in rel.fields.values()) or "number" in rel.members[0].types:
+@@ -408,7 +496,9 @@
+         values = {"SINGLE":None,**{b.id:b for b in rel.bundles}}
+         ratings = {}
+         for b in rel.bundles:
+-            if any(e.test=="LOGICAL_ENDPOINTS" for e in b.evidence):
++            if b.mode=="TRANSPOSE_TABLE":
++                ratings[b.id] = score(mdl=-1)
++            elif any(e.test=="LOGICAL_ENDPOINTS" for e in b.evidence):
+                 ratings[b.id] = score(s=int(bool(rel.index.rows)),utility=2)
+             else:
+                 ratings[b.id] = score(s=int(b.mode!="ENTITY_PROJECTION" or b.gain>0),mdl=b.gain)
+@@ -492,7 +582,122 @@
+                     ZERO if m=="DISTINCT" or v!="UNRESOLVED" else None))
+ 
+ 
++def _layout_dependencies(pool,key,relations):
++    # SINGLE and ordinary semantic bundles use the original physical layout.
++    # A single finite slot makes the three interpretations mutually exclusive.
++    options = pool.choices[key].values
++    for rid in sorted({r for j in options.values() if j for r in (j.left,j.right)}):
++        slot = rid+":bundle"
++        if slot not in pool.domains:
++            continue
++        transpose = {b.id for b in relations[rid].bundles if b.mode=="TRANSPOSE_TABLE"}
++        requirements = {v:(j.left_layout if j.left==rid else j.right_layout)
++                        for v,j in options.items() if j and rid in (j.left,j.right)}
++        if not transpose and not any(requirements.values()):
++            continue
++        def legal(value,layout):
++            if value not in requirements:
++                return ZERO
++            required = requirements[value]
++            if required:
++                return ZERO if required==layout else None
++            return None if layout in transpose else ZERO
++        pool.factors.append(tabulate(pool.domains,(key,slot),legal))
++
++
++def member_key_verified(rel,col):
++    """Equality of all payload cells, including order, is sufficient for replicas."""
++    if len(rel.members)==1:
++        return rel.index.unique_pli((col,))
++    head = rel.members[0].scan()
++    if not all(t.scan().equals(head) for t in rel.members[1:]):
++        return False
++    return bool(len(head) and not head[col].null_count and pc.count_distinct(head[col]).as_py()==len(head))
++
++
++def _stars(relations,joins):
++    from .joins import _words
++    from .keys import identifier_role
++
++    centers = defaultdict(set)
++    by_id = {r.id:r for r in relations}
++    for r in relations:
++        parts = tokens(re.sub(r"\s*\(\d+\)$","",r.name))
++        if parts[:1] in (("dim",),("tbl",)):
++            parts = parts[1:]
++        name = _words("_".join(parts))
++        for c in r.columns:
++            role = identifier_role(c)
++            if (not role or role.qualifier or not role.stem or c in r.synthetic or
++                    _words("_".join(role.stem))!=name or not member_key_verified(r,c)):
++                continue
++            if r.ddl and r.ddl.primary_key and r.physical(r.ddl.primary_key)!=(c,):
++                continue
++            centers[_words(c)].add(r.id)
++    potential = defaultdict(dict)
++    for j in joins:
++        if j.declared or j.kind!="STRICT_FK" or len(j.pairs)!=1 or j.left==j.right or j.right_layout:
++            continue
++        x,y = j.pairs[0]
++        role = _words(x)
++        if _words(y)!=role or centers.get(role)!={j.left}:
++            continue
++        satellite = by_id[j.right]
++        if (not member_key_verified(satellite,y) or not set(satellite.columns)-{y}
++                or j.stats.nulls or j.matched_distinct<2):
++            continue
++        potential[j.left,role][j.right] = j
++    stars,blocked = {},set()
++    for (hub,role),peers in potential.items():
++        if len(peers)<2:
++            continue
++        center = by_id[hub]
++        for rid,j in peers.items():
++            satellite = by_id[rid]
++            if any(satellite.index.data.equals(by_id[other].index.data) for other in peers if rid!=other):
++                continue
++            ctx = min((center.context,satellite.context),key=lambda c:_RANK[c.completeness])
++            ev = ctx.evidence("HUB_SATELLITE",dict(hub=center.context.root,key=j.source_cols,
++                members=[t.locator for t in center.members],satellite=satellite.context.root,
++                member_key_verified=True,member_rows=[t.rows for t in center.members]),
++                anchors=(center.context.root,satellite.context.root))
++            stars[j.id] = replace(j,evidence=(ev,*j.evidence))
++            satellite.diagnostics.setdefault("filtered_roles",{}).setdefault((j.pairs[0][1],),{})[
++                hub,j.pairs[0][0]] = ("HUB_SATELLITE_REVERSE",)
++            blocked.add((rid,hub,role))
++            blocked.update((rid,other,role) for other in peers if other!=rid)
++    filtered = [stars.get(j.id,j) for j in joins if j.declared or len(j.pairs)!=1 or
++                (j.left,j.right,_words(j.source_cols[0])) not in blocked]
++    return filtered,set(stars)
++
++
++def _independent_lookups(items,by_id,paths):
++    """Separate nonredundant functions with distinct, exact source payload evidence."""
++    if len(items)<2 or len(items)>JOIN_CANDIDATES or len(items[0].pairs)!=1:
++        return
++    from ..induction.review import _corroboration
++    proven,fields = [],set()
++    for j in items:
++        if (j.kind!="STRICT_FK" or j.declared or j.matched_distinct<5 or j.left_layout or j.right_layout
++                or any((j.right,k.right) in paths or (k.right,j.right) in paths for k in items if j!=k)):
++            return
++        src,dst = by_id[j.left],by_id[j.right]
++        found = [(x,y,n) for x,y,m,n in _corroboration(src,dst,j) if m==n==j.stats.left_rows]
++        if len(found)!=1 or found[0][0] in fields:
++            return
++        x,y,n = found[0]
++        if any(src.index.data[x].equals(src.index.data[z]) for z in fields):
++            return
++        fields.add(x)
++        ctx = min((src.context,dst.context),key=lambda c:_RANK[c.completeness])
++        ev = ctx.evidence("INDEPENDENT_LOOKUP",dict(payload=(x,y),pairs=j.pairs,rows=n),
++                          anchors=(src.fields[x].id,dst.fields[y].id))
++        proven.append(replace(j,evidence=(ev,*j.evidence)))
++    return proven
++
++
+ def generate(relations,joins):
++    joins,stars = _stars(relations,joins)
+     pool = Pool(tuple(relations),tuple(joins))
+     by_id = {r.id:r for r in relations}
+     grouped = defaultdict(list)
+@@ -503,9 +708,24 @@
+         role = j.left,frozenset(j.source_cols)
+         if j.declared:
+             grouped[j.left,j.id].append(j)
++        elif j.id in stars:
++            grouped[j.left,j.source_cols,j.right].append(j)
+         elif role not in declared:
+             grouped[role].append(j)
+-    groups = [_competition(group) for group in grouped.values()]
++    paths = {(j.left,j.right) for j in joins if j.kind=="STRICT_FK"}
++    adjacent = defaultdict(set)
++    for a,b in paths:
++        adjacent[a].add(b)
++    paths |= {(a,c) for a,b in paths for c in adjacent.get(b,())}
++    groups = []
++    for group in grouped.values():
++        functions = _independent_lookups(group,by_id,paths)
++        if functions:
++            groups.extend(([item],False) for item in functions)
++            pool.independent.update(item.id for item in functions)
++        else:
++            groups.append(_competition(group))
++    pool.independent.update(stars)
+     referenced = defaultdict(set)
+     for items,unresolved in groups:
+         j = items[0]
+@@ -517,13 +737,29 @@
+     _alignments(pool,relations)
+     outgoing = defaultdict(list)
+     targets = {j.right for j in joins if j.declared}
++    eligible = _inheritance_candidates(by_id,joins)
+     for items,unresolved in groups:
+         item = items[0]
+         rel = by_id[item.left]
+         key = _link(pool,rel,items,unresolved)
+-        if item.declared or not unresolved and item.kind=="STRICT_FK":
++        _layout_dependencies(pool,key,by_id)
++        if (item.id not in pool.independent and not item.left_layout and not item.right_layout
++                and item.kind!="NULLABLE_LOOKUP" and
++                (item.declared or not unresolved and item.kind=="STRICT_FK")):
+             outgoing[item.left].append((key,item))
+-        _hierarchy(pool,rel,key,item,by_id[item.right])
++        _hierarchy(pool,rel,key,item,by_id[item.right],eligible)
++    for rel in relations:
++        for bundle in rel.bundles:
++            if bundle.mode!="TRANSPOSE_TABLE":
++                continue
++            slot = rel.id+":bundle"
++            links = {key:{v for v,j in pool.choices[key].values.items() if j and j.right_layout==bundle.id}
++                     for key in pool.links}
++            links = {k:ids for k,ids in links.items() if ids}
++            def anchored(h,slot=slot,layout=bundle.id,links=links):
++                if h[slot]==layout and not any(h[k] in ids for k,ids in links.items()):
++                    return "external anchor","none selected"
++            pool.obligation(rel,(slot,*links),slot+":anchor","P2",anchored)
+     for name,endpoints in outgoing.items():
+         rel = by_id[name]
+         declared = [(k,v) for k,v in endpoints if v.declared]
+@@ -531,6 +767,6 @@
+             endpoints = declared
+         independent = {v.source_cols for k,v in endpoints}
+         if len(independent)>=2 and (declared or any(
+-                set(k.columns)<={a for cols in independent for a in cols} for k in rel.keys)):
++                not k.nullable and set(k.columns)<={a for cols in independent for a in cols} for k in rel.keys)):
+             _bridge(pool,rel,endpoints,name in targets)
+     return pool
+diff -ruN -x __pycache__ -x '*.pyc' /data/workspace/yanmy/witnessgraph_v1/.snapshots/v12_frozen/witnessgraph/compiler/burr.py /data/workspace/yanmy/witnessgraph_v1/witnessgraph/compiler/burr.py
+--- /data/workspace/yanmy/witnessgraph_v1/.snapshots/v12_frozen/witnessgraph/compiler/burr.py	2026-12-18 02:01:32.984202576 +0800
++++ /data/workspace/yanmy/witnessgraph_v1/witnessgraph/compiler/burr.py	2026-12-20 17:07:52.418429547 +0800
+@@ -269,10 +269,44 @@
+                 obj["condition"] = atoms(obj["condition"])
+             out[kind].append(obj)
+     require(out["classes"], "empty mapping")
++    from graphlib import TopologicalSorter
++    ancestry = TopologicalSorter()
++    for c in out["classes"]:
++        parents = c.get("subClassOf",())
++        # Standalone mappings may reference an external ontology superclass.
++        ancestry.add(c["class"],*parents)
++    ancestry.prepare()
+     _endpoints(out)
+     return out
+ 
+ 
++def static_iri_probe(roundtrip):
++    """Probe the public adapter with two constant identities and two independent guards.
++
++    The injected prediction reader returns JSON/D2RQ/RDF identities and the
++    evaluator's comparison, plus the results of applying the parsed guards.
++    A successful serialization alone cannot enable an entity projection.
++    """
++    names = ("a","b")
++    iris = tuple("/fixed/"+k for k in names)
++    guards = tuple(f"s.{k} = 1" for k in names)
++    model = dict(classes=[class_map("s","Subject",["s.n"])]+[
++        dict(name=k,**{"class":"Role"},id=iri) for k,iri in zip(names,iris)],
++        object_properties=[dict(mapping_id="edge_"+k,property="has_role",belongsToClassMap="s",
++            refersToClassMap=k,condition=[g]) for k,g in zip(names,guards)],
++        data_properties=[],translation_tables=[])
++    samples = ((1,1,0),(2,0,1),(3,None,None),(4,0,0))
++    observations = roundtrip(model,samples)
++    def observed(key):
++        return tuple(observations.get(key,()))
++    checks = dict(fixed_iris=observed("rdf")==iris,
++                  conditional_references=observed("conditions")==guards and observed("targets")==names,
++                  roundtrip=all(observed(key)==iris for key in ("json","d2rq","rdf")),
++                  distinguishable=observations.get("equal") is False,
++                  truth_table=observed("matches")==((1,iris[0]),(2,iris[1])))
++    return dict(checks=checks,passed=all(checks.values()))
++
++
+ class BurrCompiler(TargetCompiler):
+     target = "burr"
+ 
+@@ -282,7 +316,8 @@
+         self.semantic = semantic
+ 
+     def capabilities(self):
+-        return {"composite_id": True, "join": "equi", "condition": "atomic conjunction", "datatype": XSD}
++        return {"composite_id": True, "join": "equi", "condition": "atomic conjunction", "datatype": XSD,
++                "guarded_entity":False}
+ 
+     def project(self, native_snapshot):
+         if self.schema is not None:
+@@ -298,6 +333,9 @@
+         if self.semantic:
+             from .semantic import burr_views
+             burr_views(native_snapshot,model,coverage,reasons)
++            concepts = {c["class"] for c in model["classes"]}
++            require(all(set(c.get("subClassOf",()))<=concepts for c in model["classes"]),
++                    "missing parent class")
+         normalized = normalize(model)
+         if native_snapshot is not None and self.schema is None:
+             _, tables = native_tables(native_snapshot)
+diff -ruN -x __pycache__ -x '*.pyc' /data/workspace/yanmy/witnessgraph_v1/.snapshots/v12_frozen/witnessgraph/compiler/ob_checks.py /data/workspace/yanmy/witnessgraph_v1/witnessgraph/compiler/ob_checks.py
+--- /data/workspace/yanmy/witnessgraph_v1/.snapshots/v12_frozen/witnessgraph/compiler/ob_checks.py	2026-12-16 22:58:05.581193996 +0800
++++ /data/workspace/yanmy/witnessgraph_v1/witnessgraph/compiler/ob_checks.py	2026-12-20 16:57:38.835214176 +0800
+@@ -302,9 +302,63 @@
+     return len(bound)
+ 
+ 
+-def check_execution(con, doc, bindings, official, samples):
++class PrefixMismatch(ValueError):
++    """An otherwise valid reader did not reproduce its certified input."""
++
++
++def check_multiset(con, native, target):
++    # Signed multiplicities implement BOTH bag differences in one grouping.
++    # Use ordinal aliases so that no physical heading can collide with the sign.
++    cols = con.execute("DESCRIBE SELECT * FROM "+native).fetchall()
++    other = con.execute("DESCRIBE SELECT * FROM "+target).fetchall()
++    if [c[1] for c in cols]!=[c[1] for c in other]:
++        return False
++    keys = ",".join(f"k{i}" for i in range(len(cols)))
++    query = f"""SELECT 1 FROM (
++        SELECT *,1 AS delta FROM {native}
++        UNION ALL SELECT *,-1 FROM {target}
++    ) AS bag({keys},weight) GROUP BY {keys} HAVING sum(weight)<>0 LIMIT 1"""
++    return con.execute(query).fetchone() is None
++
++
++def _check_layout(con,name,ext,binding,n):
++    plan = ext["logical_layout"]
++    raw,core = "raw."+quote(ext["raw"]["table"]),"core."+quote(name)
++    t, = binding.members
++    size = _scalar(con,f"SELECT count(*) FROM {raw}")
++    if plan["kind"]=="TRANSPOSE":
++        require(size==t.rows+1 and n==len(t.headers)-1,"transpose dimensions changed")
++        attrs = plan["attributes"]
++        # Each attribute is selected exactly once. Compare all coordinates
++        # including the original header of this bounded matrix.
++        data = con.execute(f"SELECT * FROM {raw}").fetchall()
++        by_name = {r[0]:r[1:] for r in data}
++        require(len(by_name)==size and set(by_name)==set(attrs),"missing or duplicate attribute")
++        require(list(by_name[attrs[0]])==plan["keys"],"transposed keys changed")
++        rows = con.execute(f"SELECT * FROM {core} ORDER BY {len(attrs)+1}").fetchall()
++        require(all(row==tuple(by_name[a][i] for a in attrs)+(i+1,) for i,row in enumerate(rows)),
++                "transpose coordinate mismatch")
++        return dict(rows=n,cells=n*len(attrs),raw_rows=size)
++    parent = "core."+quote(ext["physical_dataset"])
++    positions = [item[0] for item in plan["groups"]]
++    require(n==t.rows*len(positions),"period multiplicity changed")
++    columns = [h.safe for h in t.headers]
++    keep = [quote(c) for i,c in enumerate(columns) if i not in positions]
++    expected = []
++    for label,i in zip(plan["label_text"],positions,strict=True):
++        literal = "'"+label.replace("'","''")+"'"
++        projection = [literal,str(i),quote(columns[i]),"row_number() OVER ()",*keep]
++        expected.append(f"SELECT {','.join(projection)} FROM {parent}")
++    require(check_multiset(con,"("+" UNION ALL ".join(expected)+")",core),"period cells changed")
++    value = con.execute("DESCRIBE "+core).fetchall()[2][0]
++    blanks = _scalar(con,f"SELECT count(*) FROM {core} WHERE CAST({quote(value)} AS VARCHAR)=''")
++    return dict(rows=n,periods=len(positions),blanks=blanks,raw_rows=size)
++
++
++def check_execution(con, doc, bindings, official, samples, prefixes=None):
+     sm, on, mp = (doc[k] for k in ("semantic_model", "ontology", "mapping"))
+     rows, verified = {}, set()
++    prefix_rows,layouts = {},{}
+     def unique(table,cols,nulls):
+         key = table,tuple(sorted(cols))
+         if (key,False) not in verified and (key,nulls) not in verified:
+@@ -319,7 +373,16 @@
+         require(cols == [f["name"] for f in ds["fields"]], "field projection changed")
+         n = _scalar(con, "SELECT count(*) FROM " + table)
+         rows[name] = n
+-        if len(binding.members) > 1:
++        if name in (prefixes or {}):
++            if n!=binding.members[0].rows or not check_multiset(con,prefixes[name],table):
++                raise PrefixMismatch(name)
++            prefix_rows[name] = n
++        ext = _eob(ds)
++        if ext.get("logical_layout"):
++            layouts[name] = _check_layout(con,name,ext,binding,n)
++            count = layouts[name]["raw_rows"]-1 if ext["logical_layout"]["kind"]=="TRANSPOSE" else rows[ext["physical_dataset"]]
++            actual = {binding.members[0].source.path:count}
++        elif len(binding.members) > 1:
+             paths = {PurePosixPath(k).name: k for k in binding.contributions}
+             require(len(paths)==len(binding.members),"ambiguous member basename")
+             actual = dict.fromkeys(paths.values(),0)
+@@ -328,8 +391,8 @@
+         else:
+             actual = {binding.members[0].source.path: n}
+         binding.verify(official.root, official.resolve, actual)
+-        require(n == sum(actual.values()), "projected row count mismatch")
+-        ext = _eob(ds)
++        if name not in layouts:
++            require(n == sum(actual.values()), "projected row count mismatch")
+         if ds.get("primary_key"):
+             unique(table, ds["primary_key"], False)
+         if ext.get("grain_unique"):
+@@ -346,10 +409,15 @@
+             pred = _aliases(pred,r)
+         sql = f"SELECT count(*) FROM core.{quote(left)} l JOIN core.{quote(right)} r ON {pred}"
+         matches[r["name"]] = _scalar(con, sql)
+-        if ext.get("reference_kind")=="PARTIAL_REF" and "coverage" in ext:
++        if ext.get("reference_kind") in ("PARTIAL_REF","NULLABLE_LOOKUP") and "coverage" in ext:
+             where = " AND ".join(quote(c)+" IS NOT NULL" for c in r["from_columns"])
+             total = _scalar(con, f"SELECT count(*) FROM core.{quote(left)} WHERE {where}")
+             matched = matches[r["name"]]
++            if ext["reference_kind"]=="NULLABLE_LOOKUP":
++                present = " AND ".join(quote(c)+" IS NOT NULL" for c in r["to_columns"])
++                nonnull = _scalar(con,f"SELECT count(*) FROM core.{quote(right)} WHERE {present}")
++                require(rows[left]-total==ext["source_nulls"] and rows[right]-nonnull==ext["target_nulls"],
++                        "nullable lookup scope changed")
+             require(total and total-matched==ext.get("orphans") and matched/total==ext["coverage"],
+                     "partial reference coverage changed during projection")
+         for ds, cols, card in zip((left,right), (r["from_columns"],r["to_columns"]), ext["cardinality"].split("_to_")):
+@@ -373,5 +441,5 @@
+         value,equivalent = con.execute(sql).fetchone()
+         require(equivalent, "metric changed under identifier quoting")
+         metrics[metric["name"]] = value
+-    return dict(rows=rows, matches=matches, requires=_check_requires(con, on, mp, samples),
++    return dict(rows=rows, eof_equivalent=prefix_rows, layouts=layouts, matches=matches, requires=_check_requires(con, on, mp, samples),
+                 conditional_rows=conditions, metrics=metrics)
+diff -ruN -x __pycache__ -x '*.pyc' /data/workspace/yanmy/witnessgraph_v1/.snapshots/v12_frozen/witnessgraph/compiler/ob.py /data/workspace/yanmy/witnessgraph_v1/witnessgraph/compiler/ob.py
+--- /data/workspace/yanmy/witnessgraph_v1/.snapshots/v12_frozen/witnessgraph/compiler/ob.py	2026-12-18 01:51:28.790326980 +0800
++++ /data/workspace/yanmy/witnessgraph_v1/witnessgraph/compiler/ob.py	2026-12-20 16:57:38.761824464 +0800
+@@ -1,13 +1,16 @@
+ """Ossie serialization and anchored physical projection."""
+ from dataclasses import replace
+ from pathlib import Path
++from tempfile import TemporaryDirectory
+ import re
+ 
+ import yaml
+ 
+ from .base import Loss, Projection, TargetCompiler, native_tables
+-from .ob_checks import _eob, check_documents, check_execution, quote
++from .ob_checks import PrefixMismatch, _eob, check_documents, check_execution, quote
+ from ..canonical import canonical_json
++from ..ir import View
++from ..recovery.delimited import certified_eof_prefix, read_delimited
+ from ..recovery.datatypes import csv_types
+ from ..recovery.detect import safe_name
+ from ..recovery.folding import PhysicalBinding, PhysicalFileFamily, compile_physical_family, fold_families
+@@ -94,6 +97,9 @@
+                 # position and drop empty records in the target source expression.
+                 parse["nrows"] = (int(t.row_ids[-1].as_py())+1-b.body
+                                   if t.row_ids is not None and t.rows else t.rows)
++                if t.tags.get("eof"):
++                    # pandas skips physically blank lines, but retains delimiter-only rows.
++                    parse["nrows"] -= t.tags.get("skipped_empty_lines",0)
+                 if t.tags.get("read_header_row"):
+                     # pandas checks column count before applying names. Keep
+                     # a full-width record for that check, then remove it.
+@@ -127,6 +133,8 @@
+     if aliases:
+         ext["column_anchors"] = aliases
+     source = "raw." + table
++    if proof := t.tags.get("eof"):
++        ext.update(completeness="PARTIAL_EOF",accepted_rows=t.rows,rejected_rows=1,**proof)
+     if parse.get("all_varchar"):
+         # The native CSV reader maps an empty cell to SQL NULL. Restore
+         # lexical empties without declaring a synthetic missing-value token
+@@ -138,7 +146,7 @@
+         present = " OR ".join(f"{quote(x)} <> ''" for x in raw)
+         base = f"({source})" if t.tags.get("read_header_row") else "raw."+quote(table)
+         source = f"SELECT * FROM {base} WHERE {present}"
+-        if len(binding.members)==1:
++        if len(binding.members)==1 and not t.tags.get("eof"):
+             source += f" LIMIT {t.rows}"
+     elif kind=="xlsx" and t.row_ids is not None:
+         present = " OR ".join(f"{quote(x)} IS NOT NULL" for x in raw)
+@@ -172,7 +180,7 @@
+     target = "ob"
+ 
+     def __init__(self, official, recoveries, *, unit="model", keys=None, relations=(), conditional=(),
+-                 concepts=(), mappings=(), metrics=(), samples=None, families=None, semantic=False, before_load=None):
++                 concepts=(), mappings=(), metrics=(), samples=None, families=None, semantic=False, before_load=None, traces=None):
+         if not re.fullmatch(r"[\w.-]+", unit):
+             raise ValueError("bad unit name")
+         self.official, self.recoveries, self.unit = official, recoveries, unit
+@@ -185,6 +193,9 @@
+         self.bindings = {}
+         self._csv_types = {}
+         self.before_load = before_load
++        self.traces = traces or {}
++        self._withdrawn = set()
++        self.ledger = {}
+ 
+     def capabilities(self):
+         return dict(version=VERSION, datatypes=sorted(DATATYPES), cardinality=CARDINALITY, sql_depth=4)
+@@ -201,17 +212,34 @@
+                     if schemas.get(t.locator) != (tuple((h.raw, h.name) for h in t.headers), t.rows):
+                         raise ValueError("reader differs from native graph")
+         tables, data, coverage, reasons = [], {}, {}, {}
+-        planned = []
++        partitions = {}
++        if self.semantic:
++            from .semantic import member_partitions
++            partitions = member_partitions(native_snapshot)
++        planned, critical = [], []
++        self._snapshot = native_snapshot
++        self.ledger = {}
++        expected = {}
++        if self.semantic:
++            expected = {v.id:v for v in native_snapshot.objects if isinstance(v,View)}
++            planned.extend(expected)
++            planned.extend(k for k in native_snapshot.roots if k.startswith("Expr:"))
+         for path, r in self.recoveries.items():
+             planned.append(path)
+             usable = [t for t in r.tables if t.headers and (t.source.kind != "json" or t.tags["layout"] == "dictionary")]
+-            if not usable or r.counts.rejected:
++            certified = certified_eof_prefix(r) and path not in self._withdrawn
++            if not usable or r.counts.rejected and not certified:
+                 coverage[path] = Loss.UNSUPPORTED
+-                reasons[path] = r.status if not r.tables else "incomplete or unsupported layout"
++                reasons[path] = ("EOF_READBACK_MISMATCH" if path in self._withdrawn else
++                                 r.status if not r.tables else "REJECTED_RECORDS" if r.counts.rejected
++                                 else "UNSUPPORTED_READER")
+                 continue
+             coverage[path] = Loss.EXACT
+             for t in usable:
+-                tags = dict(t.tags,bounded=bool(len(r.tables)>1 or r.counts.footers),blank_rows=t.row_ids is not None)
++                tags = dict(t.tags,bounded=bool(certified or len(r.tables)>1 or r.counts.footers),
++                            blank_rows=t.row_ids is not None)
++                if certified:
++                    tags["eof"] = r.metadata["eof"]
+                 tables.append(replace(t,tags=tags,data=None))
+                 data[t.locator] = t
+         if self.families is None:
+@@ -230,12 +258,15 @@
+             # can select its DISTINCT interpretation without losing either role.
+             groups, together = [], []
+             for t in family.members:
+-                if safe_name(Path(t.source.path).stem) in named:
++                if t.tags.get("eof") or safe_name(Path(t.source.path).stem) in named:
+                     groups.append((t,))
+                 else:
+                     together.append(t)
+             if together:
+-                groups.append(tuple(together))
++                by_support = {}
++                for t in together:
++                    by_support.setdefault(partitions.get(t.locator),[]).append(t)
++                groups.extend(tuple(g) for g in by_support.values())
+             parts = [b for group in groups for b in compile_physical_family(
+                 PhysicalFileFamily(group,family.template),self.official.root,self.official.resolve)]
+             if len(parts)>1:
+@@ -289,10 +320,15 @@
+                         metrics=self.metrics)
+         if self.semantic:
+             from .semantic import ob_views
+-            self.match_checks = ob_views(native_snapshot,self.bindings,doc,coverage,reasons)
+-            planned = list(coverage)
++            self.match_checks = ob_views(native_snapshot,self.bindings,doc,coverage,reasons,self.ledger,critical)
++            if set(planned)!=coverage.keys() or any(coverage[k] not in (Loss.EXACT,Loss.RENAMED) for k in critical):
++                raise ValueError(f"incomplete ExpectedViews projection {set(planned)^coverage.keys()}")
++            for key,v in expected.items():
++                row = self.ledger.setdefault(key,dict(kind=v.kind))
++                row.update(terminal=coverage[key].value,reason=reasons.get(key))
+         check_documents(doc,DATATYPES)
+-        return Projection(doc,coverage,tuple(planned),reasons=reasons)
++        self._projection = Projection(doc,coverage,tuple(planned),tuple(critical),reasons)
++        return self._projection
+ 
+     def bind_existing(self, doc):
+         """Bind a fixed prediction to exactly the supplied inventory. Never invent or alter a path."""
+@@ -331,7 +367,49 @@
+         return {kind: yaml.load((staging_dir / f"{self.unit}.{kind}.yaml").read_bytes(),Loader=_LOADER)
+                 for kind in ("semantic_model", "ontology", "mapping")}
+ 
++    def _prefixes(self, con, folder):
++        # The caller may discard Arrow buffers before the target reader runs.
++        # Spool only certified prefixes. Subsequent epochs replay the same source.
++        result = {}
++        for name,binding in self.bindings.items():
++            t = binding.members[0]
++            if not t.tags.get("eof"):
++                continue
++            r = self.recoveries[t.source.path]
++            if r.tables[0].data is None:
++                from ..registry import SourceRegistry
++                registry = SourceRegistry(self.official.root)
++                ref = registry.register(t.source.path,completeness=t.source.completeness)
++                if ref!=r.source:
++                    raise ValueError("prefix source changed")
++                r = read_delimited(registry,ref,con=con)
++            if not certified_eof_prefix(r) or r.metadata["eof"]!=t.tags["eof"]:
++                raise ValueError("stale EOF certificate")
++            file = Path(folder)/f"prefix_{len(result)}.parquet"
++            con.from_arrow(r.tables[0].scan()).write_parquet(str(file))
++            result[name] = "read_parquet('"+str(file).replace("'","''")+"')"
++        return result
++
+     def validate(self, staging_dir):
++        try:
++            with TemporaryDirectory(dir=staging_dir) as folder:
++                return self._validate(staging_dir,folder)
++        except PrefixMismatch as exc:
++            name = exc.args[0]
++            plan = self._projection
++            if self._validated!=plan.documents:
++                raise ValueError("bounded projection changed before validation") from exc
++            self._withdrawn.add(self.bindings[name].members[0].source.path)
++            revised = self.project(self._snapshot)
++            if not revised.documents["semantic_model"]["datasets"]:
++                raise
++            plan.documents,plan.coverage,plan.planned = revised.documents,revised.coverage,revised.planned
++            plan.critical,plan.reasons = revised.critical,revised.reasons
++            self._projection = plan
++            self.serialize(plan,staging_dir)
++            return self.validate(staging_dir)
++
++    def _validate(self, staging_dir, folder):
+         doc = self._validated = self.readback(staging_dir)
+         check_documents(doc, DATATYPES)
+         for ds in doc["semantic_model"]["datasets"]:
+@@ -348,14 +426,17 @@
+                 raise ValueError("LakeIndex membership mismatch")
+         db = self.official.database(staging_dir)
+         try:
++            prefixes = self._prefixes(db.con,folder)
+             if self.before_load is not None:
+                 self.before_load()
+                 self.before_load = None
+             status = db.load()
+             errors = {k: v for k, v in status.items() if v != "ok"}
++            if errors and errors.keys()<=prefixes.keys() and not db.field_err:
++                raise PrefixMismatch(next(iter(errors)))
+             if errors or db.field_err or set(status) != set(indexed):
+                 raise ValueError(f"reader errors {errors} {list(db.field_err.items())[:3]}")
+-            details = check_execution(db.con, doc, self.bindings, self.official, self.samples)
++            details = check_execution(db.con, doc, self.bindings, self.official, self.samples,prefixes)
+             for names,expected in self.match_checks:
+                 actual = sum(details["matches"][name] for name in names)
+                 if isinstance(expected,tuple):
+@@ -366,6 +447,23 @@
+             if self.semantic and {name for names,_ in self.match_checks for name in names}!=details["matches"].keys():
+                 raise ValueError("relationship missing native count evidence")
+             details["native_match_checks"] = len(self.match_checks)
++            for row in self.ledger.values():
++                if "targets" in row:
++                    row["readback"] = {x["name"]:details["matches"][x["name"]] for x in row["targets"]}
++            details["expected_views"] = self.ledger
++            published = {row["candidate"]:row["terminal"] for row in self.ledger.values()
++                         if row.get("readback")}
++            for trace in self.traces.values():
++                if trace.new_assignment in published:
++                    trace.publication_result = published[trace.new_assignment]
++                    if "Changed" in trace.stages and "Published" not in trace.stages:
++                        trace.stages.append("Published")
++                elif trace.signature[-1].startswith("join_key"):
++                    trace.publication_result = "OFF" if trace.new_assignment=="OFF" else "NOT_PUBLISHED"
++            if self.traces:
++                from dataclasses import asdict
++                details["review_trace"] = [asdict(t) for t in self.traces.values()
++                                           if t.signature[-1].startswith("join_key")]
+         finally:
+             db.con.close()
+         return dict(report, passed=True, wg_duckdb_validation="PASSED", **details)
+diff -ruN -x __pycache__ -x '*.pyc' /data/workspace/yanmy/witnessgraph_v1/.snapshots/v12_frozen/witnessgraph/compiler/semantic.py /data/workspace/yanmy/witnessgraph_v1/witnessgraph/compiler/semantic.py
+--- /data/workspace/yanmy/witnessgraph_v1/.snapshots/v12_frozen/witnessgraph/compiler/semantic.py	2026-12-18 02:31:35.765003300 +0800
++++ /data/workspace/yanmy/witnessgraph_v1/witnessgraph/compiler/semantic.py	2026-12-20 16:55:09.265220818 +0800
+@@ -6,6 +6,8 @@
+ import re
+ 
+ from ..canonical import canonical_json
++from ..config import COUNT_LIMIT
++from ..candidates.keys import identifier
+ from ..candidates.hierarchy import extend, groups as abstract_groups
+ from ..candidates.measures import aggregate, numeric_value
+ from ..ir import EvidenceState, ExposurePolicy, SourceRef, View
+@@ -167,15 +169,119 @@
+             f"(typeof(value) <> 'VARCHAR' AND CAST(value AS VARCHAR) IN ({typed}))")
+ 
+ 
+-def ob_views(graph,bindings,doc,coverage,reasons):
++def _layout_dataset(name,parent,physical,binding,plan):
++    """Emit one fixed-coordinate query. Keep the original dataset addressable."""
++    from .ob import extension,field
++    t = binding.members[0]
++    ext = _eob(physical)
++    raw = name+"_raw"
++    parse = dict(ext["parse"])
++    ordinal = "column_ordinal"
++    if plan["kind"]=="TRANSPOSE":
++        attributes = plan["attributes"]
++        cols = [safe_name(a) for a in attributes]
++        while ordinal in cols:
++            ordinal += "_"
++        names = [f"c{i}" for i in range(len(t.headers))]
++        parse = dict(header=False,delimiter=t.reader.delimiter,names=names,encoding=t.reader.encoding,
++                     skiprows=t.block.start,nrows=t.rows+1,read_as_text=True,keep_default_na=False)
++        fragments = []
++        for i,source in enumerate(names[1:],1):
++            expressions = [f"max({source}) FILTER (WHERE c0={_literal(a)}) AS {quote(c)}"
++                           for a,c in zip(attributes,cols,strict=True)]
++            fragments.append(f"SELECT {','.join(expressions)}, {i} AS {quote(ordinal)} FROM raw.{quote(raw)}")
++        # Balance the tree even for the widest permitted layout.
++        while len(fragments)>1:
++            fragments = ["("+" UNION ALL ".join(fragments[i:i+2])+")" for i in range(0,len(fragments),2)]
++        source = "SELECT * FROM "+fragments[0]+" AS transposed"
++        fields = [field(c,c) for c in cols]+[field(ordinal,ordinal,"Integer")]
++        keys = dict(primary_key=[cols[0]])
++    else:
++        positions = [g[0] for g in plan["groups"]]
++        cols = [h.safe for h in t.headers]
++        keep = [c for i,c in enumerate(cols) if i not in positions]
++        occupied = set(keep)
++        def fresh(s):
++            while s in occupied:
++                s += "_"
++            occupied.add(s)
++            return s
++        period,ordinal,value,row = map(fresh,(safe_name(plan["period_type"]),ordinal,"value","row_ordinal"))
++        tuples = [f"({_literal(label)},{i},w.{quote(cols[i])})"
++                  for label,i in zip(plan["label_text"],positions,strict=True)]
++        attrs = "".join(",w."+quote(c) for c in keep)
++        source = (f"SELECT p.label AS {quote(period)},p.pos AS {quote(ordinal)},p.cell AS {quote(value)},"
++                  f"w.{quote(row)}{attrs} FROM (SELECT *,row_number() OVER () AS {quote(row)} "
++                  f"FROM core.{quote(parent)}) w CROSS JOIN LATERAL (VALUES {','.join(tuples)}) p(label,pos,cell)")
++        fields = [field(period,period),field(ordinal,ordinal,"Integer"),field(value,value),
++                  field(row,row,"Integer"),*(field(c,c) for c in keep)]
++        keys = dict(unique_keys=[[row,ordinal]])
++    meta = dict(source_kind=ext["source_kind"],raw=dict(path=binding.path,table=raw),parse=parse,
++                logical_layout=plan,physical_dataset=parent)
++    return dict(name=name,source=source,fields=fields,custom_extensions=extension(**meta),**keys)
++
++
++def member_partitions(graph):
++    """Members with identical neighborhoods can share one rectangular binding."""
++    from collections import defaultdict
++    index = ProgramIndex(graph)
++    signatures = defaultdict(set)
++    for sid,files in index.files.items():
++        for loc in files:
++            signatures[loc].add((sid,))
++    for view in index.views:
++        if view.kind!="relationship" or not (support:=index.fact(view,"MEMBER_SUPPORT")):
++            continue
++        for item in support["matrix"]:
++            if item["supported"]:
++                a,b = tuple(item["left"]),tuple(item["right"])
++                signatures[a].add((view.id,0,b))
++                signatures[b].add((view.id,1,a))
++    return {key:frozenset(value) for key,value in signatures.items()}
++
++
++def ob_views(graph,bindings,doc,coverage,reasons,ledger,critical):
+     from .ob import expression,extension,relationship
+     index = ProgramIndex(graph)
+     sm,on,mp = doc["semantic_model"],doc["ontology"],doc["mapping"]
+     datasets = {ds["name"]:ds for ds in sm["datasets"]}
+     names = {t.locator:n for n,b in bindings.items() for t in b.members}
++    for v in graph.objects:
++        if isinstance(v,View) and v.kind=="physical":
++            members = index.files[index.objects[v.q].args[0]]
++            n = sum(p in names for p in members)
++            coverage[v.id] = Loss.EXACT if n==len(members) else Loss.STRUCTURAL_LOSS if n else Loss.UNSUPPORTED
++            if n!=len(members):
++                reasons[v.id] = "PARTIAL_FAMILY" if n else "SOURCE_UNAVAILABLE"
++
++    logical = {}
++    for view in index.views:
++        if view.kind not in ("UNPIVOT_PERIOD_GROUP","TRANSPOSE_TABLE"):
++            continue
++        expr = index.objects[view.q]
++        plan = json.loads(index.objects[expr.args[1]].value_json)
++        files = index.files[view.sources[0]]
++        if plan["kind"] not in ("PERIOD","TRANSPOSE") or len(files)!=1 or files[0] not in names:
++            continue
++        parent = names[files[0]]
++        name = _unique(parent+"_"+plan["kind"].lower(),set(datasets))
++        ds = _layout_dataset(name,parent,datasets[parent],bindings[parent],plan)
++        bindings[name] = bindings[parent]
++        datasets[name] = ds
++        sm["datasets"].append(ds)
++        logical[view.id] = name
++        index.files[view.id] = files
++        for f in ds["fields"]:
++            concept = name+"__"+f["name"]
++            on["ontology"].append(dict(concept=concept,type="ValueType"))
++            mp["concept_mappings"].append(dict(concept=concept,object_mappings=[dict(expression=name+"."+f["name"])]))
+     def physical(sid):
++        if sid in logical:
++            return [logical[sid]]
+         return sorted({names[p] for p in index.files[sid] if p in names})
+     def field(name,col):
++        if col.owner in logical:
++            return datasets[name]["fields"][col.ordinal]["name"]
+         return bindings[name].members[0].headers[col.ordinal].safe
+     concepts = {c["concept"]:c for c in on["ontology"]}
+     mappings = {c["concept"]:c for c in mp["concept_mappings"]}
+@@ -290,6 +396,14 @@
+     # its columns a unique key of the physical dataset.
+     groups, pending, signatures = {}, [], {}
+     for v in index.views:
++        if v.id in logical:
++            name = logical[v.id]
++            ds = datasets[name]
++            if v.kind=="TRANSPOSE_TABLE":
++                entities[name] = entity(name,ds["primary_key"],name,attributes=ds["fields"])
++            coverage[v.id] = Loss.EXACT
++            critical.append(v.id)
++            continue
+         if v.kind not in ("entity","ENTITY_PROJECTION"):
+             pending.append(v)
+             continue
+@@ -297,7 +411,7 @@
+         for name in scope:
+             groups.setdefault(name,{})[v.kind] = v
+         if not scope:
+-            coverage[v.id],reasons[v.id] = Loss.UNSUPPORTED,"source unavailable"
++            coverage[v.id],reasons[v.id] = Loss.UNSUPPORTED,"SOURCE_UNAVAILABLE"
+     for name,group in groups.items():
+         base,projection = group.get("entity"),group.get("ENTITY_PROJECTION")
+         ds = datasets[name]
+@@ -321,7 +435,7 @@
+             entities[name] = entity(name,cols,index.name(base,name),meta,ds["fields"])
+             coverage[base.id] = Loss.RENAMED if cols else Loss.STRUCTURAL_LOSS
+             if not cols:
+-                reasons[base.id] = "occurrence grain only, no business identity asserted"
++                reasons[base.id] = "MISSING_BUSINESS_IDENTITY"
+         if projection:
+             if not base or base.k and base.k!=projection.k:
+                 cols = [field(name,index.column(k)) for k in projection.k]
+@@ -347,32 +461,68 @@
+     # Pass 2. Resolve endpoints only after every table has an ontology subject.
+     conditions = list(_eob(mp).get("conditional_mappings",()))
+     match_checks = []
++    identities = {}
+     for v in pending:
+         scope = physical(v.sources[0])
+         meta = index.annotations[v.id]
+-        state,reason = Loss.UNSUPPORTED,"source or identity unavailable"
++        state = Loss.UNSUPPORTED
++        reason = "SOURCE_UNAVAILABLE" if not scope else "UNSUPPORTED_VIEW_KIND"
+         if v.kind=="relationship":
+             pairs = index.pairs(v)
+             card = index.selected(v,"cardinality")
+             inclusion = index.inclusion(v)
+             links = []
+             left,right = physical(pairs[0][0].owner),physical(pairs[0][1].owner)
++            left_full = all(p in names for p in index.files[pairs[0][0].owner])
++            right_full = all(p in names for p in index.files[pairs[0][1].owner])
++            if left_full and right_full:
++                critical.append(v.id)
++            reason = ("MISSING_LEFT_BINDING" if not left else "MISSING_RIGHT_BINDING" if not right
++                      else "IDENTITY_JOIN")
++            targets = []
++            ledger[v.id] = dict(kind=v.kind,candidate=index.selected(v,"join_key"),
++                sources=v.sources,members=[index.files[f.owner] for f in pairs[0]],
++                ordinals=[(x.ordinal,y.ordinal) for x,y in pairs],targets=targets,
++                native_matches=index.match_count(v),orphans=inclusion.get("orphans"),
++                max_fanout=inclusion.get("max_fanout"),reference_kind=inclusion.get("kind"),
++                completeness=[index.objects[s].completeness for s in v.sources])
++            matrix = index.fact(v,"MEMBER_SUPPORT")
++            support = {(tuple(r["left"]),tuple(r["right"])):r["pairs"] for r in matrix["matrix"]
++                       if r["supported"]} if matrix else None
++            if matrix:
++                ledger[v.id].update(matrix=matrix["matrix"])
++            expanded = set()
+             for a,b in product(left,right):
++                if support is not None:
++                    rectangle = {(l.locator,r.locator) for l in bindings[a].members for r in bindings[b].members}
++                    if not rectangle.intersection(support):
++                        continue
++                    if not rectangle<=support.keys() or expanded.intersection(rectangle):
++                        raise ValueError("member support is not a disjoint rectangle")
++                    expanded.update(rectangle)
+                 cols = [(field(a,x),field(b,y)) for x,y in pairs]
+                 if a==b and all(x==y for x,y in cols):
+                     continue
+                 rels = sm.setdefault("relationships",[])
+                 label = _unique(index.name(v,f"link_{len(rels)}"),relationships)
+                 rels.append(relationship(label,a,b,cols,card))
+-                if inclusion.get("kind")=="PARTIAL_REF":
++                if inclusion.get("kind") in ("PARTIAL_REF","NULLABLE_LOOKUP"):
+                     # Counts on a split family cover its union. Mark every
+                     # path, without claiming each fragment has the same IND.
+-                    ref = dict(reference_kind="PARTIAL_REF")
++                    ref = dict(reference_kind=inclusion["kind"])
++                    if inclusion["kind"]=="NULLABLE_LOOKUP":
++                        ref.update(target_nulls=inclusion["target_nulls"],source_nulls=inclusion["source_nulls"],
++                                   scope="non_null")
+                     if len(left)==len(right)==1:
+                         ref.update(coverage=inclusion["coverage"],orphans=inclusion["orphans"])
+                     else:
+                         ref.update(family_coverage=inclusion["coverage"],family_orphans=inclusion["orphans"])
+                     rels[-1]["custom_extensions"] = extension(**_eob(rels[-1]),**ref)
++                if (len(cols)==1 and inclusion.get("kind")=="STRICT_FK" and not inclusion.get("orphans")
++                        and identifier(pairs[0][0].name) and identifier(pairs[0][1].name)
++                        and inclusion.get("matched_distinct",0)>=2
++                        and inclusion["matched_distinct"]<inclusion["matched_rows"]):
++                    identities.setdefault(a,set()).add(cols[0][0])
+                 if a in entities and b in entities:
+                     src,mapping = entities[a]
+                     dest,_ = entities[b]
+@@ -390,18 +540,19 @@
+                         mapping.setdefault("link_mappings",[]).append(
+                             dict(object_mapping=mapping["object_mappings"][0],children=[child]))
+                 links.append(rels[-1]["name"])
++                targets.append(dict(name=label,left=a,right=b,columns=cols))
+                 state = Loss.EXACT
+-            left_full = all(p in names for p in index.files[pairs[0][0].owner])
+-            right_full = all(p in names for p in index.files[pairs[0][1].owner])
++            if support is not None and left_full and right_full and expanded!=support.keys():
++                raise ValueError("incomplete member support")
+             expected = index.match_count(v)
+             if links and expected is not None:
+                 match_checks.append((tuple(links),expected if left_full and right_full else (0,expected)))
+                 if not (left_full and right_full):
+-                    state,reason = Loss.STRUCTURAL_LOSS,"partial family projection; omitted member excluded from match total"
++                    state,reason = Loss.STRUCTURAL_LOSS,"PARTIAL_FAMILY"
+         for name in scope:
+             if v.kind in ("GUARDED_CONSTANT","GUARDED_SUBTYPE"):
+                 if not index.supported_guard(v):
+-                    reason = "no verified role or branch discriminator"
++                    reason = "MISSING_GUARD_EVIDENCE"
+                     continue
+                 col,value = index.guard(v)
+                 token = field(name,col)
+@@ -442,6 +593,8 @@
+     join_columns = {(r[side],col) for r in sm.get("relationships",()) for side in ("from","to")
+                     for col in r[side+"_columns"]}
+     for name,ds in datasets.items():
++        if name in logical.values():
++            continue
+         members = bindings[name].members
+         checked = [t.tags.get("numeric_measures",{}) for t in members if t.rows]
+         measures = {c:spec for c,spec in checked[0].items()
+@@ -468,10 +621,24 @@
+             emitted += 1
+             if emitted==4:
+                 break
+-        if not emitted and name in signatures and signatures[name][1]["role"]=="timed occurrence":
+-            first = metric_ref(name,ds["fields"][0]["name"])
+-            sql = f"COUNT(COALESCE(CAST({first} AS VARCHAR), ''))"
+-            metrics.append(dict(name=_unique("row_count_"+name,metric_names),expression=expression(sql)))
++        signature = signatures.get(name,(None,{}))[1]
++        if signature.get("role")=="timed occurrence":
++            # The verified occurrence grain counts duplicates. Prefer a
++            # non-null grain field, then an explicitly totalized binding.
++            fields = {h.name:h.safe for h in members[0].headers}
++            bound = next((fields[k] for k in signature["grain"] if k in fields),ds["fields"][0]["name"])
++            first = metric_ref(name,bound)
++            counts = [("row_count_"+name,f"COUNT(COALESCE(CAST({first} AS VARCHAR), ''))")]
++            for col in signature["measures"]:
++                if col in fields and any(col in m.tags.get("nullable_measures",()) for m in members):
++                    token = fields[col]
++                    counts.append((f"non_null_{name}_{token}",f"COUNT({metric_ref(name,token)})"))
++            # Distinct participants are measures of an observed fact. A
++            # scheduling or association row alone justifies only its row count.
++            for token in sorted(identities.get(name,()) if emitted else ()):
++                counts.append((f"distinct_{name}_{token}",f"COUNT(DISTINCT {metric_ref(name,token)})"))
++            for label,sql in counts[:COUNT_LIMIT]:
++                metrics.append(dict(name=_unique(label,metric_names),expression=expression(sql)))
+     if metrics:
+         sm["metrics"] = metrics
+     _unmapped(graph,coverage,reasons)
+@@ -525,6 +692,19 @@
+     inferred = {}
+     joins = {tuple(x.get("join",())):x for x in rels}
+     guarded, layouts, collapsed = set(), set(), {}
++    inherited,boolean_fields = {},set()
++    for view in index.views:
++        if view.kind!="entity":
++            continue
++        for key in view.evidence:
++            obs = index.objects[key]
++            if obs.test!="BOOLEAN_FAMILY":
++                continue
++            plan = json.loads(obs.claim)
++            label = "predicate:"+obs.id
++            coverage[label] = Loss.SEMANTIC_LOSS
++            reasons[label] = dict(reason="STATIC_IRI_UNVERIFIED",template=plan)
++            boolean_fields.update(attr(index.objects[f]).casefold() for f in obs.anchors)
+ 
+     def same_row(view,parent,tag,plan):
+         columns = {index.column(key).name:index.column(key) for _,key in view.roles}
+@@ -592,7 +772,14 @@
+                     ancestor = classes[target]["class"]
+                     if (layout=="PK_INHERITANCE" and classes[parent]["class"]!=ancestor
+                             and ancestor not in classes[parent].get("subClassOf",())):
++                        # Both maps use the same URI pattern skeleton.
++                        # The ordered key occurrences must encode identical suffixes.
++                        src = re.findall("@@(.*?)@@",classes[parent]["id"])
++                        dst = re.findall("@@(.*?)@@",classes[target]["id"])
++                        if not src or list(zip(src,dst,strict=True))!=pairs:
++                            raise ValueError("incompatible inherited URI")
+                         classes[parent].setdefault("subClassOf",[]).append(ancestor)
++                        inherited.update(pairs)
+                 elif eq not in joins:
+                     rels.append(bridge(tag,index.name(v,"ref_"+"_".join(a.split(".")[1] for a,_ in pairs)),
+                                        parent,target,pairs,binding=v.binding))
+@@ -633,7 +820,8 @@
+                     keys = re.findall("@@(.*?)@@",classes[parent]["id"])
+                     model["classes"].append(class_map(tag,index.name(v,safe_name(f.name+"_"+text),val),keys,
+                                                       conditions=cond,parents=[classes[parent]["class"]]))
+-                guarded.add(col.casefold())
++                if col.casefold() not in boolean_fields:
++                    guarded.add(col.casefold())
+                 state = Loss.RENAMED
+             else:
+                 reason = "guard lacks role evidence, an exact literal or a valid subject identity"
+@@ -677,6 +865,10 @@
+         col = prop["column"]
+         owner,field = col.split(".")
+         role = publication_role(declarations.get(owner,{}),owner,field,references.get(col),decisions.get(col))
++        if col in inherited:
++            dest,k = inherited[col].split(".")
++            if publication_role(declarations.get(dest,{}),dest,k,None)=="SURROGATE":
++                role = "SURROGATE"
+         if prop["belongsToClassMap"] not in classes or col.casefold() in guarded:
+             coverage[col],reasons[col] = Loss.STRUCTURAL_LOSS,"column represented by a guard or association"
+         elif role=="SURROGATE":
+diff -ruN -x __pycache__ -x '*.pyc' /data/workspace/yanmy/witnessgraph_v1/.snapshots/v12_frozen/witnessgraph/config.py /data/workspace/yanmy/witnessgraph_v1/witnessgraph/config.py
+--- /data/workspace/yanmy/witnessgraph_v1/.snapshots/v12_frozen/witnessgraph/config.py	2026-12-15 23:58:25.773639834 +0800
++++ /data/workspace/yanmy/witnessgraph_v1/witnessgraph/config.py	2026-12-20 16:57:51.277679657 +0800
+@@ -1,11 +1,11 @@
+-"""WG-SPEC-1.0 frozen configuration. Units are bytes, seconds and CSV records."""
++"""WG-SPEC-1.3-Core frozen configuration. Units are bytes, seconds and CSV records."""
+ from fractions import Fraction
+ 
+-WG_SPEC_VERSION = "WG-SPEC-1.0"
++WG_SPEC_VERSION = "WG-SPEC-1.3-Core"
+ SCHEMA_VERSION = "contract-ir-1"
+-GRAMMAR_VERSION = "finite-1"
++GRAMMAR_VERSION = "finite-1.3"
+ SOLVER_VERSION = "cegis-1"
+-VERIFICATION_VERSION = "adaptive-1"
++VERIFICATION_VERSION = "adaptive-1.3"
+ NORMALIZATION_VERSION = "lossless-1"
+ REVISION = "/".join((WG_SPEC_VERSION, SCHEMA_VERSION, SOLVER_VERSION, GRAMMAR_VERSION,
+                      VERIFICATION_VERSION, NORMALIZATION_VERSION))
+@@ -35,6 +35,20 @@
+ KEY_FIELDS = 24
+ MAX_UCC = 16
+ JOIN_CANDIDATES = 8
++MEMBER_PAIR_LIMIT = 256
++TRANSPOSE_ROWS = (2,16)
++TRANSPOSE_COLUMNS = (4,512)
++EXTERNAL_ANCHOR_KEYS = 5
++MIN_DENSITY = Fraction(1,4)
++SHORT_RANGE = Fraction(1,2)
++SHADOW_WIDTH = 4
++SHADOW_PROBES = 8
++REVIEW_KEYS = (5,20)
++REVIEW_COVERAGE = Fraction(9,10)
++REVIEW_CONTEXTS = 3
++MAX_REVIEWS = 6
++BOOLEAN_FAMILY_MIN = 3
++COUNT_LIMIT = 2
+ IDENTITY_CANDIDATES = 4
+ BUNDLE_CANDIDATES = 6
+ DISCRIMINATOR_NDV = MAX_ATOMS = MAX_AST_NODES = 32
+diff -ruN -x __pycache__ -x '*.pyc' /data/workspace/yanmy/witnessgraph_v1/.snapshots/v12_frozen/witnessgraph/induction/engine.py /data/workspace/yanmy/witnessgraph_v1/witnessgraph/induction/engine.py
+--- /data/workspace/yanmy/witnessgraph_v1/.snapshots/v12_frozen/witnessgraph/induction/engine.py	2026-12-18 02:27:50.854505733 +0800
++++ /data/workspace/yanmy/witnessgraph_v1/witnessgraph/induction/engine.py	2026-12-20 17:10:55.017684397 +0800
+@@ -15,6 +15,7 @@
+ from .policies import POLICY_SHA256
+ from .reconcile import definition_conflicts, lower_doc
+ from .replay import compare_definitions, replay
++from .review import finish_review, review_telemetry
+ from .schemas import bind, error_location
+ from .tasks import presentation, structural
+ 
+@@ -104,6 +105,8 @@
+     workers = max(1,min(workers,getattr(client,"workers",workers)))
+     epoch0 = _base(0)
+     epoch0["elapsed_s"] = sum(full.timings.values())
++    epoch0["review_trace"] = review_telemetry(full.pool)
++    epoch0["shadow"] = full.shadow_telemetry
+     Gates(full.graph,full.registry).native()
+     epochs = [Epoch(0,full.graph,epoch0)]
+     objects = {o.id:o for o in full.graph.objects}
+@@ -212,6 +215,9 @@
+                 previous,pool,solutions = graph,layer.pool,solved
+         else:
+             info["fallback"] = "no valid model proposals"
++        if level==2:
++            finish_review(pool,solutions)
++            info["review_trace"] = review_telemetry(pool)
+         _finish(info,start)
+         epochs.append(Epoch(level,previous,info))
+     usage = {k:sum(e.telemetry["llm_usage"][k] for e in epochs) for k in COUNTERS}
+diff -ruN -x __pycache__ -x '*.pyc' /data/workspace/yanmy/witnessgraph_v1/.snapshots/v12_frozen/witnessgraph/induction/enrichment.py /data/workspace/yanmy/witnessgraph_v1/witnessgraph/induction/enrichment.py
+--- /data/workspace/yanmy/witnessgraph_v1/.snapshots/v12_frozen/witnessgraph/induction/enrichment.py	2026-12-18 01:42:57.117788335 +0800
++++ /data/workspace/yanmy/witnessgraph_v1/witnessgraph/induction/enrichment.py	2026-12-20 16:51:06.596031207 +0800
+@@ -149,7 +149,15 @@
+                 # the review planner earns a new evidence coordinate.
+                 witness = task.distinction[1]
+                 choice = self.pool.choices[patch.slot]
+-                if witness in evidence and witness not in choice.evidence:
++                trace = self.pool.traces.get(patch.slot)
++                if (witness in evidence and witness not in choice.evidence
++                        and not (trace and witness.id in trace.new_evidence)):
++                    if trace:
++                        test = "T4" if witness.scope=="DOCUMENT" else witness.test
++                        trace.attempt(test)
++                        trace.passed.append(test)
++                        trace.new_evidence.append(witness.id)
++                        trace.stages.append("Discriminated")
+                     values = dict(choice.values)
+                     if choice.kind=="join_key":
+                         j = values[patch.value]
+diff -ruN -x __pycache__ -x '*.pyc' /data/workspace/yanmy/witnessgraph_v1/.snapshots/v12_frozen/witnessgraph/induction/review.py /data/workspace/yanmy/witnessgraph_v1/witnessgraph/induction/review.py
+--- /data/workspace/yanmy/witnessgraph_v1/.snapshots/v12_frozen/witnessgraph/induction/review.py	2026-12-18 02:18:45.251572963 +0800
++++ /data/workspace/yanmy/witnessgraph_v1/witnessgraph/induction/review.py	2026-12-20 17:10:54.871234681 +0800
+@@ -1,20 +1,23 @@
+ """Second-pass evidence acquisition for unresolved structural decisions."""
+-from collections import Counter
+-from dataclasses import replace
++from collections import Counter, defaultdict
++from dataclasses import asdict, dataclass, field, replace
++from datetime import datetime
+ import re
+ 
+ import pyarrow as pa
+ import pyarrow.compute as pc
+ 
+-from ..candidates.keys import tokens
++from ..candidates.keys import identifier, tokens
++from ..canonical import digest
++from ..config import MAX_REVIEWS, REVIEW_KEYS, REVIEW_COVERAGE, REVIEW_CONTEXTS
++from ..solver.factors import Factor, ZERO, score
+ from ..candidates.topology import missing_strings
+-from ..ir import Backbone
++from ..ir import Backbone, Completeness as C
+ from ..registry import _RANK
+ from .documents import _field_data
+ from .symbols import LocalSymbolRegistry
+ from .tasks import Task, _alternative, context, words
+ 
+-MAX_REVIEWS = 6
+ MAX_COMPARE_ROWS = 100_000
+ _DESCRIPTIONS = {"name","description","label","caption","title"}
+ 
+@@ -35,16 +38,16 @@
+     def descriptions(rel, key):
+         for c in rel.columns:
+             parts = tokens(c)
+-            if c!=key and parts and parts[-1] in _DESCRIPTIONS:
++            if c!=key and c not in rel.synthetic and parts and parts[-1] in _DESCRIPTIONS:
+                 yield c, parts
+     for a,src in descriptions(left,x):
+         for b,dst in descriptions(right,y):
+-            if src==dst or (src[-1]==dst[-1] and src[:-1]==tokens(x)[:-1]
+-                            and (len(dst)==1 or dst[:-1]==tokens(y)[:-1])):
++            if (src==dst or src[:-1]==dst[:-1] or
++                    (src[:-1]==tokens(x)[:-1] and (len(dst)==1 or dst[:-1]==tokens(y)[:-1]))):
+                 yield a,b
+ 
+ 
+-def _corroboration(left, right, j):
++def _corroboration(left, right, j, *, graded=False):
+     if (len(j.pairs)!=1 or not j.target_unique or j.matched_distinct<3
+             or sum(t.rows for rel in (left,right) for t in rel.members)>MAX_COMPARE_ROWS):
+         return
+@@ -62,7 +65,21 @@
+         rhs = pc.take(rhs,indices)
+         ok = pc.invert(pc.or_(missing_strings(lhs),missing_strings(rhs)))
+         n = pc.sum(ok).as_py() or 0
+-        if n<3 or n*10 < 9*(j.stats.left_rows-j.stats.zero):
++        if graded:
++            usable = pc.filter(src,ok)
++            distinct = pc.count_distinct(usable).as_py()
++            required = 1 if j.matched_distinct<REVIEW_KEYS[1] else REVIEW_COVERAGE
++            if (distinct<REVIEW_KEYS[0] or distinct<required*j.matched_distinct or
++                    n<required*(j.stats.left_rows-j.stats.zero)):
++                continue
++            # Missing descriptions may reduce coverage but may never hide an
++            # FD conflict on a different occurrence of the same key.
++            present = pc.and_(pc.is_valid(src),pc.invert(missing_strings(lhs)))
++            bag = pa.table({"k":pc.filter(src,present),"v":pc.filter(lhs,present)})
++            grouped = bag.group_by("k").aggregate([("v","count_distinct")])
++            if pc.max(grouped.column(1)).as_py()!=1:
++                continue
++        elif n<3 or n*10 < 9*(j.stats.left_rows-j.stats.zero):
+             continue
+         if (pc.count_distinct(pc.filter(lhs,ok)).as_py()<3
+                 or pc.count_distinct(pc.filter(src,ok)).as_py()<3):
+@@ -71,7 +88,7 @@
+         yield a,b,matches,n
+ 
+ 
+-def _join_evidence(relations, choice, candidates, docs):
++def _join_evidence(relations, choice, candidates, docs, *, graded=False, trace=None):
+     """Demand a unique role-specific document or a tested rival disagreement."""
+     if not all(k in choice.values for k in candidates):
+         return
+@@ -88,8 +105,15 @@
+                     explicit = r"\b(?:references?|foreign key (?:to|of)|points to) "+re.escape(words(right.name))
+                     if _affirmative(clause) and re.search(explicit+r"\b", words(clause.text)):
+                         citations[j.id] = ev
+-        for a,b,m,n in _corroboration(left,right,j):
+-            checks.setdefault(a,{})[j.id] = (b,m,n)
++        if not graded and left.context.completeness!=C.SAMPLE:
++            continue
++        for a,b,m,n in _corroboration(left,right,j,graded=True):
++            if trace is not None:
++                trace.comparisons.append(dict(rival=j.id,source=a,target=b,matched=m,comparable=n))
++            group = checks.setdefault(a,{})
++            # A rival is refuted only when every comparable description disagrees.
++            if j.id not in group or m==n:
++                group[j.id] = (b,m,n)
+     proposed = dict(citations)
+     for field,rows in checks.items():
+         if rows.keys()!=set(candidates):
+@@ -144,6 +168,7 @@
+ 
+ 
+ def reviews(pool, solution, objects, docs=None):
++    _scan(pool,solution)
+     relations = {r.id:r for r in pool.relations}
+     degree = Counter()
+     for k in pool.links:
+@@ -157,6 +182,11 @@
+         rel = relations[choice.owner]
+         kind = choice.kind
+         if key in pool.contested and len(pool.contested[key])>1 and solution.assignment[key]=="OFF":
++            trace = pool.traces[key]
++            if docs and docs.clauses:
++                trace.attempt("T4")
++            if rel.context.completeness==C.SAMPLE:
++                trace.attempt("T1")
+             finding = _join_evidence(relations,choice,pool.contested[key],docs)
+             abstention = "OFF"
+         elif kind=="identity" and degree[rel.id]>=3 and docs:
+@@ -185,3 +215,372 @@
+         count += 1
+         if count==MAX_REVIEWS:
+             break
++
++
++@dataclass(slots=True)
++class ReviewTrace:
++    signature: tuple
++    original_slot: str
++    old_assignment: str
++    original_rivals: tuple
++    feasible_rivals: tuple = ()
++    excluded: dict = field(default_factory=dict)
++    available: tuple = ()
++    comparisons: list = field(default_factory=list)
++    attempted: list = field(default_factory=list)
++    passed: list = field(default_factory=list)
++    first_failed_gate: str | None = None
++    new_evidence: list = field(default_factory=list)
++    new_assignment: str | None = None
++    new_backbone: str | None = None
++    publication_result: str | None = None
++    stages: list = field(default_factory=lambda:["Scanned"])
++
++    def attempt(self,test):
++        if test not in self.attempted:
++            self.attempted.append(test)
++        if "Tested" not in self.stages:
++            self.stages.append("Tested")
++
++
++def _scan(pool,solution):
++    """Snapshot all original decisions before any eligibility or cost cutoff."""
++    relations = {r.id:r for r in pool.relations}
++    # A firewall or hub rewrite can eliminate an entire former role before
++    # solver allocation. Keep the source signature without inventing a decision.
++    retained = {(pool.choices[k].owner,tuple(sorted(j.source_cols))) for k in pool.links
++                for j in pool.choices[k].values.values() if j}
++    for rel in pool.relations:
++        filtered = rel.diagnostics.get("filtered_roles",{})
++        for cols in sorted(set(filtered)|{(x,) for x in rel.synthetic}):
++            if (rel.id,cols) in retained:
++                continue
++            signature = (tuple(t.locator for t in rel.members),cols,"join_key")
++            key = "filtered:"+digest(signature)
++            reasons = {digest(pair):dict(target=pair,reasons=r) for pair,r in filtered.get(cols,{}).items()}
++            gate = "SYNTHETIC" if cols[0] in rel.synthetic else sorted(set(
++                reason for item in reasons.values() for reason in item["reasons"]))[0]
++            pool.traces.setdefault(key,ReviewTrace(signature,key,"FILTERED",tuple(reasons),
++                excluded=reasons,first_failed_gate=gate,new_assignment="FILTERED"))
++    for key,choice in pool.choices.items():
++        if key in pool.traces or choice.owner not in relations:
++            continue
++        rel = relations[choice.owner]
++        cols = ()
++        role = choice.kind
++        if key in pool.links:
++            item = next(x for x in choice.values.values() if x)
++            cols = tuple(sorted(item.source_cols))
++            if item.declared or item.id in pool.independent:
++                role += "/"+relations[item.right].name
++        elif choice.kind=="guard":
++            cols = (key.split(":guard:")[-1],)
++        signature = (tuple(t.locator for t in rel.members),cols,role)
++        rivals = pool.contested.get(key,tuple(v for v in choice.values if v!="OFF"))
++        trace = ReviewTrace(signature,key,solution.assignment[key],rivals)
++        pool.traces[key] = trace
++        trace.new_assignment,trace.new_backbone = trace.old_assignment,solution.backbone[key]
++        if solution.backbone[key]!=Backbone.UNDERDETERMINED:
++            trace.first_failed_gate = str(solution.backbone[key])
++        elif key not in pool.contested or trace.old_assignment!="OFF":
++            trace.first_failed_gate = "NO_TIED_REFERENCE"
++        else:
++            viable = []
++            for ident in rivals:
++                j = choice.values.get(ident)
++                if not j:
++                    trace.first_failed_gate = "RIVAL_OUTSIDE_BUDGET"
++                elif j.fanout or j.partial:
++                    trace.excluded[ident] = dict(multi=j.fanout,partial=j.partial)
++                elif j.kind=="UNVERIFIED" or j.range_collision:
++                    trace.first_failed_gate = "UNKNOWN_RIVAL"
++                else:
++                    viable.append(ident)
++            trace.feasible_rivals = tuple(viable)
++            if len(viable)<2:
++                trace.first_failed_gate = trace.first_failed_gate or "INSUFFICIENT_RIVALS"
++            if not trace.first_failed_gate:
++                trace.stages.append("Eligible")
++                trace.available = ("T1","T2","T3a","T3b","T3c","T4")
++
++
++def _calendar(rel,key):
++    """A certificate describes full-domain functions, never just a date-like heading."""
++    cache = rel.diagnostics.setdefault("calendar",{})
++    if key in cache:
++        return cache[key]
++    cache[key] = None
++    col = _column(rel,key)
++    if len(col)>MAX_COMPARE_ROWS or len(col)<REVIEW_KEYS[0] or col.null_count:
++        return
++    try:
++        dates = [datetime.fromisoformat(str(v)).date() for v in col.to_pylist()]
++    except (ValueError,TypeError):
++        return
++    if len(set(dates))!=len(dates):
++        return
++    funcs = {"year":lambda d:d.year,"month":lambda d:d.month,"quarter":lambda d:(d.month-1)//3+1,
++             "day":lambda d:d.day,"weekday":lambda d:d.isoweekday()}
++    passed,functions = {},set()
++    for c in rel.columns:
++        terms = tokens(c)
++        if c==key or c in rel.synthetic or not terms:
++            continue
++        role = terms[0]
++        if role not in funcs or role in passed or set(terms[1:])-{"num","number","of","year","month"}:
++            continue
++        values = _column(rel,c)
++        if values.null_count:
++            continue
++        try:
++            expected = [funcs[role](day) for day in dates]
++            observed = [int(re.sub(r"^(?:qtr|q)\s*","",str(v).strip(),flags=re.I)) for v in values.to_pylist()]
++        except ValueError:
++            continue
++        if observed==expected and len(set(expected))>=2 and tuple(expected) not in functions:
++            passed[role] = c
++            functions.add(tuple(expected))
++    if len(passed)>=2:
++        cache[key] = dict(calendar="Gregorian",weekday="ISO Monday=1",attributes=passed,rows=len(dates))
++    return cache[key]
++
++
++def _constructed(rel,key,qualifiers):
++    """An exact namespace token must reconstruct a distinct second field on every row."""
++    if not qualifiers or not 3<=sum(t.rows for t in rel.members)<=MAX_COMPARE_ROWS:
++        return
++    cols = [c for c in rel.columns if c!=key and c not in rel.synthetic]
++    for code in cols:
++        if not identifier(code):
++            continue
++        encoded = _column(rel,code)
++        if encoded.null_count or pc.count_distinct(encoded).as_py()!=len(encoded):
++            continue
++        observed = [str(v).casefold() for v in encoded.to_pylist()]
++        for q in sorted(qualifiers):
++            if not all(v.startswith(q) for v in observed):
++                continue
++            for name in cols:
++                if name==code or not set(tokens(name))&_DESCRIPTIONS:
++                    continue
++                values = _column(rel,name)
++                if values.null_count:
++                    continue
++                labels = [re.sub(r"\s+","",str(s)).casefold() for s in values.to_pylist()]
++                for sep in ("","_","-"," "):
++                    if all(labels) and [q+sep+s for s in labels]==observed:
++                        return dict(qualifier=q,code=code,description=name,separator=sep,rows=len(values))
++
++
++def _partitions(relations,key):
++    """Require independent partition functions with the same separator and local ID reuse."""
++    witnesses = defaultdict(list)
++    for rel in relations.values():
++        if (key not in rel.fields or key in rel.synthetic or
++                not REVIEW_CONTEXTS<=sum(t.rows for t in rel.members)<=MAX_COMPARE_ROWS):
++            continue
++        scope = _column(rel,key)
++        if scope.null_count or not pa.types.is_string(scope.type) or pc.count_distinct(scope).as_py()<REVIEW_CONTEXTS:
++            continue
++        if pc.any(missing_strings(scope)).as_py():
++            continue
++        cols = [c for c in rel.columns if c!=key and c not in rel.synthetic]
++        for local in cols:
++            if not identifier(local):
++                continue
++            ids = _column(rel,local)
++            if ids.null_count or not pa.types.is_string(ids.type) or pc.any(missing_strings(ids)).as_py():
++                continue
++            for link in cols:
++                if link==local:
++                    continue
++                col = _column(rel,link)
++                if col.null_count or col.type!=scope.type:
++                    continue
++                first,prefix,suffix = col[0].as_py(),scope[0].as_py(),ids[0].as_py()
++                if not first.startswith(prefix) or not first.endswith(suffix):
++                    continue
++                sep = first[len(prefix):-len(suffix)]
++                if not re.fullmatch(r"[^\w\s]{1,3}|_",sep):
++                    continue
++                if not pc.binary_join_element_wise(scope,ids,sep).equals(col):
++                    continue
++                groups = pa.table({"local":ids,"scope":scope}).group_by("local").aggregate([("scope","count_distinct")])
++                collisions = pc.sum(pc.greater(groups.column(1),1)).as_py()
++                witnesses[sep].append(dict(rel=rel.id,local=local,link=link,rows=len(ids),collisions=collisions))
++    for sep,rows in sorted(witnesses.items()):
++        if len({e["rel"] for e in rows})>=2 and any(e["collisions"] for e in rows):
++            return dict(separator=sep,witnesses=rows)
++
++
++def _scope_target(rel,key,proof,relations):
++    if not proof:
++        return
++    scope = _column(rel,key)
++    if scope.null_count or pc.count_distinct(scope).as_py()!=len(scope):
++        return
++    for item in proof["witnesses"]:
++        source = _column(relations[item["rel"]],key)
++        if scope.type!=source.type or not pc.all(pc.is_in(source,value_set=scope)).as_py():
++            return
++    for name in rel.columns:
++        if name==key or name in rel.synthetic or not set(tokens(name))&_DESCRIPTIONS:
++            continue
++        values = _column(rel,name)
++        if (not pa.types.is_string(values.type) or values.null_count or pc.any(missing_strings(values)).as_py()
++                or pc.count_distinct(values).as_py()!=len(scope) or values.equals(scope)):
++            continue
++        if pc.all(pc.match_substring_regex(values,r"^[\d.]+$")).as_py():
++            continue
++        return dict(description=name,**proof)
++
++
++def _redundant(left,j,relations,verified):
++    """Compare direct columns with independently solved one/two-hop lookups."""
++    x,y = j.pairs[0]
++    if j.matched_distinct<REVIEW_KEYS[0] or j.stats.left_rows>MAX_COMPARE_ROWS:
++        return
++    src = _column(left,x)
++    def walk(rel,positions,path):
++        for parent in verified.get(rel.id,()):
++            if parent.right in {left.id,rel.id} or parent.source_cols==j.source_cols:
++                continue
++            a,b = parent.pairs[0]
++            peer = relations[parent.right]
++            keys,domain = _column(rel,a),_column(peer,b)
++            if positions is not None:
++                keys = pc.take(keys,positions)
++            if keys.type!=domain.type or keys.null_count or pc.count_distinct(keys).as_py()<REVIEW_CONTEXTS:
++                continue
++            indices = pc.index_in(keys,value_set=domain,skip_nulls=True)
++            if indices.null_count:
++                continue
++            chain = [*path,parent.id]
++            if parent.right==j.right and b!=y:
++                implied = pc.take(_column(peer,y),indices)
++                if not src.null_count and src.equals(implied):
++                    return dict(path=chain,rows=len(src),distinct=j.matched_distinct)
++            elif not path and parent.right!=j.right:
++                if result:=walk(peer,indices,chain):
++                    return result
++    return walk(left,None,[])
++
++
++def _tests(trace,choice,relations,verified,partitions):
++    src = relations[choice.owner]
++    rivals = [choice.values[k] for k in trace.feasible_rivals]
++    if (any(j.left_layout or j.right_layout or len(j.pairs)!=1 for j in rivals)
++            or any(j.source_cols[0] in src.synthetic or j.pairs[0][1] in relations[j.right].synthetic for j in rivals)):
++        trace.first_failed_gate = "UNSUPPORTED_ROLE"
++        return
++    x = rivals[0].source_cols[0]
++    proposals = []
++    if rivals[0].matched_distinct>=REVIEW_KEYS[0]:
++        trace.attempt("T1")
++        finding = _join_evidence(relations,choice,trace.feasible_rivals,None,graded=True,trace=trace)
++        if finding:
++            proposals.append(("T1",*finding))
++        if verified.get(src.id):
++            trace.attempt("T2")
++            for j in rivals:
++                if proof:=_redundant(src,j,relations,verified):
++                    yield "T2",j.id,proof
++    from ..candidates.joins import _parts, _grain
++    ignored = {"id","sk","key","code","category","dim","fact","table","data","ref","index"}
++    terms = [set(_parts(relations[j.right].name))|set(_parts(j.pairs[0][1])) for j in rivals]
++    qualifiers = (set(_parts(src.name))|set(_parts(x)))-ignored-set.intersection(*terms)
++    for j,target_terms in zip(rivals,terms):
++        right = relations[j.right]
++        y = j.pairs[0][1]
++        if j.kind!="STRICT_FK" or not j.target_unique:
++            continue
++        if _grain(x)==_grain(y)==("date",):
++            trace.attempt("T3a")
++            if result:=_calendar(right,y):
++                proposals.append(("T3a",j.id,result))
++        if overlap:=qualifiers&target_terms:
++            trace.attempt("T3b")
++            if result:=_constructed(right,y,overlap):
++                proposals.append(("T3b",j.id,result))
++        if (j.matched_distinct>=REVIEW_CONTEXTS and j.target_ndv<REVIEW_KEYS[1] and x==y
++                and not src.profiles.get(x,{}).get("integer")):
++            trace.attempt("T3c")
++            if x not in partitions:
++                partitions[x] = _partitions(relations,x)
++            if result:=_scope_target(right,y,partitions[x],relations):
++                proposals.append(("T3c",j.id,result))
++    if len({p[1] for p in proposals})==1:
++        yield proposals[0]
++
++
++def deterministic_review(pool,solution):
++    """Apply a new observation once in the evidence coordinates, before any model preference."""
++    _scan(pool,solution)
++    relations = {r.id:r for r in pool.relations}
++    verified,partitions = defaultdict(list),{}
++    for k in pool.links:
++        j = pool.choices[k].values[solution.assignment[k]]
++        if (j and solution.backbone[k]==Backbone.DETERMINED and j.kind=="STRICT_FK" and
++                (j.declared or j.alignment>=5) and len(j.pairs)==1 and not j.left_layout and not j.right_layout):
++            verified[j.left].append(j)
++    changed = False
++    for k in tuple(pool.contested):
++        trace = pool.traces[k]
++        if trace.first_failed_gate:
++            continue
++        choice = pool.choices[k]
++        src = relations[choice.owner]
++        if src.context.completeness==C.SAMPLE:
++            # Sample-local hypotheses keep their existing citation review.
++            trace.first_failed_gate = "SAMPLE_REVIEW"
++            continue
++        findings = list(_tests(trace,choice,relations,verified,partitions))
++        removed = {v for test,v,_ in findings if test=="T2"}
++        for test,value,detail in findings:
++            if test!="T2" and value in removed:
++                continue
++            j = choice.values[value]
++            if test=="T1":
++                ev = detail
++            else:
++                peers = [src,relations[j.right]]
++                if test=="T3c":
++                    peers.extend(relations[e["rel"]] for e in detail["witnesses"])
++                if test=="T2":
++                    peers.extend(relations[e.right] for edges in verified.values() for e in edges if e.id in detail["path"])
++                ctx = min((r.context for r in peers),key=lambda c:_RANK[c.completeness])
++                ev = ctx.evidence(test,dict(source=src.context.root,candidate=value,proof=detail),
++                                  anchors=tuple(dict.fromkeys(r.context.root for r in peers)))
++            if ev in choice.evidence:
++                continue
++            if test not in trace.passed:
++                trace.passed.append(test)
++            trace.new_evidence.append(ev.id)
++            choice.evidence = (*choice.evidence,ev)
++            changed = True
++            if test=="T2":
++                trace.excluded[value] = detail
++                pool.factors.append(Factor((k,),{(v,):ZERO for v in choice.values if v!=value},ev.id))
++            else:
++                choice.values[value] = replace(j,evidence=(ev,*j.evidence))
++                pool.contested.pop(k,None)
++                pool.factors.append(Factor((k,),{(v,):score(s=int(v==value)) for v in choice.values},ev.id))
++        if trace.new_evidence:
++            trace.stages.append("Discriminated")
++        else:
++            trace.first_failed_gate = trace.first_failed_gate or "NO_DISTINCTION"
++    return changed
++
++
++def finish_review(pool,solution):
++    for k,trace in pool.traces.items():
++        if k not in solution.assignment:
++            continue
++        trace.new_assignment = solution.assignment[k]
++        trace.new_backbone = solution.backbone[k]
++        if trace.new_evidence and trace.new_assignment!=trace.old_assignment and "Changed" not in trace.stages:
++            trace.stages.append("Changed")
++
++
++def review_telemetry(pool):
++    return [asdict(t) for t in pool.traces.values() if t.signature[-1].startswith("join_key")]
+diff -ruN -x __pycache__ -x '*.pyc' /data/workspace/yanmy/witnessgraph_v1/.snapshots/v12_frozen/witnessgraph/recovery/delimited.py /data/workspace/yanmy/witnessgraph_v1/witnessgraph/recovery/delimited.py
+--- /data/workspace/yanmy/witnessgraph_v1/.snapshots/v12_frozen/witnessgraph/recovery/delimited.py	2026-12-18 11:21:23.362450408 +0800
++++ /data/workspace/yanmy/witnessgraph_v1/witnessgraph/recovery/delimited.py	2026-12-20 17:10:54.637103689 +0800
+@@ -11,6 +11,7 @@
+ import pyarrow.compute as pc
+ import pyarrow.csv as csv
+ 
++from ..canonical import digest
+ from ..config import ENCODINGS
+ from .detect import clean, compose_header, probe
+ from .tables import Accounting, Recovery, Table
+@@ -100,6 +101,65 @@
+     return stream
+ 
+ 
++def certified_eof_prefix(r, t=None):
++    """Only a positioned, isolated final logical record may be excluded."""
++    c = r.counts
++    if (r.status!="OK" or len(r.tables)!=1 or c.rejected!=1 or c.conversion_errors or c.footers
++            or c.physical!=c.accepted+c.metadata+1 or "block_limit_at" in r.metadata):
++        return False
++    table = r.tables[0]
++    if (t is not None and t is not table or not table.reader or not table.rows or table.rows!=c.accepted
++            or table.block.stop is not None or table.tags.get("blank_boundary")):
++        return False
++    proof = r.metadata.get("eof",{})
++    last = table.row_ids[-1].as_py() if table.row_ids is not None else table.block.body+table.rows-1
++    return (proof.get("physical_eof") is True and proof.get("last_accepted_position")==last
++            and isinstance(proof.get("rejected_suffix_start"),int) and proof["rejected_suffix_start"]>0
++            and proof.get("first_rejected_position")==c.physical-1>last
++            and proof.get("reader_spec_hash")==digest(table.reader)
++            and proof.get("accepted_scope_hash")==digest((r.source.sha256,table.block,last,table.rows)))
++
++
++def _certify(p, result, stats, position, byte_start=None):
++    # Positions are zero-based LOGICAL records. Registry counts exclude embedded
++    # LF. Independently require the exact rejected bytes at a record boundary.
++    c = result.counts
++    if (not stats or position is None or c.rejected!=1 or len(result.tables)!=1
++            or stats[0]!=c.physical or not c.accepted):
++        return result
++    t = result.tables[0]
++    text, = result.metadata["rejected"]
++    encoding = "utf8" if t.reader.encoding=="utf-8-sig" else t.reader.encoding
++    raw = text.removeprefix("\n").encode(encoding)
++    if not raw:
++        return result
++    with open(p.path,"rb") as f:
++        size = f.seek(0,2)
++        f.seek(max(0,size-len(raw)-4))
++        tail = f.read()
++    end = next((e for e in (b"\r\n",b"\n",b"") if tail.endswith(b"\n"+raw+e)),None)
++    if end is None:
++        return result
++    if position!=c.physical-1:
++        # A parallel reject can include the preceding LF in csv_line and
++        # report the next line number. Check the absolute byte locator as
++        # well as the independent logical record count in that case.
++        if (byte_start is None or not text.startswith("\n") or position!=c.physical
++                or byte_start-1!=size-len(text.encode(encoding))-len(end)):
++            return result
++        position = c.physical-1
++    last = t.row_ids[-1].as_py() if t.row_ids is not None else t.block.body+t.rows-1
++    result.metadata["eof"] = dict(physical_eof=True,first_rejected_position=position,
++        last_accepted_position=last,rejected_suffix_start=size-len(raw)-len(end),
++        reader_spec_hash=digest(t.reader),accepted_scope_hash=digest((result.source.sha256,t.block,last,t.rows)))
++    if certified_eof_prefix(result):
++        t.tags.update(bounded=True,eof_truncated=True)
++        result.metadata.update(reason="PARTIAL_EOF",eof_truncated=True)
++    else:
++        del result.metadata["eof"]
++    return result
++
++
+ def _read_arrow(p, ref, stats):
+     reader = p.reader
+     counts, metadata = _account(p)
+@@ -122,7 +182,7 @@
+     start = p.blocks[0].body
+     widths = {b.width for b in p.blocks}
+     encoding = "utf8" if reader.encoding in ("utf-8-sig","utf-16","utf-32") else reader.encoding
+-    physical = None
++    physical = position = None
+     for width in sorted(widths):
+         names = [f"c{j}" for j in range(width)]
+         if len(p.blocks) > 1 or (p.blocks[0].stop is not None and p.blocks[0].stop < len(p.rows)):
+@@ -145,6 +205,8 @@
+             if malformed:
+                 n = data.num_rows
+                 data, skipped, padded = _restore_suffixes(data,malformed,rejected,reader.delimiter)
++                if len(skipped)==1 and skipped[0] is not None:
++                    position = b.body+skipped[0]-1
+                 malformed.clear()
+                 if padded:
+                     tags["ragged"] = True
+@@ -178,7 +240,7 @@
+         counts.rejected += stats[0] - counts.physical
+         counts.physical = stats[0]
+     counts.check()
+-    return result
++    return _certify(p,result,stats,position)
+ 
+ 
+ def _csv(stream, names, encoding, delimiter, invalid):
+@@ -255,7 +317,7 @@
+              rejects_table='{errors_name}',rejects_scan='{scan_name}')"""
+     try:
+         table = con.sql(sql,params=[p.path,reader.delimiter,block.body,columns,names]).to_arrow_table()
+-        errors = con.sql(f"""SELECT line, first(csv_line) AS raw,
++        errors = con.sql(f"""SELECT line, first(csv_line) AS raw, min(line_byte_position) AS byte_start,
+                           bool_or(error_type::VARCHAR LIKE '%ENCOD%') encoding_error,
+                           bool_or(error_type::VARCHAR LIKE '%MISSING COLUMN%') missing_columns
+                           FROM {errors_name}
+@@ -268,7 +330,15 @@
+     observed = table.num_rows + counts.metadata + counts.rejected
+     # A physically empty line can be elided by the CSV scanner. Quote parity alone
+     # is never evidence against a successful scan (unquoted literal quotes are legal).
+-    gap = max(0,stats[0]-observed) if stats and not stats[1]%2 else 0
++    # An unclosed last field absorbs the terminal LF into the reject.
++    # The registry counts LF outside quotes, so this one record is missing
++    # from its count. Require the parser's single positioned reject and
++    # independently check the terminal bytes in _certify.
++    if stats and stats[1]%2 and errors.num_rows==1:
++        raw = errors["raw"][0].as_py()
++        if raw and raw.endswith("\n") and raw.count('"')%2:
++            stats = (stats[0]+1,stats[1])
++    gap = max(0,stats[0]-observed) if stats else 0
+     skipped = _blank_ids(blanks,block.body,gap,counts)
+     missing_cols = bool(errors.num_rows and pc.any(errors["missing_columns"]).as_py())
+     if (errors.num_rows and (embedded or (block.width>2 and missing_cols)) and not p.quoting_error) or (gap and skipped is None):
+@@ -286,7 +356,9 @@
+     table, ids = _filter(table,counts,block.body,ids)
+     t = Table(ref,headers,block,table.num_rows,table.rename_columns([h.name for h in headers]),
+               reader,types=p.types,row_ids=ids,tags=_layout(p,block))
+-    return Recovery(ref,[t],counts.check(),metadata=meta,alternatives=p.alternatives)
++    result = Recovery(ref,[t],counts.check(),metadata=meta,alternatives=p.alternatives)
++    return _certify(p,result,stats,int(bad[0]) if errors.num_rows==1 else None,
++                    errors["byte_start"][0].as_py() if errors.num_rows==1 else None)
+ 
+ 
+ def _late_footer(result):
+@@ -332,9 +404,18 @@
+         if p.reader and p.reader.encoding == ENCODINGS[0] and len(p.blocks)==1:
+             block = p.reader.block
+             if block.stop is None or block.stop == len(p.rows) or p.quoting_error:
+-                return _late_footer(_strict(p,ref,stats,con=con,embedded=registry.csv_embedded.get(ref.path,0),
+-                                           blanks=registry.csv_blanks.get(ref.path)))
+-        return _late_footer(_read_arrow(p,ref,stats))
++                result = _strict(p,ref,stats,con=con,embedded=registry.csv_embedded.get(ref.path,0),
++                                 blanks=registry.csv_blanks.get(ref.path))
++            else:
++                result = _read_arrow(p,ref,stats)
++        else:
++            result = _read_arrow(p,ref,stats)
++        blanks = registry.csv_blanks.get(ref.path)
++        if blanks is not None and certified_eof_prefix(result):
++            t, = result.tables
++            last = result.metadata["eof"]["last_accepted_position"]
++            t.tags["skipped_empty_lines"] = int(np.count_nonzero((blanks>=t.block.body)&(blanks<=last)))
++        return _late_footer(result)
+     except (pa.ArrowInvalid, UnicodeDecodeError, duckdb.InvalidInputException) as exc:
+         enc = p.reader.encoding
+         remaining = ENCODINGS[ENCODINGS.index(enc)+1:]
+diff -ruN -x __pycache__ -x '*.pyc' /data/workspace/yanmy/witnessgraph_v1/.snapshots/v12_frozen/witnessgraph/recovery/layouts.py /data/workspace/yanmy/witnessgraph_v1/witnessgraph/recovery/layouts.py
+--- /data/workspace/yanmy/witnessgraph_v1/.snapshots/v12_frozen/witnessgraph/recovery/layouts.py	2026-12-16 00:39:31.542785223 +0800
++++ /data/workspace/yanmy/witnessgraph_v1/witnessgraph/recovery/layouts.py	2026-12-20 16:44:47.898885115 +0800
+@@ -9,7 +9,8 @@
+ import pyarrow as pa
+ import pyarrow.compute as pc
+ 
+-from ..config import MIN_PERIODS, PERIOD_RATIO
++from ..config import MIN_PERIODS, PERIOD_RATIO, TRANSPOSE_ROWS, TRANSPOSE_COLUMNS
++from .detect import kind, safe_name
+ 
+ _MONTHS = {name.casefold(): i for seq in (month_name, month_abbr) for i, name in enumerate(seq) if name}
+ 
+@@ -21,10 +22,12 @@
+     groups: tuple
+     roles: tuple
+     suppress_join: frozenset = frozenset()
++    period_type: str | None = None
+ 
+     @property
+     def program(self):
+-        return dict(kind=self.kind,labels=self.labels,groups=self.groups,roles=self.roles)
++        return dict(kind=self.kind,labels=self.labels,groups=self.groups,roles=self.roles,
++                    period_type=self.period_type,label_text=tuple(map(str,self.labels)))
+ 
+ 
+ def _period(text, origin):
+@@ -60,7 +63,7 @@
+                 key = (period[0], level, headers[i].path[:level] + headers[i].path[level+1:])
+                 groups[key].append((i, period[1]))
+     candidates = []
+-    for items in groups.values():
++    for (period_type,_,_),items in groups.items():
+         positions, labels = zip(*items)
+         types = {table.types[i] for i in positions if i < len(table.types) and table.types[i]}
+         if len(types) > 1 and table.data is not None:
+@@ -73,7 +76,7 @@
+                 and (len(items) < len(headers) or row_locator) and len(set(labels)) == len(items)
+                 and (numeric or len(types) <= 1)):
+             candidates.append(Unpivot("PERIOD", labels, tuple((i,) for i in positions),
+-                                      ("value",), frozenset(positions)))
++                                      ("value",), frozenset(positions),period_type))
+     # Match contiguous upper-level groups with identical ordered suffix roles.
+     for level in range(max((len(h.path) for h in headers), default=0)-1):
+         labeled = defaultdict(list)
+@@ -94,6 +97,46 @@
+     return tuple(candidates)
+ 
+ 
++@dataclass(frozen=True,slots=True)
++class Transpose:
++    attributes: tuple
++    keys: tuple
++    kind: str = "TRANSPOSE"
++
++    @property
++    def program(self):
++        return dict(kind=self.kind,attributes=self.attributes,keys=self.keys)
++
++
++def transpose_candidate(t):
++    """Read the bounded, header-inclusive matrix. Only geometry is proposed here."""
++    from ..candidates.keys import identifier,tokens
++    from ..candidates.measures import aggregate
++
++    r,c = t.rows+1,len(t.headers)
++    if (not TRANSPOSE_ROWS[0]<=r<=TRANSPOSE_ROWS[1] or not TRANSPOSE_COLUMNS[0]<=c<=TRANSPOSE_COLUMNS[1]
++            or not t.reader or t.block.depth!=1 or t.block.stop is not None or t.row_ids is not None
++            or t.tags.get("ragged") or t.tags.get("bounded")):
++        return
++    data = t.scan()
++    attrs = (t.headers[0].raw,*data.column(0).to_pylist())
++    keys = tuple(h.raw for h in t.headers[1:])
++    normalize = lambda v:"".join(tokens(v))
++    if (not all(a and kind(a)=="text" and any(ch.isalpha() for ch in a) for a in attrs)
++            or len(set(map(normalize,attrs)))!=r or len(set(map(safe_name,attrs)))!=r
++            or not identifier(attrs[0]) or 2*sum(bool(aggregate(a)) for a in attrs[1:])>=r-1
++            or not all(k.strip() for k in keys) or len(set(keys))!=c-1 or len(set(map(kind,keys)))!=1
++            or any(normalize(k) in {"total","subtotal","grandtotal"} for k in keys)
++            or all(_period(k,True) for k in keys)
++            or set(map(normalize,keys))==set(map(normalize,attrs[1:]))):
++        return
++    for i in range(t.rows):
++        types = {kind(col[i].as_py()) for col in data.columns[1:]}-{""}
++        if len(types)!=1:
++            return
++    return Transpose(attrs,keys)
++
++
+ def unpivot_group(table, plan):
+     data = table.scan()
+     projected = {i for g in plan.groups for i in g}
+diff -ruN -x __pycache__ -x '*.pyc' /data/workspace/yanmy/witnessgraph_v1/.snapshots/v12_frozen/witnessgraph/runtime/gates.py /data/workspace/yanmy/witnessgraph_v1/witnessgraph/runtime/gates.py
+--- /data/workspace/yanmy/witnessgraph_v1/.snapshots/v12_frozen/witnessgraph/runtime/gates.py	2026-12-16 15:06:03.280081014 +0800
++++ /data/workspace/yanmy/witnessgraph_v1/witnessgraph/runtime/gates.py	2026-12-20 16:44:48.052775765 +0800
+@@ -12,7 +12,7 @@
+ 
+ ARITY = {op: i for i, ops in enumerate((
+     "", "SCAN LIT PARAM REF NOT IS_NULL IS_EMPTY COUNT_ROWS COUNT COUNT_DISTINCT SUM MIN MAX AVG",
+-    "PROJECT FILTER UNION_ALL UNPIVOT UNNEST COL EQ NE LT LE GT GE AND OR MEMBER_OF ADD SUB MUL DIV "
++    "PROJECT FILTER UNION_ALL UNPIVOT TRANSPOSE UNNEST COL EQ NE LT LE GT GE AND OR MEMBER_OF ADD SUB MUL DIV "
+     "CAST ROUND RATIO ARG_MIN ARG_MAX", "GROUP_BY RANGE_CONTAINS CASE DATE_PART PERIOD_OF",
+     "JOIN WINDOW")) for op in ops.split()}
+ 
+diff -ruN -x __pycache__ -x '*.pyc' /data/workspace/yanmy/witnessgraph_v1/.snapshots/v12_frozen/witnessgraph/runtime/typecheck.py /data/workspace/yanmy/witnessgraph_v1/witnessgraph/runtime/typecheck.py
+--- /data/workspace/yanmy/witnessgraph_v1/.snapshots/v12_frozen/witnessgraph/runtime/typecheck.py	2026-12-16 14:45:53.416535410 +0800
++++ /data/workspace/yanmy/witnessgraph_v1/witnessgraph/runtime/typecheck.py	2026-12-20 17:10:54.797392914 +0800
+@@ -1,7 +1,10 @@
+ """Static type, scope and ownership checks for a topologically ordered IR."""
++import json
++
++from ..config import TRANSPOSE_COLUMNS, TRANSPOSE_ROWS
+ from ..ir import Atom, DecisionSlot, Expr, FieldRef, SourceRef, View
+ 
+-RELATIONS = frozenset("SCAN PROJECT FILTER UNION_ALL UNPIVOT UNNEST JOIN GROUP_BY WINDOW".split())
++RELATIONS = frozenset("SCAN PROJECT FILTER UNION_ALL UNPIVOT TRANSPOSE UNNEST JOIN GROUP_BY WINDOW".split())
+ COMPARISONS = frozenset("EQ NE LT LE GT GE".split())
+ BOOLEANS = COMPARISONS | set("AND OR NOT IS_NULL IS_EMPTY MEMBER_OF RANGE_CONTAINS".split())
+ POLICIES = {
+@@ -56,6 +59,16 @@
+                 continue
+             inputs = args[1:3] if op == "JOIN" else args[:2] if op == "UNION_ALL" else args[:1]
+             check(all(a.id in owners for a in inputs), "expected relational input")
++            if op in ("TRANSPOSE","UNPIVOT"):
++                check(isinstance(args[1],Atom) and args[1].kind=="PLAN","layout requires a fixed plan")
++                if op=="TRANSPOSE":
++                    plan = json.loads(args[1].value_json)
++                    check(isinstance(plan,dict) and plan.get("kind")=="TRANSPOSE","invalid transpose plan")
++                    for field,limits,offset in (("attributes",TRANSPOSE_ROWS,0),("keys",TRANSPOSE_COLUMNS,1)):
++                        items = plan.get(field)
++                        check(isinstance(items,list) and limits[0]<=len(items)+offset<=limits[1]
++                              and all(isinstance(x,str) and x.strip() for x in items)
++                              and len(set(items))==len(items),"invalid transpose coordinates")
+             owners[key] = set().union(*(owners[a.id] for a in inputs))
+         elif op == "COL":
+             rel, field = args

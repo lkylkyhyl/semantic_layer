@@ -1,0 +1,29 @@
+{
+  "build": "466fb489a1d824fd28f21c53c957132d8d8ce5be",
+  "frozen_candidates": {
+    "OB": 226,
+    "Burr": 34,
+    "byte_matched_endpoints": 20,
+    "initial_OB_cache_errors": 39,
+    "isolated_retry_valid": 39
+  },
+  "input_replays": {
+    "alignment": 157,
+    "conditional": 7,
+    "domains": 157
+  },
+  "sha256": {
+    "gap.csv": "c61432417eec5525ab29d2d811479098397a55be56d4ef733babd9e35f32eb6b",
+    "keys.csv": "05cd87d2b53cf1bb9ea88208bd62de4d33e80feb0ec5d4a446e4f522d17f189d",
+    "totals.csv": "ab47fedd0766dce896d11b879c5aa218aaec13a0d86fa9fb48299f3f28ebaa7c",
+    "bounds.csv": "689668f90f34e6a2dc155e9512b56301b1db5818424c66bb424a848c8ff7df9d",
+    "domain_audit.csv": "a633b37b637f4dad0463753e1a8316f63f2a869105928e74b91517ed79c95bd0",
+    "effects.csv": "0aa545897e0cae35be1ff2944f27517c5e45497c5e66099fab521a85bd4aeb0e",
+    "constraint_trace.csv": "107acb81fa2ddd2e2d7d15a68cdd6cf3f100bf7d6a55eb3990cd1e49fd6fbdba",
+    "alignment_pairs.csv": "1e5d635c3678c38fd5e51bb9f8ca281d01aaa1b82c03d9471b96801838312384",
+    "alignment.csv": "2db062277779bd0ab8141baf78bad3bdd78d0357fac273054f0462504745f402",
+    "gap_by_lake.csv": "7f5f8ff088302c7adfabbfce1f838fc60d355798ef3c73f068ad31962b8e8eaa",
+    "combinations.csv": "c70ed4ed6ba2732177cefdd5d69fed0b9a95c27534f5bab0125eeead6d211e7b",
+    "conditional.csv": "cba896b52b39bdb817f9cd20688cb30574532e77c9857d26f57f8d60e1093b3a"
+  }
+}

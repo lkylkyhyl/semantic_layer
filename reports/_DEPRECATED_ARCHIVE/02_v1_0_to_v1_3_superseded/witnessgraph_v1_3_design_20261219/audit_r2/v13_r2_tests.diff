@@ -1,0 +1,259 @@
+diff -ruN -x __pycache__ -x '*.pyc' /data/workspace/yanmy/witnessgraph_v1/.snapshots/v13_pass1/tests/test_v13_core.py /data/workspace/yanmy/witnessgraph_v1/tests/test_v13_core.py
+--- /data/workspace/yanmy/witnessgraph_v1/.snapshots/v13_pass1/tests/test_v13_core.py	2026-12-20 17:11:18.405887669 +0800
++++ /data/workspace/yanmy/witnessgraph_v1/tests/test_v13_core.py	2026-12-20 18:58:18.554544442 +0800
+@@ -2,6 +2,7 @@
+ from dataclasses import replace
+ from itertools import product
+ import json
++from types import SimpleNamespace
+ 
+ import duckdb
+ import pyarrow as pa
+@@ -131,6 +132,32 @@
+     x = {j.pairs for j in selected(b)}
+     assert {(("reported_year","Year"),),(("initial_state","States"),),(("current_state","States"),)}<=x
+     assert not any(j.source_cols in (("year_month",),("yearling",)) for j in selected(b))
++    for j in selected(b):
++        ind, = [e for e in j.evidence if e.test=="IND"]
++        assert json.loads(ind.claim)["alignment"]==j.alignment>0
++
++
++def test_compound_role_and_qualified_identifier_suffix(tmp_path):
++    assert joins._match("goods_owner_id","goodsowner_id","goodsowner",False)==8
++    assert joins._match("goods_owner_id","goodsowner_id","roster",False)==5
++    assert joins._match("creaderid","readerid","reader",False)==5
++    assert not joins._match("creaderid","readerid","reader",True)
++    assert not joins._match("year_creaderid","readerid","reader",False)
++    b = model(tmp_path,goodsowner="goodsowner_id,title\n1,a\n2,b\n3,c",
++              reader="readerid,label\n4,x\n5,y\n6,z",
++              events="goods_owner_id,creaderid\n1,4\n2,5\n3,6\n1,6")
++    assert {j.pairs for j in selected(b)}=={(("goods_owner_id","goodsowner_id"),),(("creaderid","readerid"),)}
++    rel = {r.name:r for r in b.pool.relations}
++    assert not joins._conflict(rel["events"],"goods_owner_id",rel["goodsowner"],"goodsowner_id")
++
++
++@pytest.mark.parametrize("field,unique,ok",[("name",False,True),("name",True,False),
++                                           ("number",False,False),("value",False,False)])
++def test_unqualified_name_requires_many_to_one(tmp_path,field,unique,ok):
++    keys = [f"item{i}" for i in range(12)]
++    b = model(tmp_path,events=csv(field+",batch",((v,"z") for v in keys*(1 if unique else 2))),
++              catalog=csv(field+",type",((v,"a") for v in keys)))
++    assert any(j.pairs==((field,field),) for j in selected(b))==ok
+ 
+ 
+ @pytest.mark.parametrize("name",["column_003","column012","COLUMN_111","column__0001"])
+@@ -144,6 +171,14 @@
+     assert "real" in replace(rel,members=(replace(rel.members[0],headers=(h,)),)).synthetic
+ 
+ 
++def test_short_numbered_headers_retain_roles(tmp_path):
++    header = "Column1,Column2,Column3"
++    rows = [(f"k{i}",f"v{i}",f"w{i}") for i in range(6)]
++    b = model(tmp_path,events=csv(header+",batch",((*r,"x") for r in rows*2)),items=csv(header,rows))
++    assert all(not r.synthetic for r in b.pool.relations)
++    assert {j.pairs for j in selected(b)}=={((c,c),) for c in header.split(",")}
++
++
+ def test_dense_collision_uses_full_histogram_and_lexical_safety():
+     with ColumnarIndex({"x":list(map(str,range(1000))),"padded":[f"{i:04}" for i in range(1000)]}) as idx:
+         r = Relation("r","r",Context("a",C.COMPLETE,"s"),None,(),{},idx)
+@@ -173,6 +208,21 @@
+     assert not any(pair[0]=="weekday_number" or pair==("colour_id","StoreSK") for pair,_ in picked)
+ 
+ 
++@pytest.mark.parametrize("col,dense,expected",[
++    ("batch",True,{"range_collision"}),("rank",False,{"role_conflict"}),
++    ("rank",True,{"range_collision","role_conflict"})])
++def test_entity_namespace_cannot_override_weak_risks(tmp_path,col,dense,expected):
++    keys = [str(i) if dense else f"R{i}" for i in range(30)]
++    b = model(tmp_path,widgets=csv(col+",payload",((v,"x") for v in keys[:6]*3)),
++              old_widgets=csv("id,kind",((v,"y") for v in keys)))
++    rel = {r.name:r for r in b.pool.relations}
++    left,right = rel["widgets"],rel["old_widgets"]
++    assert joins._namespace(left,col,right,"id")=="ENTITY_NAMESPACE"
++    assert not any(j.pairs==((col,"id"),) for j in b.pool.joins)
++    assert set(left.diagnostics["filtered_roles"][(col,)][right.id,"id"])==expected
++    assert all(left.pruned[risk]==1 for risk in expected)
++
++
+ @pytest.mark.parametrize("dense,agree,ok",[(False,True,True),(True,True,False),(False,False,False)])
+ def test_generic_id_namespace(tmp_path,dense,agree,ok):
+     keys = [str(i) if dense else f"K{i}" for i in range(12)]
+@@ -182,6 +232,37 @@
+     assert any(j.pairs==(("id","id"),) for j in selected(b))==ok
+ 
+ 
++@pytest.mark.parametrize("field,step,unique,ok",[
++    ("id",13,False,True),("id",13,True,False),("Index",1,False,False),("Index",13,False,False)])
++def test_generic_lookup_requires_nonlocal_source(tmp_path,field,step,unique,ok):
++    keys = [i*step for i in range(12)]
++    b = model(tmp_path,events=csv(field+",payload",((v,"x") for v in keys*(1 if unique else 2))),
++              items=csv(field+",category",((v,"y") for v in keys)))
++    found = [j for j in selected(b) if j.pairs==((field,field),)]
++    assert bool(found)==ok
++    if ok:
++        j, = found
++        assert j.kind=="STRICT_FK" and j.matched_distinct==12 and "VALUE" in j.reasons
++
++
++def test_descriptor_contradiction_overrides_shared_noun(tmp_path):
++    b = model(tmp_path,entries=csv("id,title,batch",((f"K{i}",f"T{i}","x") for i in list(range(10))*2)),
++              old_entries=csv("id,title",((f"K{i}",f"T{i}" if i<3 else f"V{i}") for i in range(10))))
++    assert not any(j.pairs==(("id","id"),) for j in b.pool.joins)
++    assert next(r for r in b.pool.relations if r.name=="entries").pruned["local_namespace"]==1
++
++
++@pytest.mark.parametrize("last,contradicts",[("c",True),(" ",False),(None,False),("a",False)])
++def test_descriptor_uses_distinct_populated_matches(last,contradicts):
++    def encoded(values):
++        return pa.array(values).dictionary_encode()
++    with ColumnarIndex({"id":encoded("abcd"),"label":encoded(["a","b",last,"d"])}) as src, \
++            ColumnarIndex({"id":encoded("abce"),"label":encoded("xyzw")}) as dst:
++        left = Relation("r","r",Context("a",C.COMPLETE,"s"),None,(),{"id":None,"label":None},src)
++        right = replace(left,id="s",index=dst)
++        assert joins._descriptor_contradiction(left,"id",right,"id")==contradicts
++
++
+ def test_member_matrix_preserves_matching_rectangles_and_multiplicities(tmp_path):
+     b = model(tmp_path/"in",a1="item_id,value\n1,x\n1,y\n2,z",a2="item_id,value\n3,v\n4,w\n4,u",
+               b1="item_id,label\n1,a\n2,b",b2="item_id,label\n3,c\n4,d")
+@@ -249,6 +330,30 @@
+     assert not any(j.left_layout for j in b.pool.joins)
+ 
+ 
++def test_period_numbering_is_materialized_once_and_collision_safe(monkeypatch):
++    original = ob_checks.check_multiset
++    def check(con,native,target):
++        assert native.count("row_number() OVER ()")==1
++        assert "AS MATERIALIZED" in native
++        return original(con,native,target)
++    monkeypatch.setattr(ob_checks,"check_multiset",check)
++    headers = [SimpleNamespace(safe=c) for c in ("__WG_RN","__wg_rn_","a","b")]
++    binding = SimpleNamespace(members=[SimpleNamespace(headers=headers,rows=2)])
++    ext = dict(physical_dataset="wide",raw=dict(table="source"),
++               logical_layout=dict(kind="PERIOD",groups=[[2],[3]],label_text=["A","B"]))
++    with duckdb.connect(config={"threads":4}) as db:
++        db.execute("CREATE SCHEMA raw; CREATE SCHEMA core")
++        db.execute("CREATE TABLE core.wide AS SELECT * FROM (VALUES (91,81,'x','y'),(92,82,'z','')) "
++                   "AS w(__WG_RN,__wg_rn_,a,b)")
++        db.execute("CREATE VIEW raw.source AS SELECT * FROM core.wide")
++        db.execute("CREATE TABLE core.cells AS SELECT * FROM (VALUES ('A',2,'x',1::BIGINT,91,81),"
++                   "('A',2,'z',2,92,82),('B',3,'y',1,91,81),('B',3,'',2,92,82))")
++        assert ob_checks._check_layout(db,"cells",ext,binding,4)["blanks"]==1
++        db.execute("UPDATE core.cells SET col3=1 WHERE col2=''")
++        with pytest.raises(ValueError,match="period cells changed"):
++            ob_checks._check_layout(db,"cells",ext,binding,4)
++
++
+ @pytest.mark.parametrize("tail,ok",[(None,True),(1,False)])
+ def test_nullable_nonnull_key_and_orphan_accounting(tmp_path,tail,ok):
+     lake = tmp_path/"lake"
+@@ -292,12 +397,17 @@
+               stock=csv("WidgetID,inventory",((i,i%3) for i in range(8))),
+               pricing=csv("WidgetID,price",((i,i%4) for i in range(8))))
+     stars = [j for j in selected(b) if any(e.test=="HUB_SATELLITE" for e in j.evidence)]
++    hub = next(r.id for r in b.pool.relations if r.name.startswith("widget"))
++    satellites = {r.id for r in b.pool.relations if r.id!=hub}
++    assert not any(j.left in satellites and j.right in satellites for j in b.pool.joins)
+     if replica=="divergent":
+         assert not stars
+         return
+-    assert len(stars)==2 and len({j.left for j in stars})==1 and len({j.right for j in stars})==2
++    expected = {(s,hub) if replica=="single" else (hub,s) for s in satellites}
++    assert len(stars)==2 and {(j.left,j.right) for j in stars}==expected
++    assert all(j.kind=="STRICT_FK" and j.target_unique for j in stars)
+     assert all(j.states==(("NU",) if replica=="identical" else ("UU",)) for j in stars)
+-    assert not any(j.left in {s.right for s in stars} and j.source_cols==("WidgetID",) for j in selected(b))
++    assert {(j.left,j.right) for j in b.pool.joins if j.source_cols==("WidgetID",)}==expected
+     assert not views(b,"association")
+ 
+ 
+@@ -358,6 +468,52 @@
+         assert any(entry.get("rows")==20 for entry in t.excluded.values())
+ 
+ 
++def test_redundant_third_rival_is_removed_before_attribute_comparison(tmp_path):
++    b = model(tmp_path,events=csv("region_id,zone_id,label",((i,100+i,f"A{i}") for i in list(range(10))*2)),
++              roster=csv("region_id,zone_id,kind",((i,100+i,"z") for i in range(10))),
++              north=csv("region_id,title",((i,f"A{i}") for i in range(10))),
++              south=csv("region_id,caption",((i,f"B{i}") for i in range(10))))
++    t = trace_of(b,"events.csv","region_id")
++    assert len(t.original_rivals)==3 and t.passed==["T2","T1"] and len(t.excluded)==1
++    assert {c["rival"] for c in t.comparisons}==set(t.original_rivals)-t.excluded.keys()
++    assert t.old_assignment=="OFF" and t.new_backbone==Backbone.DETERMINED
++    choice = b.pool.choices[t.original_slot]
++    assert choice.values[t.new_assignment].right==next(r.id for r in b.pool.relations if r.name=="north")
++    assert set(t.new_evidence)<={e.id for e in choice.evidence}
++    without_t1 = [f for f in b.pool.factors if f.evidence!=t.new_evidence[-1]]
++    assert WitnessCEGIS(b.pool.domains,without_t1,b.pool.verifier()).solve().assignment[t.original_slot]=="OFF"
++
++
++def test_discarded_enrichment_cannot_mutate_base_review(tmp_path,monkeypatch):
++    from witnessgraph.induction import review
++    from witnessgraph.induction.enrichment import Enrichment
++    from witnessgraph.induction.tasks import Patch, Task
++
++    deterministic = review.deterministic_review
++    monkeypatch.setattr(review,"deterministic_review",review._scan)
++    b = model(tmp_path,events=csv("region_id,label",((i,f"A{i}") for i in list(range(10))*2)),
++              north=csv("region_id,title",((i,f"A{i}") for i in range(10))),
++              south=csv("region_id,caption",((i,f"B{i}") for i in range(10))))
++    base = b.pool
++    t = trace_of(b,"events.csv","region_id")
++    key = t.original_slot
++    def epoch():
++        return Enrichment(base,SimpleNamespace(plans=(),findings=()),{},{},{},{})
++    layer = epoch()
++    before = layer.pool.choices[key]
++    assert deterministic(layer.pool,b.solver)
++    after = layer.pool.choices[key]
++    assert before==base.choices[key] and before is not after
++    winner, = [v for v in before.values if before.values[v]!=after.values[v]]
++    witness = after.evidence[-1]
++    other = epoch()
++    other.propose(Task(key,None,distinction=(winner,witness)),Patch(key,winner),(witness,))
++    other.pool.traces[key].excluded["rival"] = {}
++    assert other.pool.choices[key]==after and key in base.contested
++    assert not t.excluded and not t.comparisons and not t.attempted and not t.passed and not t.new_evidence
++    assert t.stages==["Scanned","Eligible"] and witness not in base.choices[key].evidence
++
++
+ @pytest.mark.parametrize("corrupt",[True,False])
+ def test_calendar_needs_two_full_functions(tmp_path,corrupt):
+     dates = [f"2020-{i:02d}-{i:02d}" for i in range(1,11)]
+@@ -408,6 +564,35 @@
+     return compile_burr(b,None).project(b.graph)
+ 
+ 
++@pytest.mark.parametrize("target,compatible",[("v,u",True),("u,v",False)])
++def test_inheritance_checks_pk_positions_independently_of_fk_order(tmp_path,monkeypatch,target,compatible):
++    from witnessgraph.candidates.topology import _inheritance_candidates
++    from witnessgraph.compiler.burr import direct_mapping
++    from witnessgraph.compiler.semantic import ProgramIndex, burr_views
++    sql = f"""CREATE TABLE parent (u INT, v INT, PRIMARY KEY(u,v));
++    CREATE TABLE child (x INT, y INT, note TEXT, PRIMARY KEY(x,y),
++        FOREIGN KEY(y,x) REFERENCES parent({target}));"""
++    b = model(tmp_path,sql=sql,parent="u,v\n1,2\n2,1\n3,4",child="x,y,note\n1,2,a\n2,1,b")
++    j, = [j for j in selected(b) if j.declared]
++    layout, = [k for k in b.pool.topology if k.endswith(":layout")]
++    assert ("PK_INHERITANCE" in b.pool.domains[layout])==compatible
++    rels = {r.id:r for r in b.pool.relations}
++    for rid in (j.left,j.right):
++        assert not _inheritance_candidates({**rels,rid:replace(rels[rid],ddl=None)},[j])
++    if not compatible:
++        return
++    # Exercise the permitted Auto selection without calling a model.
++    original = ProgramIndex.selected
++    monkeypatch.setattr(ProgramIndex,"selected",lambda self,v,role:
++                        "PK_INHERITANCE" if role=="entity_layout" else original(self,v,role))
++    classes = project_burr(b).documents["classes"]
++    assert next(c for c in classes if c["name"]=="child_map")["subClassOf"]==["parent"]
++    doc,coverage,reasons = direct_mapping(b.schema)
++    next(c for c in doc["classes"] if c["name"]=="parent_map")["id"]="/@@parent.u@@"
++    with pytest.raises(ValueError,match="incompatible inherited URI"):
++        burr_views(b.graph,doc,coverage,reasons)
++
++
+ @pytest.mark.parametrize("siblings,full",[(1,False),(2,False),(2,True)])
+ def test_inheritance_subset_siblings_and_dual_participant(tmp_path,siblings,full):
+     sql = """CREATE TABLE party (id INTEGER PRIMARY KEY, name TEXT);

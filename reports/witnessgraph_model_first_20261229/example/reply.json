@@ -1,0 +1,10 @@
+{
+  "proposals": [
+    {
+      "role": "目的港提议",
+      "source": "FieldRef:25f494a61a761e79ea1651011098726224d3ae581acab692ead9e9f8501e3ac1",
+      "target": "FieldRef:8009bb229d0a6bcac8a1be1a5c91766161388cdb91e7359707205dc111a2febd"
+    }
+  ],
+  "request_id": "7bf022b60e15ca8552e4520f0fcab069d452c0d2a3cf5f07af16b06d3ddeefa0"
+}

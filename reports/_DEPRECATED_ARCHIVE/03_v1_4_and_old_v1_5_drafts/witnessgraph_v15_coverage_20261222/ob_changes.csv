@@ -1,0 +1,17 @@
+arm,unit,concept_tp,concept_pred,relation_tp,relation_pred
+D,bi-bench/103904845,0,3,0,3
+D,bi-bench/120119190,1,1,1,1
+D,bi-bench/159612708,0,1,0,1
+D,bi-bench/296511271,0,1,0,0
+D,fdabench/professional_basketball,0,1,0,1
+T,bi-bench/159612708,0,3,0,4
+T,bi-bench/168584084,0,2,0,3
+T,fdabench/professional_basketball,0,1,0,2
+T,fdabench/superstore,0,8,0,8
+DT,bi-bench/103904845,0,3,0,3
+DT,bi-bench/120119190,1,1,1,1
+DT,bi-bench/159612708,0,4,0,5
+DT,bi-bench/168584084,0,2,0,3
+DT,bi-bench/296511271,0,1,0,0
+DT,fdabench/professional_basketball,0,2,0,3
+DT,fdabench/superstore,0,8,0,8

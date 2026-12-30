@@ -1,0 +1,140 @@
+{
+  "time": "2026-12-22T16:58:53",
+  "status": "verified",
+  "commit": "6a37d30be62b2333242d48b6fa40d7dbc42e9650",
+  "worktree": "/data/workspace/yanmy/wg_v15_scope_6a37d30be6",
+  "jobs": {
+    "C_ob": {
+      "pid": 2299923,
+      "flags": [
+        "E",
+        "A1",
+        "A2"
+      ],
+      "rc": 0,
+      "built": 99,
+      "scored": 99
+    },
+    "C_burr": {
+      "pid": 2299924,
+      "flags": [
+        "E",
+        "A1",
+        "A2"
+      ],
+      "rc": 0,
+      "built": 58,
+      "scored": 58
+    },
+    "P_ob": {
+      "pid": 2330860,
+      "flags": [
+        "E",
+        "A1",
+        "A2",
+        "DOMAIN"
+      ],
+      "rc": 0,
+      "built": 99,
+      "scored": 99
+    },
+    "P_burr": {
+      "pid": 2330861,
+      "flags": [
+        "E",
+        "A1",
+        "A2",
+        "DOMAIN"
+      ],
+      "rc": 0,
+      "built": 58,
+      "scored": 58
+    },
+    "L_ob": {
+      "pid": 2361522,
+      "flags": [
+        "E",
+        "A1",
+        "A2",
+        "DOMAIN",
+        "LOCAL"
+      ],
+      "rc": 0,
+      "built": 99,
+      "scored": 99
+    },
+    "L_burr": {
+      "pid": 2361523,
+      "flags": [
+        "E",
+        "A1",
+        "A2",
+        "DOMAIN",
+        "LOCAL"
+      ],
+      "rc": 0,
+      "built": 58,
+      "scored": 58
+    },
+    "S_ob": {
+      "pid": 2389494,
+      "flags": [
+        "E",
+        "A1",
+        "A2",
+        "DOMAIN",
+        "LOCAL",
+        "SHARE"
+      ],
+      "rc": 0,
+      "built": 99,
+      "scored": 99
+    },
+    "S_burr": {
+      "pid": 2389503,
+      "flags": [
+        "E",
+        "A1",
+        "A2",
+        "DOMAIN",
+        "LOCAL",
+        "SHARE"
+      ],
+      "rc": 0,
+      "built": 58,
+      "scored": 58
+    },
+    "N_ob": {
+      "pid": 2414910,
+      "flags": [
+        "E",
+        "A1",
+        "A2",
+        "DOMAIN",
+        "LOCAL",
+        "SHARE",
+        "PERMUTE"
+      ],
+      "rc": 0,
+      "built": 99,
+      "scored": 99
+    },
+    "N_burr": {
+      "pid": 2414911,
+      "flags": [
+        "E",
+        "A1",
+        "A2",
+        "DOMAIN",
+        "LOCAL",
+        "SHARE",
+        "PERMUTE"
+      ],
+      "rc": 0,
+      "built": 58,
+      "scored": 58
+    }
+  },
+  "pytest": 0,
+  "collect": 0
+}

@@ -1,0 +1,98 @@
+{
+  "time": "2026-12-22T02:38:11",
+  "status": "verified",
+  "commit": "d3fb9b9f79939609ceddcd333eed991e1546f996",
+  "worktree": "/data/workspace/yanmy/wg_v15_full_d3fb9b9f79",
+  "jobs": {
+    "T3_ob": {
+      "pid": 514416,
+      "flags": [
+        "E",
+        "A1",
+        "A2",
+        "JOINT"
+      ],
+      "rc": 0,
+      "built": 99,
+      "scored": 99
+    },
+    "T3_burr": {
+      "pid": 514417,
+      "flags": [
+        "E",
+        "A1",
+        "A2",
+        "JOINT"
+      ],
+      "rc": 0,
+      "built": 58,
+      "scored": 58
+    },
+    "T0_ob": {
+      "pid": 553709,
+      "flags": [
+        "E",
+        "A1"
+      ],
+      "rc": 0,
+      "built": 99,
+      "scored": 99
+    },
+    "T0_burr": {
+      "pid": 553710,
+      "flags": [
+        "E",
+        "A1"
+      ],
+      "rc": 0,
+      "built": 58,
+      "scored": 58
+    },
+    "T2_ob": {
+      "pid": 596805,
+      "flags": [
+        "E",
+        "A1",
+        "JOINT"
+      ],
+      "rc": 0,
+      "built": 99,
+      "scored": 99
+    },
+    "T2_burr": {
+      "pid": 596806,
+      "flags": [
+        "E",
+        "A1",
+        "JOINT"
+      ],
+      "rc": 0,
+      "built": 58,
+      "scored": 58
+    },
+    "T1_ob": {
+      "pid": 629046,
+      "flags": [
+        "E",
+        "A1",
+        "A2"
+      ],
+      "rc": 0,
+      "built": 99,
+      "scored": 99
+    },
+    "T1_burr": {
+      "pid": 629047,
+      "flags": [
+        "E",
+        "A1",
+        "A2"
+      ],
+      "rc": 0,
+      "built": 58,
+      "scored": 58
+    }
+  },
+  "pytest": 0,
+  "collect": 0
+}

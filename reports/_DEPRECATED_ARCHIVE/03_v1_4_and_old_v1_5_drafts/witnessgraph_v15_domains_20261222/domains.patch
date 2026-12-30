@@ -1,0 +1,1062 @@
+diff --git a/V1_5.md b/V1_5.md
+index 80519c9..7fcbfae 100644
+--- a/V1_5.md
++++ b/V1_5.md
+@@ -53,3 +53,54 @@ T4 retains the sequential branch-field exclusion. Only B populates `rel.branches
+ Inspect `JOINT_PREDICTION` evidence on DecisionSlots and `rel.diagnostics["joint"]` for the competing codes and coverage. These are conditional predictive estimates on frozen candidates. Nomination and strict FD eligibility use the full bag. Repeated observations are assumed exchangeable within the measured scope. They cannot establish real-world ownership, future stability, or independence of nearly identical rows. The method does not train across unrelated relations or extrapolate to unseen keys.
+ 
+ Synthetic regression files are `tests/test_v15_roles.py`, `tests/test_v15_joint.py` and `tests/test_v15_branches.py`. They exercise OB serialization and DuckDB endpoint checks locally and the Burr prediction parser on invented inputs.
++
++## Scoped value domains
++
++Run each stage in a fresh process with only the listed switches enabled. The stages apply to the full graph. Keep JOINT, B, TUPLE, DISCOVERY, FIELDS, FIXED_ROLES and STRUCTURAL off. The new switches default to off and are included in the revision and snapshot feature list.
++
++| Stage | Enabled switches, all with prefix `WG_V15_` and value 1 |
++| --- | --- |
++| C | E A1 A2 |
++| P | E A1 A2 DOMAIN |
++| L | E A1 A2 DOMAIN LOCAL |
++| S | E A1 A2 DOMAIN LOCAL SHARE |
++| N | E A1 A2 DOMAIN LOCAL SHARE PERMUTE |
++
++The domain pass reads the physical rows after candidate and role discovery. It adds no solver choices or factors. It keeps physical views, joins, identities, A1/A2 decisions, model calls and scoring functions unchanged. It adds evidence to the entity for the physical scan and can add filtered attribute views after owner selection. Entity content IDs can change with their evidence.
++
++### Provenance and hard rules
++
++P passes the existing field observer's enum and comparison items as `DOMAIN_OBSERVATION` evidence. Each item carries a field ID, physical owner through that field, dtype, origin and scope. A finite observed vocabulary stays open even for COMPLETE input. A packaged, bound DDL item also has a separate `DOMAIN_DECLARATION` anchored to the physical field and DDL evidence. OB can emit a requirement only for the matching declaration with nonempty, passing instance support. An observed contradiction or unrepresentable comparison leaves the item in evidence. Numeric checks use the adapter's DECIMAL(38,12) representation. This path inherits the existing extractor's single-field syntax, size limits and conflict handling. It learns no ordered cut points.
++
++### One explanatory variable per source
++
++Each physical member is a prediction scope, including within folded scans. L considers complete, repeated, compact nominal columns from the existing small-domain profile. Values are typed text, integers or booleans. The pass skips known measures with units, formatted and temporal fields. The separate outcome is one joint bit mask of all variably populated fields on the row, in physical order. A set bit means a non-null, nonempty cell. This describes encoded presence only. It gives no interpretation to absence, blanks or sentinel words. Each row contributes one outcome regardless of how many fields share a pattern. Packed masks and observed pair histograms avoid enumerating predictor–payload pairs or possible masks.
++
++Within a member, keep the first occurrence of each DuckDB full-row hash in physical order. Split distinct rows into two contiguous halves and predict each half in turn. Identical populations in the same context count once even across reordered copies. Hash collisions and near copies remain limitations. The physical bag stays intact.
++
++* H0 uses the other half's marginal mask distribution. For a mask of width W with training count n in N rows, the probability b is `(n + 2^-W)/(N + 1)`. Even a novel mask has a code.
++* H1 fits a local dictionary on the other half. Each code predicts its unique most frequent mask. Ties and unseen codes fall back to H0. A dictionary with fewer than two distinct predictions also uses H0. For h hits in k training cases the escape weight is `e = (k-h+1)/(k+1)`. The mode receives `1-e+e*b` and each other outcome receives `e*b`.
++* S also tests H2 using the same predictor position across an indexed cohort. Compatibility requires corresponding physical types, units, payload positions, completeness and available semantic information including declared key and reference roles. Header spelling is immaterial. Codes must transfer by typed value. There is no search for cross-source recodings. Multiple members of the same file or sources with overlapping rows stay local, leaving other independent donors eligible. For each receiving source, subtract all its observations before estimating donor modes and reliabilities. The local marginal remains the escape distribution.
++* N shuffles entire outcome masks within each source and half using a recorded deterministic seed. All predictors see the same permutation. This preserves code counts, joint missingness and block marginals. It reruns selection and counts potential projections. Constant blocks can make this null uninformative. Selected null evidence is marked SYNTHETIC with a `NULL_` test prefix and never feeds real lookups or views. P remains unchanged.
++
++Costs are conditional predictive estimates in bits. The predictor column and its sorted typed vocabulary are given under every hypothesis, so their common data cost cancels. Charge one defined bit plus W mask bits per distinct code, including reserved space for ties. Each binding costs one local/shared tag plus a fixed-width physical column index. The common model-present flag cancels. A shared definition is paid once over the union vocabulary and split evenly across bindings for reporting. Residual and exception costs are disjoint sums of negative log2 probabilities for hits and for misses or backoffs. No extra reward accrues from compressing the predictor.
++
++H0 has zero net savings. The best strictly positive H1 wins locally. H2 must beat the sum of all local optima including H0, and every source must save more prediction bits than its binding. Exact ties keep the incumbent, visiting columns in ordinal order. There is no subset search inside a compatible cohort. The resulting dictionary is refit on the selected population. Candidate eligibility and the varying-field inventory use the observed data. The estimates are cross-fitted for selection with no independent post-selection test. They establish neither future validity nor semantic identity.
++
++### Native use and audit
++
++`ProgramIndex(graph)` in `witnessgraph.compiler.semantic` exposes `domains`, `requirements` and `applicability`. Each applicability key is a pair of physical member locator and field ID. Call `index.predict_presence(locator, field_id, typed_value)` for the predicted target field IDs and presence bits. An unbound source, unknown code or tied mode returns `None`. Each `DOMAIN_APPLICABILITY` witness references a scoped, open `DOMAIN_DICTIONARY` by ID. Shared dictionaries anchor all contributing fields. Statistical evidence retains its actual completeness, including SAMPLE and PARTIAL.
++
++Only a COMPLETE, exact, exception-free fit with full predictive coverage, a verified single-column physical subject and a single active code for a payload can add a `CONDITIONAL_ATTRIBUTE`. Every folded member must agree on the binding and definition. Keys, selected role keys, transferred fields and bound reference columns are protected. OB adds a filtered mapping alongside existing properties. Burr keeps the unconditional property and reports structural loss for the empirical slice. This avoids dropping lexical empties or future values. No new reference, owner, identity, closed enumeration or mandatory presence rule follows from predictive success.
++
++Inspect `rel.diagnostics["domains"]` on each relation. P reports `stage` and `observations`. L/S/N also report the following.
++
++| Fields | Unit |
++| --- | --- |
++| rows, distinct, duplicates, overlap | Physical rows, within-member distinct rows, skipped replica populations and sources excluded from sharing due to dependence |
++| eligible_fields, payload_fields, masks | Candidate fields before repeat and type checks, varying fields and unique joint patterns summed over members |
++| proposals, trials | Scored bindings. Each record includes H1/H2, source, predictor, definition and binding bits, net gain and a score with baseline, residual, exceptions, savings, rows, errors and unseen counts |
++| local, shared, selected, gain_bits | Winning H1/H2 binding counts, witnesses and total net savings versus H0. Sum only winners. Count distinct definition IDs for dictionary counts |
++| would_project, projected, permutations | Eligible native slices, materialized slices and null seeds by member |
++
++For actual OB output inspect `ob.ledger` after projection. Entries with `domain_requires` list hard items by field. Intersect the branch entries with `ProgramIndex(graph).presence_views` and inspect their terminal coverage. Native counts need not equal adapter output. The synthetic cases in `tests/test_v15_domains.py` cover both folded members and independent tables, typed guard readback, duplicate and overlapping data, new codes, exceptions, permutation and scope. No performance or task-quality gain is assumed.
+diff --git a/tests/test_v15_domains.py b/tests/test_v15_domains.py
+new file mode 100644
+index 0000000..2d7befc
+--- /dev/null
++++ b/tests/test_v15_domains.py
+@@ -0,0 +1,279 @@
++"""Scoped domains on invented tables only."""
++import json
++from types import SimpleNamespace
++
++from witnessgraph.build import compile_ob
++from witnessgraph.compiler.semantic import ProgramIndex
++from witnessgraph.config import domain_stage
++from witnessgraph.ir import EvidenceState
++from witnessgraph.runtime.gates import Gates
++from wg_experiments.validation.cases.helpers import model
++
++
++def stage(monkeypatch,mode):
++    for flag in ("E","A1","A2"):
++        monkeypatch.setenv("WG_V15_"+flag,"1")
++    for flag in ("JOINT","B","TUPLE","DISCOVERY"):
++        monkeypatch.delenv("WG_V15_"+flag,raising=False)
++    for flag,level in zip(("DOMAIN","LOCAL","SHARE","PERMUTE"),"PLSN"):
++        monkeypatch.setenv("WG_V15_"+flag,str(int("CPLSN".index(mode)>="CPLSN".index(level))))
++
++
++def project(result):
++    Gates(result.graph,result.registry).native()
++    root = result.registry.root
++    ob = compile_ob(result,SimpleNamespace(root=root,resolve=lambda pat:[p.name for p in root.glob(pat)]))
++    return ob,ob.project(result.graph)
++
++
++def test_stages_and_open_observation(tmp_path,monkeypatch):
++    for mode in "NSLPC":
++        stage(monkeypatch,mode)
++        assert domain_stage()==(None if mode=="C" else mode)
++    data = "id,hue\n"+"\n".join(f"{i},{'red' if i%2 else 'blue'}" for i in range(40))
++    control = model(tmp_path/"c",items=data)
++    assert not ProgramIndex(control.graph).domains
++    stage(monkeypatch,"P")
++    r = model(tmp_path/"p",items=data)
++    assert r.pool.fingerprint==control.pool.fingerprint and r.solver.assignment==control.solver.assignment
++    index = ProgramIndex(r.graph)
++    (obs,), = index.domains.values()
++    assert json.loads(obs.claim)["open"] and obs.state==EvidenceState.VERIFIED_INSTANCE
++    assert not index.requirements
++    _,plan = project(r)
++    assert all("requires" not in item for item in plan.documents["ontology"]["ontology"])
++    monkeypatch.delenv("WG_V15_A2")
++    assert domain_stage() is None
++
++
++def test_only_bound_supported_declarations_harden(tmp_path,monkeypatch):
++    stage(monkeypatch,"P")
++    sql = """CREATE TABLE items(id int primary key, hue text CHECK (hue IN ('red','blue','tan')),
++             qty int CHECK (qty >= 0), bad int CHECK (bad < 1));"""
++    r = model(tmp_path/"p",sql=sql,items="id,hue,qty,bad\n1,red,1,0\n2,blue,3,7")
++    index = ProgramIndex(r.graph)
++    assert {index.objects[k].name:v for k,v in index.requirements.items()}=={
++        "qty":{"compare":[">=","0"]},"hue":{"enum":["red","blue","tan"]}}
++    assert any(obs.state==EvidenceState.CONTRADICTED for rows in index.domains.values() for obs in rows)
++    ob,plan = project(r)
++    ob.serialize(plan,tmp_path)
++    doc = ob.readback(tmp_path)
++    assert {rule for item in doc["ontology"]["ontology"] for rule in item.get("requires",())}=={
++        "value IN ('red','blue','tan')","CAST(value AS DECIMAL(38,12)) >= 0"}
++    assert sum(len(row.get("domain_requires",{})) for row in ob.ledger.values())==2
++
++
++def inventory(n=80,*,labels=("a","b"),header="id,signal,detail,note",offset=0,noisy=False):
++    rows = [header]
++    for i in range(n):
++        a = i%2==0
++        detail = f"t{offset+i}" if a or noisy and i==3 else ""
++        note = "" if a else f"n{offset+i}"
++        rows.append(f"{offset+i},{labels[int(not a)]},{detail},{note}")
++    return "\n".join(rows)
++
++
++def diagnostics(result):
++    return [r.diagnostics["domains"] for r in result.pool.relations]
++
++
++def test_local_induction_and_additive_projection(tmp_path,monkeypatch):
++    from witnessgraph.compiler.ob_checks import _eob
++    from witnessgraph.build import compile_burr
++    from wg_experiments.validation.burr_reader import burr_reader
++    from witnessgraph.runtime.snapshot import read_native
++    stage(monkeypatch,"L")
++    r = model(tmp_path/"data",sql="CREATE TABLE items(id int primary key, signal text, detail text, note text);",items=inventory())
++    d, = diagnostics(r)
++    assert d["local"]==1 and d["gain_bits"]>0 and d["projected"]==2
++    index = ProgramIndex(r.graph)
++    (source,field), = index.applicability
++    assert {index.objects[f].name:val for f,val in index.predict_presence(source,field,"a").items()}=={
++        "detail":True,"note":False}
++    assert index.predict_presence(source,field,"new") is None
++    assert index.predict_presence(("other",0,0),field,"a") is None
++    ob,plan = project(r)
++    ob.serialize(plan,tmp_path)
++    doc = ob.readback(tmp_path)
++    conditions = _eob(doc["mapping"])["conditional_mappings"]
++    assert {c["roles"]["related"] for c in conditions}=={"items.detail","items.note"}
++    assert not any("requires" in c for c in doc["ontology"]["ontology"])
++    burr = compile_burr(r,burr_reader)
++    snap = r.release(tmp_path/"run",burr)
++    folder = tmp_path/"run"/"snapshots"/snap.id
++    assert json.loads((folder/"executor_config.json").read_text())["v15"]==["E","A1","A2","DOMAIN","LOCAL"]
++    assert ProgramIndex(read_native(folder)).applicability==index.applicability
++    assert {p["column"] for p in burr.last_readback["data_properties"] if not p.get("condition")} >= {
++        "items.detail","items.note"}
++
++
++def test_local_rename_recode_duplicates_and_noise(tmp_path,monkeypatch):
++    stage(monkeypatch,"L")
++    raw = inventory()
++    renamed = inventory(labels=("zq","re"),header="id,axis,attr,extra")
++    copy = raw+"\n"+raw.partition("\n")[2]
++    reports = [diagnostics(model(tmp_path/name,items=data))[0] for name,data in
++               (("first",raw),("renamed",renamed),("duplicate",copy))]
++    assert all(r["local"]==1 and r["distinct"]==80 and r["gain_bits"]==reports[0]["gain_bits"]
++               for r in reports)
++    r = model(tmp_path/"noise",items=inventory(noisy=True))
++    d, = diagnostics(r)
++    assert d["local"]==1 and d["projected"]==0 and d["selected"][0]["conflicts"]==1
++    assert d["selected"][0]["score"]["exceptions"]>0
++    assert not ProgramIndex(r.graph).presence_views
++    project(r)
++
++
++def test_unseen_blocks_cannot_predict_themselves(tmp_path,monkeypatch):
++    stage(monkeypatch,"L")
++    rows = inventory().splitlines()
++    # Disjoint vocabularies in the two contiguous blocks.
++    for i in range(41,len(rows)):
++        rows[i] = rows[i].replace(",a,",",c,").replace(",b,",",d,")
++    d, = diagnostics(model(tmp_path/"data",items="\n".join(rows)))
++    assert d["proposals"]==1 and not d["selected"]
++    assert d["trials"][0]["score"]["unseen"]==80
++
++
++def test_shared_dictionary_beats_sum_of_local_codes_and_roundtrips(tmp_path,monkeypatch):
++    stage(monkeypatch,"S")
++    r = model(tmp_path/"positive",first=inventory(),second=inventory(offset=1000))
++    reports = diagnostics(r)
++    selected = [c for d in reports for c in d["selected"]]
++    assert len(selected)==2 and all(c["hypothesis"]=="H2" for c in selected)
++    assert len({c["definition"] for c in selected})==1
++    trials = [c for d in reports for c in d["trials"]]
++    assert sum(c["gain_bits"] for c in selected)>sum(c["gain_bits"] for c in trials if c["hypothesis"]=="H1")
++    assert sum(c["definition_bits"] for c in trials if c["hypothesis"]=="H2")==6
++    index = ProgramIndex(r.graph)
++    assert len(index.applicability)==2
++    assert len(index.presence_views)==2
++    json.dumps(reports)
++    ob,plan = project(r)
++    ob.serialize(plan,tmp_path)
++    assert ob.readback(tmp_path)==plan.documents
++
++
++def test_no_transfer_between_copies_disjoint_codes_or_opposite_correspondence(tmp_path,monkeypatch):
++    stage(monkeypatch,"S")
++    for name,right in [("duplicate",inventory()),("disjoint",inventory(offset=100,labels=("x","y"))),
++                       ("inverse",inventory(offset=100,labels=("b","a"))),("overlap",inventory(offset=40))]:
++        r = model(tmp_path/name,first=inventory(),second=right)
++        reports = diagnostics(r)
++        assert all(not d["shared"] for d in reports),name
++        if name=="duplicate":
++            assert sum(d["duplicates"] for d in reports)==1
++            assert sum(d["local"] for d in reports)==1
++        else:
++            assert sum(d["local"] for d in reports)==2
++        if name=="overlap":
++            assert sum(d["overlap"] for d in reports)==2
++        Gates(r.graph,r.registry).native()
++
++
++def test_null_repeats_selection_preserving_mask_marginals(tmp_path,monkeypatch):
++    data = dict(first=inventory(),second=inventory(offset=500))
++    stage(monkeypatch,"S")
++    positive = diagnostics(model(tmp_path/"p",**data))
++    stage(monkeypatch,"N")
++    r = model(tmp_path/"n",**data)
++    null = diagnostics(r)
++    assert [d["proposals"] for d in positive]==[d["proposals"] for d in null]
++    assert [c["score"]["baseline"] for d in positive for c in d["trials"]]==[
++           c["score"]["baseline"] for d in null for c in d["trials"]]
++    assert sum(len(d["permutations"]) for d in null)==2
++    assert not any(d["selected"] or d["would_project"] or d["projected"] for d in null)
++    assert not ProgramIndex(r.graph).applicability
++    project(r)
++
++
++def test_transfer_requires_compatible_layout_and_not_matching_names(tmp_path,monkeypatch):
++    stage(monkeypatch,"S")
++    data = dict(first=inventory(),second=inventory(header="id,axis,foo,bar",offset=100))
++    r = model(tmp_path/"renamed",**data)
++    assert sum(d["shared"] for d in diagnostics(r))==2
++    data["second"] = inventory(offset=100)
++    sql = """CREATE TABLE first(id int primary key, signal text, detail text, note text);
++             CREATE TABLE second(id int primary key, signal text, detail varchar, note text);"""
++    r = model(tmp_path/"scope",sql=sql,**data)
++    assert not any(d["shared"] for d in diagnostics(r))
++    assert len(ProgramIndex(r.graph).applicability)==2
++
++
++def test_typed_guards_and_partial_abstention(tmp_path,monkeypatch):
++    import duckdb
++    from witnessgraph.ir import Completeness
++    from witnessgraph.compiler.ob_checks import _eob, check_branch
++    from wg_experiments.validation.cases.helpers import views
++    stage(monkeypatch,"L")
++    for dtype,labels,kind in [("int",("1","2"),int),("boolean",("true","false"),bool)]:
++        sql = f"CREATE TABLE items(id int primary key,signal {dtype},detail text,note text);"
++        r = model(tmp_path/dtype,sql=sql,items=inventory(labels=labels))
++        index = ProgramIndex(r.graph)
++        guards = views(r,"CONDITIONAL_ATTRIBUTE")
++        assert len(guards)==2
++        for v in guards:
++            assert set(dict(v.roles))=={"src","field"} and type(index.guard(v)[1]) is kind
++        ob,plan = project(r)
++        ob.serialize(plan,tmp_path/dtype)
++        doc = ob.readback(tmp_path/dtype)
++        conditions = _eob(doc["mapping"])["conditional_mappings"]
++        assert sum("related" in c["roles"] for c in conditions)==2
++        with duckdb.connect() as con:
++            con.execute("CREATE SCHEMA core")
++            con.register("source_data",r.pool.relations[0].members[0].scan())
++            con.execute("CREATE TABLE core.items AS SELECT * FROM source_data")
++            for view in guards:
++                assert check_branch(con,doc,ob.ledger[view.id]["branch"])==40
++    r = model(tmp_path/"sample",items=inventory(),level=Completeness.SAMPLE)
++    assert diagnostics(r)[0]["local"]==1 and not views(r,"CONDITIONAL_ATTRIBUTE")
++    Gates(r.graph,r.registry).native()
++
++
++def test_partial_overlap_does_not_veto_unrelated_donors(tmp_path,monkeypatch):
++    stage(monkeypatch,"S")
++    sql = "\n".join(f"CREATE TABLE {name}(id int primary key, signal text, detail text, note text);"
++                    for name in ("alpha","beta","gamma","delta"))
++    r = model(tmp_path/"four",sql=sql,alpha=inventory(),beta=inventory(offset=40),
++              gamma=inventory(offset=300),delta=inventory(offset=500))
++    reports = {rel.name:rel.diagnostics["domains"] for rel in r.pool.relations}
++    assert len(reports)==4
++    assert {k for k,d in reports.items() if d["overlap"] and d["local"]}=={"alpha","beta"}
++    assert {k for k,d in reports.items() if d["shared"]}=={"gamma","delta"}
++    index = ProgramIndex(r.graph)
++    for (source,field),fact in index.applicability.items():
++        assert fact["owner"]==index.objects[field].owner
++        definition = index.objects[fact["definition"]]
++        assert field in definition.anchors and list(source) in json.loads(definition.claim)["sources"]
++    project(r)
++
++
++def test_deterministic_ties_and_no_duplicate_mask_trials(tmp_path,monkeypatch):
++    stage(monkeypatch,"L")
++    header = "id,first,second,"+",".join(f"attr{i}" for i in range(11))
++    rows = [header]
++    for i in range(80):
++        a = i%2==0
++        rows.append(f"{i},"+("y,k," if a else "z,m,")+",".join(["ok" if a else ""]*11))
++    r = model(tmp_path/"tie",items="\n".join(rows))
++    d, = diagnostics(r)
++    assert d["masks"]==2 and d["proposals"]==2 and d["local"]==1
++    assert d["selected"][0]["field"]==r.pool.relations[0].fields["first"].id
++    assert d["selected"][0]["score"]["rows"]==80
++    assert d["trials"][0]["gain_bits"]==d["trials"][1]["gain_bits"]==d["gain_bits"]
++
++
++def test_degenerate_permutation_is_never_published(tmp_path,monkeypatch):
++    # Constant masks inside each block leave nothing to shuffle. This
++    # deliberately produces positive synthetic evidence, including for H2.
++    def ordered(start):
++        rows = inventory(offset=start).splitlines()
++        return "\n".join([rows[0],*rows[1::2],*rows[2::2]])
++    stage(monkeypatch,"N")
++    r = model(tmp_path/"null",first=ordered(0),second=ordered(100))
++    d, = diagnostics(r)
++    assert d["shared"]==2 and d["would_project"]==2 and d["projected"]==0
++    index = ProgramIndex(r.graph)
++    assert not index.presence_views and not index.applicability
++    assert all(e.scope=="SYNTHETIC" for e in r.pool.relations[0].domain_evidence if e.test.startswith("NULL_"))
++    Gates(r.graph,r.registry).native()
+diff --git a/witnessgraph/build.py b/witnessgraph/build.py
+index f95c09e..67b0734 100644
+--- a/witnessgraph/build.py
++++ b/witnessgraph/build.py
+@@ -14,7 +14,7 @@ from .candidates.contracts import synthesize
+ from .candidates.joins import discover_joins, discover_logical
+ from .candidates.keys import Context, Relation, discover_keys
+ from .candidates.topology import generate
+-from .config import v15
++from .config import domain_stage, v15
+ from .compiler.burr import BurrCompiler
+ from .compiler.dab import DABCompiler
+ from .compiler.ob import OBCompiler
+@@ -114,6 +114,9 @@ def _full(dm,con):
+         if v15("A1"):
+             from .candidates.roles import freeze_roles
+             freeze_roles(pool)
++        if stage := domain_stage():
++            from .candidates.domains import freeze_domains
++            freeze_domains(pool.relations,stage)
+         times["links_topology"] = perf_counter()-start
+     finally:
+         for rel in relations:
+diff --git a/witnessgraph/candidates/applicability.py b/witnessgraph/candidates/applicability.py
+new file mode 100644
+index 0000000..a203621
+--- /dev/null
++++ b/witnessgraph/candidates/applicability.py
+@@ -0,0 +1,436 @@
++"""Predict a separate, joint field-presence observation from a nominal column."""
++from collections import Counter, defaultdict
++from dataclasses import asdict, dataclass
++from hashlib import sha256
++from math import fsum, log2
++import json
++import re
++
++import numpy as np
++import pyarrow as pa
++import pyarrow.compute as pc
++
++from ..canonical import canonical_json, digest
++from ..evidence.scopes import observation
++from ..ir import Completeness, EvidenceState, ObservationScope
++from ..runtime.typecheck import family
++from ..verify.indexes import qi
++
++
++@dataclass(slots=True)
++class Trial:
++    rel: object
++    member: object
++    field: str
++    targets: tuple
++    folds: tuple
++    counts: Counter
++    binding: int
++
++
++@dataclass(frozen=True, slots=True)
++class Score:
++    baseline: float
++    residual: float
++    exceptions: float
++    unseen: int
++    errors: int
++    rows: int
++
++    @property
++    def savings(self):
++        return self.baseline-self.residual-self.exceptions
++
++    def report(self):
++        return dict(asdict(self),savings=self.savings)
++
++
++def _presence(col):
++    # Only encoding-level missingness. No lexical sentinel or business NA inference.
++    if pa.types.is_string(col.type) or pa.types.is_large_string(col.type):
++        return pc.fill_null(pc.not_equal(col,""),False).to_numpy()
++    return pc.is_valid(col).to_numpy()
++
++
++def _histogram(x,y,values,masks):
++    # Aggregate observed pairs only, even for many distinct row shapes.
++    pairs,n = np.unique(x.astype(np.int64)*len(masks)+y,return_counts=True)
++    return Counter({(values[k//len(masks)],masks[k%len(masks)]):int(count)
++                    for k,count in zip(pairs,n)})
++
++
++def _typed_values(field,values):
++    """Only lossless bindings can be used as typed equality guards."""
++    if family(field)=="BOOL":
++        if all(str(x).lower() in ("true","false") for x in values):
++            return [str(x).lower()=="true" for x in values]
++        return []
++    if family(field)=="NUMERIC":
++        if all(re.fullmatch(r"0|-?[1-9][0-9]*",str(x)) for x in values):
++            return [int(x) for x in values]
++        return []
++    return values
++
++
++def _trials(rel,member,table,rows,stats):
++    candidates,targets,patterns = [],[],[]
++    for name,col in zip(table.column_names,table.columns):
++        present = _presence(col)
++        if not present.all():
++            if present.any():
++                targets.append(name)
++                patterns.append(np.packbits(present))
++            continue
++        facts = rel.attributes[name]
++        if (len(facts.domain)>1 and not facts.temporal and not facts.formatted
++                and "unit" not in facts.items and "unit" not in facts.conflict
++                and (pa.types.is_string(col.type) or pa.types.is_large_string(col.type)
++                     or pa.types.is_integer(col.type) or pa.types.is_boolean(col.type))):
++            candidates.append(name)
++    stats["eligible_fields"] += len(candidates)
++    stats["payload_fields"] += len(targets)
++    if not patterns or not candidates or len(rows)<2:
++        return
++    # One joint mask per distinct row. Identical missingness across columns
++    # never multiplies the number of prediction trials.
++    packed = np.empty((len(rows),(len(patterns)+7)//8),dtype=np.uint8)
++    for i in range(packed.shape[1]):
++        bits = np.unpackbits(np.stack(patterns[i*8:i*8+8]),axis=1,count=len(table))
++        packed[:,i] = np.packbits(bits,axis=0,bitorder="little")[0,rows]
++    words = packed.view(np.dtype((np.void,packed.shape[1]))).ravel()
++    shapes,y = np.unique(words,return_inverse=True)
++    masks = [int.from_bytes(v.tobytes(),"little") for v in shapes]
++    stats["masks"] += len(masks)
++    targets = tuple(targets)
++    folds = (slice(None,len(rows)//2),slice(len(rows)//2,None))
++    if stats["stage"]=="N":
++        seed = int(digest(("DOMAIN_PERMUTATION",member.locator))[:16],16)
++        rng = np.random.default_rng(seed)
++        for block in folds:
++            rng.shuffle(y[block])
++        stats["permutations"].append(dict(source=member.locator,seed=seed))
++    for name in candidates:
++        col = table[name]
++        levels = pc.unique(col)
++        if not 1<len(levels)<len(rows):
++            continue
++        values = _typed_values(rel.fields[name],levels.to_pylist())
++        if len(set(values))!=len(levels):
++            continue
++        x = pc.index_in(col,value_set=levels).to_numpy()[rows]
++        hist = tuple(_histogram(x[s],y[s],values,masks) for s in folds)
++        yield Trial(rel,member,name,targets,hist,hist[0]+hist[1],1+(len(rel.fields)-1).bit_length())
++
++
++def _book(counts):
++    """Unique modal profile and its reliability. A tied code is unknown."""
++    profiles = defaultdict(Counter)
++    for (x,y),n in counts.items():
++        profiles[x][y] += n
++    result = {}
++    for x,hist in profiles.items():
++        top = hist.most_common(2)
++        if len(top)==1 or top[0][1]>top[1][1]:
++            y,hits = top[0]
++            result[x] = (y,hits,hist.total())
++    return result
++
++
++def _predict(trial,donors=None):
++    """Two contiguous, disjoint blocks. Neither estimates its own dictionary."""
++    baseline,residual,exceptions = [],[],[]
++    unseen = errors = 0
++    for held,training in (trial.folds,trial.folds[::-1]):
++        marginal = Counter()
++        for (_,y),n in training.items():
++            marginal[y] += n
++        total = marginal.total()
++        book = _book(training) if donors is None else donors
++        if len({item[0] for item in book.values()})<2:
++            book = {}
++        for (x,y),n in held.items():
++            # A uniform escape over all bit patterns needs no test alphabet.
++            width = len(trial.targets)
++            base = log2(total+1)-(log2(marginal[y]+2.0**-width) if marginal[y] else -width)
++            baseline.append(n*base)
++            if x not in book:
++                unseen += n
++                exceptions.append(n*base)
++                continue
++            mode,hits,size = book[x]
++            # Mixture with the background. Charge the escape here exactly once.
++            escape = (size-hits+1)/(size+1)
++            if mode==y:
++                residual.append(-n*log2(1-escape+escape*2.0**-base))
++            else:
++                errors += n
++                exceptions.append(n*(base-log2(escape)))
++    return Score(fsum(baseline),fsum(residual),fsum(exceptions),unseen,errors,trial.counts.total())
++
++
++def _definition_cost(counts,width):
++    # X itself is side information. One bitmap entry and one mask per
++    # observed lexical code, in dictionary order, including space for ties.
++    return len({x for x,_ in counts})*(1+width)
++
++
++def _record(trial,hypothesis,score,cost):
++    stats = trial.rel.diagnostics["domains"]
++    gain = score.savings-trial.binding-cost
++    stats["proposals"] += 1
++    stats["trials"].append(dict(source=trial.member.locator,field=trial.field,hypothesis=hypothesis,
++        score=score.report(),definition_bits=cost,binding_bits=trial.binding,gain_bits=gain))
++    return gain
++
++
++def _local(trials):
++    best = None
++    for trial in trials:
++        score = _predict(trial)
++        cost = _definition_cost(trial.counts,len(trial.targets))
++        gain = _record(trial,"H1",score,cost)
++        if gain>0 and (best is None or gain>best[0]):
++            best = gain,trial,score
++    return best
++
++
++def _witness(rel,test,claim,anchors):
++    null = rel.diagnostics["domains"]["stage"]=="N"
++    return observation(claim=canonical_json(claim),root=rel.context.root,anchors=anchors,
++        test="NULL_"+test if null else test,scope=ObservationScope.SYNTHETIC if null else ObservationScope.PHYSICAL,
++        completeness=rel.context.completeness,
++        scope_hash=rel.context.scope,state=EvidenceState.SUPPORTED)
++
++
++def _dictionary(trials,counts):
++    first = trials[0]
++    anchors = dict.fromkeys(t.rel.fields[c].id for t in trials for c in (t.field,*t.targets))
++    return _witness(first.rel,"DOMAIN_DICTIONARY",dict(dtype=first.rel.fields[first.field].dtype,
++        sources=[t.member.locator for t in trials],open=True,unknown="BACKGROUND",
++        definition_bits=_definition_cost(counts,len(first.targets)),
++        entries=sorted((x,m) for x,(m,_,_) in _book(counts).items())),tuple(anchors))
++
++
++def _publish(trial,score,gain,definition=None):
++    rel = trial.rel
++    field = rel.fields[trial.field]
++    targets = [rel.fields[k].id for k in trial.targets]
++    shared = definition is not None
++    if not shared:
++        definition = _dictionary([trial],trial.counts)
++    # A prediction is never a constraint. Only full, deterministic coverage
++    # can additionally justify an extensional filtered view.
++    entries = dict(json.loads(definition.claim)["entries"])
++    conflicts = sum(n for (x,m),n in trial.counts.items() if entries.get(x)!=m)
++    claim = dict(source=trial.member.locator,owner=field.owner,field=field.id,targets=targets,
++        definition=definition.id,hypothesis="H2" if shared else "H1",score=score.report(),gain_bits=gain,
++        conflicts=conflicts,exact=not conflicts and not score.unseen and not score.errors)
++    evidence = _witness(rel,"DOMAIN_APPLICABILITY",claim,(field.id,*targets,definition.id))
++    if definition not in rel.domain_evidence:
++        rel.domain_evidence += (definition,)
++    rel.domain_evidence += (evidence,)
++    stats = rel.diagnostics["domains"]
++    stats["shared" if shared else "local"] += 1
++    stats["gain_bits"] += gain
++    stats["selected"].append(claim)
++
++
++@dataclass(slots=True)
++class Source:
++    hashes: np.ndarray
++    trials: dict
++    best: tuple | None
++
++
++def _context(rel,member,targets):
++    """Structural homology, independent of file or header spelling."""
++    if any(values and len(values)!=len(rel.fields) for values in (member.units,member.types)):
++        return None
++    layout = []
++    for i,(name,field) in enumerate(rel.fields.items()):
++        facts = rel.attributes[name]
++        unit = facts.items.get("unit",field.unit)
++        if isinstance(unit,dict) or "unit" in facts.conflict:
++            return None
++        layout.append((field.dtype,str(rel.index.data[name].type),member.types[i] if member.types else None,unit,
++                       member.units[i] if member.units else None,name in targets,
++                       facts.items.get("value_labels"),facts.items.get("compare"),
++                       facts.items.get("enum") if rel.ddl else None))
++    def positions(names):
++        return tuple(rel.fields[k].ordinal for k in rel.physical(names) if k in rel.fields)
++    roles = None
++    if rel.ddl:
++        roles = (positions(rel.ddl.primary_key),
++                 [(positions(fk.columns),fk.target,fk.referenced) for fk in rel.ddl.foreign_keys])
++    return digest((member.source.kind,rel.context.completeness,layout,roles))
++
++
++def _held_books(trials,pooled):
++    """Leave a whole physical source out. Visit only its observed codes.
++
++    Subtract its counts from affected cells. Only the two largest untouched
++    cells can still participate in a tie for the donor mode.
++    """
++    profiles = defaultdict(Counter)
++    for (x,y),n in pooled.items():
++        profiles[x][y] = n
++    ranked = {x:(hist.total(),hist.most_common()) for x,hist in profiles.items()}
++    for trial in trials:
++        local = defaultdict(Counter)
++        for (x,y),n in trial.counts.items():
++            local[x][y] = n
++        book = {}
++        for x,hist in local.items():
++            size,order = ranked[x]
++            remaining = Counter({y:profiles[x][y]-n for y,n in hist.items()})
++            for y,count in order:
++                if y not in hist:
++                    remaining[y] = count
++                    if len(remaining)==len(hist)+2:
++                        break
++            top = remaining.most_common(2)
++            mode,hits = top[0]
++            if hits and (len(top)==1 or hits>top[1][1]):
++                book[x] = (mode,hits,size-hist.total())
++        yield book
++
++
++def _independent(group):
++    """Only affected sources stay local when files or distinct rows overlap."""
++    members = [next(iter(s.trials.values())).member for s in group]
++    files = Counter(m.source.sha256 for m in members)
++    _,indices,counts = np.unique(np.concatenate([s.hashes for s in group]),
++                                 return_inverse=True,return_counts=True)
++    start = 0
++    for source,member in zip(group,members):
++        stop = start+len(source.hashes)
++        if files[member.source.sha256]>1 or (counts[indices[start:stop]]>1).any():
++            next(iter(source.trials.values())).rel.diagnostics["domains"]["overlap"] += 1
++        else:
++            yield source
++        start = stop
++
++
++def _shared(group):
++    """One H2 across a compatible cohort vs its sum of independent H0/H1 optima."""
++    if len(group)<2:
++        return None
++    optimum = fsum(s.best[0] for s in group if s.best)
++    best = None
++    for ordinal in sorted(set.intersection(*(set(s.trials) for s in group))):
++        trials = [s.trials[ordinal] for s in group]
++        pooled = Counter()
++        for t in trials:
++            pooled.update(t.counts)
++        cost = _definition_cost(pooled,len(trials[0].targets))
++        codes = []
++        for t,book in zip(trials,_held_books(trials,pooled)):
++            score = _predict(t,book)
++            gain = _record(t,"H2",score,cost/len(trials))
++            codes.append((gain,t,score))
++        # A definition must transfer to every binding. No free rides for
++        # unrelated fields. Keep the incumbent on exact ties.
++        total = fsum(g for g,_,_ in codes)
++        if total>optimum and all(score.savings>t.binding for _,t,score in codes):
++            optimum = total
++            best = codes,pooled
++    return best
++
++
++def induce(relations):
++    groups = defaultdict(list)
++    seen = set()
++    for rel in relations:
++        stats = rel.diagnostics["domains"]
++        stats.update(eligible_fields=0,payload_fields=0,masks=0,rows=0,distinct=0,duplicates=0,overlap=0,
++                     proposals=0,trials=[],selected=[],local=0,shared=0,gain_bits=0,projected=0,
++                     would_project=0,permutations=[])
++        if rel.context.completeness in (Completeness.ABSENT,Completeness.SCHEMA_ONLY) or not rel.columns:
++            continue
++        ix = rel.index
++        fields = ",".join(map(qi,rel.columns))
++        hashes = ix.con.sql(f"SELECT hash({fields}) AS h FROM {ix.table}").fetchnumpy()["h"]
++        offset = 0
++        for member in rel.members:
++            table = ix.data.slice(offset,member.rows)
++            unique,rows = np.unique(hashes[offset:offset+member.rows],return_index=True)
++            offset += member.rows
++            rows.sort()
++            stats["rows"] += member.rows
++            stats["distinct"] += len(rows)
++            trials = {rel.fields[t.field].ordinal:t for t in _trials(rel,member,table,rows,stats)}
++            if not trials:
++                continue
++            context = _context(rel,member,set(next(iter(trials.values())).targets))
++            population = context or rel.context.root,sha256(unique.tobytes()).digest()
++            if population in seen:
++                stats["duplicates"] += 1
++                continue
++            seen.add(population)
++            local = _local(trials.values())
++            if context and stats["stage"] in ("S","N"):
++                groups[context].append(Source(unique,trials,local))
++            elif local:
++                gain,t,score = local
++                _publish(t,score,gain)
++
++    for group in groups.values():
++        independent = list(_independent(group)) if len(group)>1 else []
++        result = _shared(independent)
++        transferred = set()
++        if result:
++            codes,pooled = result
++            definition = _dictionary([t for _,t,_ in codes],pooled)
++            for gain,t,score in codes:
++                _publish(t,score,gain,definition)
++                transferred.add(t.member.locator)
++        for source in group:
++            if source.best:
++                gain,t,score = source.best
++                if t.member.locator not in transferred:
++                    _publish(t,score,gain)
++
++
++def bind_applicability(program,rel,key,bundle,roles,owners):
++    """Only add exact single-value slices of an existing, verified row subject."""
++    stats = rel.diagnostics["domains"]
++    stats["projected"] = stats["would_project"] = 0
++    if (rel.context.completeness!=Completeness.COMPLETE or not key or not key.valid
++            or key.nullable or key.kind=="LOGICAL" or len(key.columns)!=1 or bundle and bundle.layout):
++        return
++    protected = set(key.columns)
++    protected.update(m.attribute for m,_ in owners)
++    protected.update(c for r,_ in roles for c in r.key)
++    protected.update(c for j in program.outgoing[rel.id] for c in j.source_cols)
++    if rel.ddl:
++        protected.update(c for fk in rel.ddl.foreign_keys for c in rel.physical(fk.columns))
++    src = program.ids[program.subjects[rel.id]]
++    null = stats["stage"]=="N"
++    test = "NULL_DOMAIN_APPLICABILITY" if null else "DOMAIN_APPLICABILITY"
++    witnesses = [ev for ev in rel.domain_evidence if ev.test==test]
++    claims = [json.loads(ev.claim) for ev in witnesses]
++    # A folded scan is eligible only when the very same dictionary and
++    # binding are exact on every member. Never lift a single member's slice.
++    if (not claims or len(claims)!=len(rel.members) or src.q!=rel.view.q or src.sources!=(rel.context.root,)
++            or stats["rows"]!=stats["distinct"]
++            or any(not c["exact"] or c["field"]!=claims[0]["field"] or c["targets"]!=claims[0]["targets"]
++                   or c["definition"]!=claims[0]["definition"] for c in claims)):
++        return
++    claim = claims[0]
++    field = program.ids[claim["field"]]
++    if field.name in protected:
++        return
++    entries = json.loads(program.ids[claim["definition"]].claim)["entries"]
++    for i,target in enumerate(claim["targets"]):
++        name = program.ids[target].name
++        active = [x for x,m in entries if m & (1<<i)]
++        if len(active)!=1 or name in protected:
++            continue
++        stats["would_project"] += 1
++        if null:
++            continue
++        guard,_ = program.guard(rel,field.name,active[0])
++        query = program.expr("FILTER",(src.q,guard))
++        program.view(rel,"CONDITIONAL_ATTRIBUTE",query,keys=src.k,guard=guard,
++                     roles=(("src",src.id),("field",program.col(rel,name))),evidence=witnesses)
++        stats["projected"] += 1
+diff --git a/witnessgraph/candidates/contracts.py b/witnessgraph/candidates/contracts.py
+index a399607..6ad1fa3 100644
+--- a/witnessgraph/candidates/contracts.py
++++ b/witnessgraph/candidates/contracts.py
+@@ -136,6 +136,7 @@ class Programs:
+                     anchors=tuple(rel.fields[c].id for _,c in items)))
+         if role := signature(rel,key,self.outgoing[rel.id],self.relations,self.ids):
+             evidence.append(role)
++        evidence.extend(rel.domain_evidence)
+         for ev in evidence:
+             self.add(ev)
+         subject = self.view(rel,"entity",q,keys=identity,bindings=policy,evidence=evidence)
+@@ -172,6 +173,9 @@ class Programs:
+                 self.view(rel,"ATTRIBUTE_OWNER",q,keys=keys,binding=B.SAME_ROW,
+                           roles=(("src",subject),("dst",dst),("field",self.col(rel,move.attribute))),
+                           bindings=(("owner",slot),),evidence=(move.evidence,))
++        if rel.diagnostics.get("domains",{}).get("selected"):
++            from .applicability import bind_applicability
++            bind_applicability(self,rel,key,bundle,roles,owners)
+         for k,choice in self.pool.choices.items():
+             if choice.owner!=rel.id or choice.kind!="guard" or not self.chosen[k]:
+                 continue
+diff --git a/witnessgraph/candidates/domains.py b/witnessgraph/candidates/domains.py
+new file mode 100644
+index 0000000..050cd61
+--- /dev/null
++++ b/witnessgraph/candidates/domains.py
+@@ -0,0 +1,63 @@
++"""Scoped domain observations. No candidate, join or solver mutations."""
++import re
++
++import pyarrow.compute as pc
++
++from ..runtime.typecheck import family
++from ..verify.indexes import qi
++
++
++def _support(rel,field,kind,value):
++    """Certify the actual adapter representation, including decimal precision."""
++    ix = rel.index
++    data = ix.data[field.name]
++    n = len(data)-data.null_count
++    if not n:
++        return None
++    if kind=="enum":
++        values = pc.unique(pc.drop_null(data)).to_pylist()
++        return all(str(x) in value for x in values)
++    op,bound = value
++    number = r"-?[0-9]{1,26}(?:\.[0-9]{1,12})?"
++    if family(field)!="NUMERIC" or not re.fullmatch(number,bound):
++        return None
++    col = qi(field.name)
++    # The operator and bound originate in attributes._declared's finite grammar.
++    return ix.con.execute(f"""
++        SELECT bool_and(regexp_full_match(CAST({col} AS VARCHAR), ?)
++                        AND try_cast({col} AS DECIMAL(38,12)) {op} {bound})
++        FROM {ix.table} WHERE {col} IS NOT NULL""",[number]).fetchall()[0][0]
++
++
++def _passthrough(rel):
++    for name,facts in rel.attributes.items():
++        field = rel.fields[name]
++        for kind in ("enum","compare"):
++            if kind not in facts.items:
++                continue
++            value = facts.items[kind]
++            item = dict(field=field.id,dtype=field.dtype,kind=kind,value=value)
++            declaration = None
++            valid = True
++            # observe_attributes only nominates empirical enums in the absence of DDL.
++            if rel.ddl:
++                bound = [k for k,v in rel.ddl.bindings.items() if v==field.raw]
++                if (rel.view.evidence and rel.context.schema and len(bound)==1
++                        and rel.ddl.exported_columns.count(field.raw)==1):
++                    declaration = rel.context.evidence("DOMAIN_DECLARATION",item,declared=True,
++                        anchors=(field.id,*rel.view.evidence))
++                    yield declaration
++                valid = _support(rel,field,kind,value)
++            yield rel.context.evidence("DOMAIN_OBSERVATION",dict(item,
++                origin="DDL" if rel.ddl else "OBSERVED",open=not rel.ddl,
++                declaration=declaration.id if declaration else None),anchors=(field.id,),valid=valid)
++
++
++def freeze_domains(relations,stage):
++    for rel in relations:
++        rel.domain_evidence = tuple(_passthrough(rel))
++        rel.diagnostics["domains"] = dict(stage=stage,observations=sum(
++            e.test=="DOMAIN_OBSERVATION" for e in rel.domain_evidence))
++    if stage!="P":
++        from .applicability import induce
++        induce(relations)
+diff --git a/witnessgraph/candidates/keys.py b/witnessgraph/candidates/keys.py
+index 5c7e8d3..870dcf9 100644
+--- a/witnessgraph/candidates/keys.py
++++ b/witnessgraph/candidates/keys.py
+@@ -101,6 +101,7 @@ class Relation:
+     branches: tuple = ()
+     shadow: list = field(default_factory=list)
+     diagnostics: dict = field(default_factory=dict)
++    domain_evidence: tuple = ()
+     synthetic: frozenset = field(init=False)
+ 
+     def __post_init__(self):
+diff --git a/witnessgraph/compiler/semantic.py b/witnessgraph/compiler/semantic.py
+index a254a45..8a0463a 100644
+--- a/witnessgraph/compiler/semantic.py
++++ b/witnessgraph/compiler/semantic.py
+@@ -22,8 +22,11 @@ class ProgramIndex:
+         self.views = [v for v in graph.objects if isinstance(v,View) and v.kind!="physical"]
+         self.multi = v15("E") or any(v.kind=="ROW_ROLE" for v in self.views)
+         self.role_targets = {dict(v.roles)["dst"] for v in self.views if v.kind=="ROW_ROLE"}
++        self.presence_views = {v.id for v in self.views if v.kind=="CONDITIONAL_ATTRIBUTE"
++                               and any(self.objects[e].test=="DOMAIN_APPLICABILITY" for e in v.evidence)}
+         self.conditional_fields = {self.column(dict(v.roles)["field"]).id for v in self.views
+-                                   if v.kind in ("CONDITIONAL_ROLE","CONDITIONAL_ATTRIBUTE")}
++                                   if v.kind in ("CONDITIONAL_ROLE","CONDITIONAL_ATTRIBUTE")
++                                   and v.id not in self.presence_views}
+         self.transferred = {}
+         for v in self.views:
+             if v.kind=="ATTRIBUTE_OWNER":
+@@ -32,6 +35,8 @@ class ProgramIndex:
+         self.files = {}
+         self.annotations, self.properties, self.publications = {}, {}, {}
+         self.observed = {}
++        self.domains, self.requirements = {}, {}
++        self.applicability = {}
+         for v in self.views:
+             if v.kind=="entity":
+                 for key in v.evidence:
+@@ -39,6 +44,22 @@ class ProgramIndex:
+                     if observation.test=="FIELD_SEMANTICS":
+                         fact = json.loads(observation.claim)
+                         self.observed[fact["field"]] = fact["items"]
++                    elif observation.test=="DOMAIN_APPLICABILITY":
++                        fact = json.loads(observation.claim)
++                        self.applicability[tuple(fact["source"]),fact["field"]] = fact
++                    elif observation.test=="DOMAIN_OBSERVATION":
++                        fact = json.loads(observation.claim)
++                        fid = fact["field"]
++                        self.domains.setdefault(fid,[]).append(observation)
++                        ddl = self.objects.get(fact["declaration"])
++                        if (fact["origin"]=="DDL" and not fact["open"] and ddl
++                                and ddl.id in v.evidence and ddl.test=="DOMAIN_DECLARATION"
++                                and ddl.state==EvidenceState.DECLARED and fid in ddl.anchors
++                                and observation.root==self.objects[fid].owner==v.sources[0]
++                                and observation.state in (EvidenceState.VERIFIED_INSTANCE,EvidenceState.SUPPORTED)
++                                and json.loads(ddl.claim)==[observation.root,
++                                    {k:fact[k] for k in ("field","dtype","kind","value")}]):
++                            self.requirements.setdefault(fid,{})[fact["kind"]] = fact["value"]
+             meta = {}
+             for _,sid in v.slots:
+                 slot = self.objects[sid]
+@@ -55,6 +76,16 @@ class ProgramIndex:
+                 if "blocks" in loc:
+                     self.files[o.id] = tuple(tuple(block[0]) for block in loc["blocks"])
+ 
++    def predict_presence(self,source,field,value):
++        """Return the modal field-presence mask, or None for unknown."""
++        fact = self.applicability.get((tuple(source),field))
++        if fact:
++            book = json.loads(self.objects[fact["definition"]].claim)
++            for x,mask in book["entries"]:
++                if type(x) is type(value) and x==value:
++                    return {target:bool(mask & (1<<i)) for i,target in enumerate(fact["targets"])}
++        return None
++
+     def column(self,expr):
+         node = self.objects[expr]
+         return self.objects[node.args[1]]
+@@ -300,6 +331,9 @@ def ob_views(graph,bindings,doc,coverage,reasons,ledger,critical):
+     properties = index.observed | index.properties
+     if v15("FIELDS"):
+         properties = {fid:index.observed.get(fid,{}) | meta for fid,meta in properties.items()}
++    for fid in index.domains:
++        meta = {k:v for k,v in properties.get(fid,{}).items() if k not in ("enum","compare")}
++        properties[fid] = meta | index.requirements.get(fid,{})
+     for fid,meta in properties.items():
+         col = index.objects[fid]
+         for name in physical(col.owner):
+@@ -473,6 +507,9 @@ def ob_views(graph,bindings,doc,coverage,reasons,ledger,critical):
+                 ledger[base.id] = dict(kind=base.kind,unmentioned={
+                     f:sorted(items.keys()-index.properties.get(f,{}).keys()) for f,items in index.observed.items()
+                     if index.objects[f].owner==base.sources[0]})
++            if index.domains:
++                ledger.setdefault(base.id,dict(kind=base.kind))["domain_requires"] = {
++                    f:sorted(items) for f,items in index.requirements.items() if index.objects[f].owner==base.sources[0]}
+         for projection in projected_views:
+             if not base or keys!=projection.k:
+                 cols = [field(name,index.column(k)) for k in projection.k]
+@@ -899,6 +936,10 @@ def burr_views(graph,model,coverage,reasons):
+         elif v.kind=="SAME_ROW_RELATION" and (plan:=index.fact(v,"LOGICAL_ENDPOINTS")):
+             if same_row(v,parent,tag,plan):
+                 state = Loss.RENAMED
++        elif v.id in index.presence_views:
++            # Replacing the data property would suppress lexical empties and
++            # future codes. This adapter has no additive applicability metadata.
++            state,reason = Loss.STRUCTURAL_LOSS,"empirical presence retained in native IR"
+         elif v.kind in ("CONDITIONAL_ROLE","CONDITIONAL_ATTRIBUTE"):
+             roles = dict(v.roles)
+             f,val = index.guard(v)
+diff --git a/witnessgraph/config.py b/witnessgraph/config.py
+index 5ccb0cb..5c13890 100644
+--- a/witnessgraph/config.py
++++ b/witnessgraph/config.py
+@@ -11,8 +11,24 @@ def joint_roles():
+     return v15("JOINT") and v15("E") and v15("A1") and not v15("B")
+ 
+ 
++domain_flags = ("DOMAIN","LOCAL","SHARE","PERMUTE")
++
++
++def domain_stage():
++    """Only the sequential E+A1+A2 control admits the nested domain experiment."""
++    if (not all(v15(k) for k in ("DOMAIN","E","A1","A2"))
++            or any(v15(k) for k in ("JOINT","B","TUPLE","DISCOVERY"))):
++        return None
++    if not v15("LOCAL"):
++        return "P"
++    if not v15("SHARE"):
++        return "L"
++    return "N" if v15("PERMUTE") else "S"
++
++
+ WG_SPEC_VERSION = "WG-SPEC-1.3-Core"
+-FEATURES = tuple(f for f in ("E","A1","A2","B","STRUCTURAL","FIELDS","JOINT","FIXED_ROLES","DISCOVERY","TUPLE") if v15(f))
++FEATURES = tuple(f for f in ("E","A1","A2","B","STRUCTURAL","FIELDS","JOINT","FIXED_ROLES","DISCOVERY","TUPLE",
++                             *domain_flags) if v15(f))
+ SCHEMA_VERSION = "contract-ir-1.5+" + "+".join(FEATURES) if FEATURES else "contract-ir-1"
+ GRAMMAR_VERSION = "finite-1.3"
+ SOLVER_VERSION = "cegis-1"
+diff --git a/witnessgraph/runtime/snapshot.py b/witnessgraph/runtime/snapshot.py
+index f0bb719..4c35287 100644
+--- a/witnessgraph/runtime/snapshot.py
++++ b/witnessgraph/runtime/snapshot.py
+@@ -11,7 +11,7 @@ if os.name != "nt":
+     from fcntl import flock, LOCK_EX
+ 
+ from ..canonical import canonical_json, digest
+-from ..config import EXECUTOR_CONFIG, REVISION, v15
++from ..config import EXECUTOR_CONFIG, REVISION, domain_flags, v15
+ from ..ir import ConflictClause, Stage, Snapshot, make
+ from ..registry import file_hash
+ from .gates import Gates, NativeGraph, require
+@@ -170,7 +170,8 @@ class SnapshotStore:
+             stage = transition(stage, Stage.PROJECTED)
+             fault(stage)
+             gates.current = "G9"
+-            features = [k for k in ("E","FIELDS","A1","A2","B","STRUCTURAL","JOINT","FIXED_ROLES","DISCOVERY","TUPLE") if v15(k)]
++            features = [k for k in ("E","FIELDS","A1","A2","B","STRUCTURAL","JOINT","FIXED_ROLES","DISCOVERY","TUPLE",
++                                     *domain_flags) if v15(k)]
+             gates.record("G9", {"revision": REVISION, "invalidated": sorted(invalidated),"v15":features})
+             hashes = {"patch.json":native_hash,
+                       "executor_config.json":_write(path/"executor_config.json",dict(EXECUTOR_CONFIG,v15=features),sync=False),

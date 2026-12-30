@@ -1,0 +1,72 @@
+{
+  "all": {
+    "docs": 837,
+    "n": 1200,
+    "correct": [
+      137,
+      138
+    ],
+    "macro": [
+      0.15969733174034248,
+      0.15870171246515333
+    ],
+    "delta_ci95": [
+      -0.00502092050209205,
+      0.0066555740432612314
+    ],
+    "wins": 7,
+    "losses": 6
+  },
+  "previous_docs": {
+    "docs": 440,
+    "n": 700,
+    "correct": [
+      61,
+      63
+    ],
+    "macro": [
+      0.1340909090909091,
+      0.13560606060606062
+    ],
+    "delta_ci95": [
+      -0.0045045045045045045,
+      0.011034482758620689
+    ],
+    "wins": 5,
+    "losses": 3
+  },
+  "other_docs": {
+    "docs": 397,
+    "n": 500,
+    "correct": [
+      76,
+      75
+    ],
+    "macro": [
+      0.18807724601175482,
+      0.18429890848026867
+    ],
+    "delta_ci95": [
+      -0.011673151750972763,
+      0.006160164271047228
+    ],
+    "wins": 2,
+    "losses": 3
+  },
+  "cost": {
+    "plain_seconds": 5069.160000000006,
+    "plain_prompt_tokens": 9442390,
+    "plain_completion_tokens": 15318,
+    "wg_seconds": 5085.399999999991,
+    "wg_prompt_tokens": 9848271,
+    "wg_completion_tokens": 15427
+  },
+  "invalid": {
+    "plain": 3
+  },
+  "build_seconds": 14623.801,
+  "fallback": 0,
+  "transport": 0,
+  "build_calls": 7859,
+  "with_links": 837
+}

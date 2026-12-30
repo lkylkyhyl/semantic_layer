@@ -1,0 +1,28 @@
+{
+  "status": "verified",
+  "commit": "466fb489a1d824fd28f21c53c957132d8d8ce5be",
+  "builds": 628,
+  "pytest_isolated": 1291,
+  "full_replay_matches": 314,
+  "burr_rescored": 232,
+  "ob_reused": 380,
+  "ob_rescored": 16,
+  "initial_batch_status": "check_failures",
+  "note": "All 8 build jobs passed. First test run hit thread quota; full suite reran on same revision in isolated unit. Fixed collector argv and re-ran score aggregation independently.",
+  "sha256": {
+    "burr_changes.csv": "b6a07151ff3364f68a785d25b43ded436c708b24e7cdb4fa80f78add38a38914",
+    "ob_paired.csv": "ba726b6c6846a01e8105c2ad1bb24c75e7f15507fb49d95b1d0f2c6efe57bf5d",
+    "impact.csv": "67636be6effa5310440560f944c39709d71174700e3ff92a0a1e39761af1484d",
+    "activity.csv": "d98e890f9ed4dbf88dbbd3c35f660e0a39801d6c38916c1b236be640acb92f92",
+    "summary.csv": "dcf91fc6c5b146975a96e7b8c89b8c8f111012754dc75c66557f40bf4addbbf4",
+    "burr_paired.csv": "7747a32ad15aa5e6199fe608d1fc5cb153ccb28a701e7a018e0415703bde6cf2",
+    "selected_changes.csv": "7119349c1bc2cbedf3348f901ebb583f542154b2c596aaeea90c1ed3a3ebf243",
+    "contrasts.csv": "f97d5cf1d33b65657ef96e04c95f8d7d5c9a6b91d202cf0b8a9d25456f370633",
+    "ob_changes.csv": "0005d92e02376a4ba97120fac7a9fb4d543d66f528b2ec44c020cc2e20dab661",
+    "stability.csv": "cd08e4634ffac9ae4178dd056b1c1ae6335014bda891b5205ede6174b2ecdbe0",
+    "discovery_evidence.csv": "a0ff1a3000b31e62467cde9e20f9616c9831457ac887c600a4761d4912f8501c",
+    "tests-isolated.log": "3f488edb06a8f9dbfe33565ca297cd026fd9ee5bd0de30c07c380052b1c8849e",
+    "funnel.csv": "5e6828e6e15bebe5507e2b8906d6820513d3d7855748ee803c7f97bc0ac60a28",
+    "rescore.log": "516c7a49b3768ae4e19fad1df57bc20bd3ea3b389b18ecad6368e2a1a9026881"
+  }
+}

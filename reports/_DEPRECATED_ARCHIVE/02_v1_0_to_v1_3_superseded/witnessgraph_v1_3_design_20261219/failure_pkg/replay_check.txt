@@ -1,0 +1,10 @@
+Identical per-lake measure records, candidate lists and L0 selections for K=8 and K=32: 99
+Measured calls, join candidates: 6742 2091
+Non-OFF options per slot: [(1, 942), (2, 230), (3, 85), (4, 35), (5, 32), (6, 14), (7, 6), (8, 1)] slots: 1345
+all 99 {'probed': 0.6896739, 'domain8': 0.6535433, 'domain32': 0.6535433, 'tp': 0.5678262}
+pre-domain loss share 0.8016605725894027
+bi+fda 93 {'probed': 0.7276241, 'domain8': 0.6891683, 'domain32': 0.6891683, 'tp': 0.5992053}
+pre-domain loss share 0.7755383497883952
+krama 6 {'probed': 0.1014457, 'domain8': 0.1013548, 'domain32': 0.1013548, 'tp': 0.0814496}
+pre-domain loss share 0.9783297590967148
+No change to published Auto outputs was attempted.

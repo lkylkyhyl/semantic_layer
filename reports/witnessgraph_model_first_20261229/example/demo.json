@@ -1,0 +1,48 @@
+{
+  "simulated": true,
+  "cases": [
+    {
+      "case": "correct",
+      "relation": "visits.site_id -> sites.site_id",
+      "name_matches": {
+        "sites.site_id": "7/7",
+        "sites.legacy_id": "0/7"
+      },
+      "reason": "ATTRIBUTE_AGREEMENT",
+      "status": "DELIVERED",
+      "exported": true,
+      "counts": {
+        "S0": 2,
+        "S1": 1,
+        "S2": 1,
+        "S3": 1,
+        "S4": 1,
+        "S5": 1
+      }
+    },
+    {
+      "case": "wrong_only",
+      "relation": "visits.site_id -> sites.legacy_id",
+      "name_matches": {
+        "sites.site_id": "7/7",
+        "sites.legacy_id": "0/7"
+      },
+      "reason": "WINNER_NOT_PROPOSED",
+      "status": "PENDING",
+      "exported": false,
+      "counts": null
+    },
+    {
+      "case": "ambiguous",
+      "relation": "visits.site_id -> sites.site_id",
+      "name_matches": {
+        "sites.site_id": "7/7",
+        "sites.legacy_id": "7/7"
+      },
+      "reason": "TIED_SUPPORT",
+      "status": "PENDING",
+      "exported": false,
+      "counts": null
+    }
+  ]
+}

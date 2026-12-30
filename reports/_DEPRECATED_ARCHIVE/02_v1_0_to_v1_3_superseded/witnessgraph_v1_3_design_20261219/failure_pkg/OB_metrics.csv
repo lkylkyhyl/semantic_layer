@@ -1,0 +1,460 @@
+﻿unit,op,fields,field_count,stage
+bi-bench/101102807,SUM,sales transactions.csv.sales_qty,1,other
+bi-bench/101102807,COUNT,sales transactions.csv.csv_row,1,missing_field
+bi-bench/101102807,SUM,sales transactions.csv.cost_price,1,other
+bi-bench/101102807,SUM,sales transactions.csv.norm_sales_amount | sales transactions.csv.profit_margin,2,multifield
+bi-bench/101102807,SUM,sales transactions.csv.profit_margin,1,other
+bi-bench/101102807,SUM,sales transactions.csv.norm_sales_amount,1,other
+bi-bench/101248502,AVG,hapiscore_whr.csv.Value,1,other
+bi-bench/101248502,COUNT,wn_bothhouses_c.csv.Value | wn_bothhouses_c.csv.country,2,missing_field
+bi-bench/101248502,AVG,wn_bothhouses_c.csv.Value,1,missing_field
+bi-bench/103098579,COUNT,Sales.csv.SalesOrderNumber,1,other
+bi-bench/103098579,COUNT,Sales.csv.CustomerKey,1,other
+bi-bench/103098579,SUM,Sales.csv.SalesAmount | Sales.csv.TotalProductCost,2,multifield
+bi-bench/103098579,SUM,Sales.csv.OrderQuantity,1,hit
+bi-bench/103098579,SUM,Sales.csv.TotalProductCost,1,hit
+bi-bench/103098579,SUM,Sales.csv.TaxAmt,1,other
+bi-bench/103098579,SUM,Budget.csv.BudgetAmount,1,missing_field
+bi-bench/103098579,SUM,Sales.csv.Total Sales Amount,1,other
+bi-bench/103098579,SUM,Sales.csv.SalesAmount,1,hit
+bi-bench/103904845,SUM,#StorageContainerContentIndex.csv.Size,1,other
+bi-bench/103904845,COUNT,EmailOpened.csv.Id,1,other
+bi-bench/103904845,COUNT,EmailOpened.csv.ContactId,1,other
+bi-bench/103904845,COUNT,EmailBlocked.csv.Id,1,other
+bi-bench/103904845,COUNT,&DateTable.csv.Datestamp,1,other
+bi-bench/103904845,COUNT,EmailClicked.csv.Id,1,other
+bi-bench/103904845,COUNT,#StorageContainerContentIndex.csv.Name,1,other
+bi-bench/103904845,COUNT,EmailSent.csv.Id,1,other
+bi-bench/103904845,COUNT,EmailForwarded.csv.Id,1,other
+bi-bench/103904845,COUNT,EmailHardBounced.csv.Id,1,other
+bi-bench/106024162,SUM,FinData.csv.Type | FinData.csv.Value,2,missing_field
+bi-bench/106937217,COUNT,Stations.csv.Station Name,1,other
+bi-bench/106937217,SUM,Non-interchance passengers 2017-18.csv.Passengers,1,missing_field
+bi-bench/107157327,COUNT,TCS DATA.csv.Date,1,other
+bi-bench/107157327,MAX,TCS DATA.csv.Highest,1,outside_ops
+bi-bench/107157327,MAX,TCS DATA.csv.Close,1,outside_ops
+bi-bench/107157327,AVG,TCS DATA.csv.Adj Close,1,other
+bi-bench/107157327,MIN,TCS DATA.csv.Lowest,1,outside_ops
+bi-bench/107157327,AVG,TCS DATA.csv.Close,1,other
+bi-bench/107157327,COUNT,TCS DATA.csv.Date | TCS DATA.csv.Volume,2,multifield
+bi-bench/107157327,MIN,TCS DATA.csv.Close,1,outside_ops
+bi-bench/107157327,SUM,TCS DATA.csv.Volume,1,hit
+bi-bench/107951886,COUNT,Countries to Continent Mapping.csv.Country,1,other
+bi-bench/107951886,COUNT,Human Development Index.csv.HDI,1,missing_field
+bi-bench/107951886,AVG,Human Development Index.csv.HDI,1,missing_field
+bi-bench/108449512,SUM,LEOKA_Assignment Activity.csv.Counts | LEOKA_Assignment Activity.csv.Type,2,multifield
+bi-bench/108449512,COUNT,HateCrime.csv.INCIDENT_ID,1,other
+bi-bench/108449512,SUM,Cargo Theft.csv.property_type | Cargo Theft.csv.recovered_value,2,multifield
+bi-bench/108449512,SUM,Cargo Theft.csv.property_type | Cargo Theft.csv.stolen_value,2,multifield
+bi-bench/108449512,SUM,Police Employee Data.csv.Employee_Count,1,missing_field
+bi-bench/108574001,SUM,Sales.csv.Revenue,1,hit
+bi-bench/108574001,COUNT,Sales.csv.csv_row,1,missing_field
+bi-bench/108574001,SUM,Sales.csv.Units,1,hit
+bi-bench/108880206,SUM,Inventory.csv.Quantity_Available_Eaches,1,hit
+bi-bench/108880206,SUM,Average Units.csv.Value,1,missing_field
+bi-bench/108880206,COUNT,Inventory.csv.Lot_Number,1,other
+bi-bench/109267352,SUM,Component Inventory.csv.Qty in Stock,1,other
+bi-bench/109267352,SUM,Production Plan.csv.Value,1,missing_field
+bi-bench/110371958,SUM,Order_Details.csv.Quantity,1,hit
+bi-bench/110371958,COUNT,Orders.csv.OrderID,1,other
+bi-bench/110371958,COUNT,Orders.csv.CustomerID,1,other
+bi-bench/110371958,SUM,Orders.csv.Freight,1,other
+bi-bench/110371958,SUM,Order_Details.csv.Tot sales,1,hit
+bi-bench/111676720,COUNT,Transformed Table.csv.Patient ID,1,other
+bi-bench/111676720,AVG,Transformed Table.csv.Current DispDATE | Transformed Table.csv.Previous Script date,2,multifield
+bi-bench/111676720,COUNT,Transformed Table.csv.Index,1,other
+bi-bench/113826403,SUM,Operations.csv.Planned Cost,1,hit
+bi-bench/113826403,SUM,Sales.csv.Cost of goods | Sales.csv.Quantity,2,multifield
+bi-bench/113826403,COUNT,Sales.csv.Receipt Number,1,other
+bi-bench/113826403,SUM,Sales.csv.Price $/each | Sales.csv.Quantity,2,multifield
+bi-bench/113826403,SUM,Operations.csv.Actual Cost,1,hit
+bi-bench/113826403,SUM,Sales.csv.Quantity,1,hit
+bi-bench/113826403,COUNT,dimCustomers.csv.Customer | dimCustomers.csv.CustomerID,2,multifield
+bi-bench/113826403,SUM,SalesPlan.csv.SalesPlan,1,missing_field
+bi-bench/113826403,SUM,OPEX.csv.OPEX,1,other
+bi-bench/113826403,SUM,Sales.csv.Cost of goods | Sales.csv.Price $/each | Sales.csv.Quantity,3,multifield
+bi-bench/113826403,SUM,Purchases.csv.Cost Price | Purchases.csv.Quantity,2,multifield
+bi-bench/119569203-1,SUM,Fact_Returns.csv.ReturnQuantity,1,other
+bi-bench/119569203-1,SUM,Fact_Sales.csv.Units | Lookup_Product.csv.ProductCost | Lookup_Product.csv.ProductPrice,3,multifield
+bi-bench/119569203-1,SUM,Fact_Sales.csv.Units | Lookup_Product.csv.ProductCost,2,multifield
+bi-bench/119569203-1,COUNT,Fact_Sales.csv.CustomerID,1,other
+bi-bench/119569203-1,SUM,Fact_Sales.csv.Units | Lookup_Product.csv.ProductPrice,2,multifield
+bi-bench/119569203-1,SUM,Fact_Sales.csv.Units,1,hit
+bi-bench/119569203-1,COUNT,Fact_Sales.csv.Order Number,1,other
+bi-bench/120119190,SUM,FactInternetSales.csv.SalesAmount,1,other
+bi-bench/120119190,SUM,FactInternetSales.csv.TotalProductCost,1,other
+bi-bench/120119190,COUNT,FactInternetSales.csv.SalesOrderNumber,1,other
+bi-bench/120119190,COUNT,FactInternetSales.csv.SalesOrderLineNumber,1,other
+bi-bench/120119190,SUM,FactProductInventory.csv.Units Movement,1,hit
+bi-bench/120119190,SUM,FactInternetSales.csv.SalesAmount | FactInternetSales.csv.TotalProductCost,2,multifield
+bi-bench/120119190,SUM,FactInternetSales.csv.OrderQuantity,1,hit
+bi-bench/120507295,SUM,BitData.csv.Drilled Interval (m),1,other
+bi-bench/120507295,SUM,FluidVolume.csv.FormationLoss bbl,1,other
+bi-bench/120507295,SUM,ForecastTBD.csv.ForecastHrs,1,other
+bi-bench/120507295,AVG,Rheology.csv.MudWeight pcf,1,hit
+bi-bench/120507295,SUM,FluidVolume.csv.MudMade bbl,1,other
+bi-bench/120507295,SUM,MudMaterialConsumption.csv.Consumptions,1,missing_field
+bi-bench/120507295,SUM,BitData.csv.ActualDrlgTime,1,other
+bi-bench/120507295,COUNT,BitData.csv.RunNo,1,other
+bi-bench/120507295,SUM,TBD.csv.Hours,1,missing_field
+bi-bench/121745354-1,AVG,WomenHealth.csv.age,1,hit
+bi-bench/121745354-1,COUNT,Leaderboard.csv.authorId,1,other
+bi-bench/121745354-1,COUNT,DataProfile.csv.Value (c),1,missing_field
+bi-bench/121745354-1,COUNT,WomenHealth.csv.patientID,1,other
+bi-bench/121745354-1,MAX,Leaderboard.csv.Private Score,1,outside_ops
+bi-bench/121745354,AVG,WomenHealth.csv.age,1,hit
+bi-bench/121745354,COUNT,Leaderboard.csv.authorId,1,other
+bi-bench/121745354,COUNT,WomenHealth.csv.patientID,1,other
+bi-bench/121745354,COUNT,Locations.csv.locationid,1,other
+bi-bench/121963756,COUNT,Transactions.csv.transaction_id,1,other
+bi-bench/121963756,SUM,Transactions.csv.list_price,1,other
+bi-bench/121963756,SUM,Transactions.csv.list_price | Transactions.csv.standard_cost,2,multifield
+bi-bench/121963756,COUNT,CustomerDemographic.csv.customer_id,1,other
+bi-bench/122000300,AVG,Enrollment.csv.Enrollment,1,missing_field
+bi-bench/122000300,COUNT,Enrollment.csv.ID,1,other
+bi-bench/122000300,COUNT,CollegeInfo.csv.Institution_ID,1,other
+bi-bench/122000300,SUM,Enrollment.csv.Enrollment,1,missing_field
+bi-bench/123469601,SUM,Data.csv.Deaths,1,missing_field
+bi-bench/123469601,SUM,Data.csv.Total Added,1,missing_field
+bi-bench/123469601,SUM,Data.csv.Recovered Added,1,missing_field
+bi-bench/123469601,SUM,Data.csv.Total,1,missing_field
+bi-bench/123469601,SUM,Data.csv.Active,1,missing_field
+bi-bench/123469601,SUM,Data.csv.Deaths Added,1,missing_field
+bi-bench/131131207,SUM,Order Details.csv.Quantity,1,missing_field
+bi-bench/131131207,COUNT,Customer Feedback.csv.Feedback,1,other
+bi-bench/131131207,COUNT,Orders.csv.Order ID,1,other
+bi-bench/131131207,SUM,Orders.csv.Total Payment,1,hit
+bi-bench/132725207,SUM,Sales.csv.Revenue,1,hit
+bi-bench/132725207,COUNT,Sales.csv.csv_row,1,missing_field
+bi-bench/132725207,SUM,Sales.csv.Revenue | Sales.csv.Units,2,multifield
+bi-bench/132725207,SUM,Sales.csv.Units,1,hit
+bi-bench/132844915,SUM,Sales.csv.Total Product Cost,1,other
+bi-bench/132844915,SUM,Sales.csv.Sales,1,other
+bi-bench/132844915,COUNT,Sales Order.csv.Sales Order,1,other
+bi-bench/132844915,SUM,Sales.csv.Total Profit,1,other
+bi-bench/132844915,SUM,Sales.csv.Order Quantity,1,hit
+bi-bench/132844915,SUM,Sales Order.csv.Channel | Sales.csv.Sales,2,multifield
+bi-bench/132844915,COUNT+SUM,Sales.csv.Sales | Sales.csv.SalesOrderLineKey,2,multifield
+bi-bench/132844915,COUNT,Sales.csv.Sales | Sales.csv.SalesOrderLineKey,2,multifield
+bi-bench/135177634,SUM,Purchase.csv.Quantity,1,hit
+bi-bench/135177634,COUNT,Purchase.csv.PurchaseId,1,other
+bi-bench/135177634,COUNT,POS.csv.CentreId,1,other
+bi-bench/135177634,SUM,Purchase.csv.Price | Purchase.csv.Quantity,2,multifield
+bi-bench/136224686,COUNT,FactSales.csv.OrderNumber,1,other
+bi-bench/136224686,SUM,FactSales.csv.Order Quantity | FactSales.csv.Unit Cost,2,multifield
+bi-bench/136224686,SUM,FactSales.csv.Revenue,1,hit
+bi-bench/136224686,SUM,FactSales.csv.Order Quantity | FactSales.csv.Revenue | FactSales.csv.Unit Cost,3,multifield
+bi-bench/136224686,COUNT,Store Locations Sheet.csv._StoreID,1,other
+bi-bench/136224686,SUM,FactSales.csv.Order Quantity,1,hit
+bi-bench/138368400,SUM,Sales.csv.Status,1,other
+bi-bench/138368400,SUM,Sales.csv.Amount,1,hit
+bi-bench/138368400,COUNT,Sales.csv.ID,1,other
+bi-bench/138368400,SUM,Sales.csv.Unit,1,other
+bi-bench/138368400,SUM,Sales.csv.Amount | Sales.csv.Status,2,multifield
+bi-bench/138548946,COUNT,Questionnaire Results.csv.StudentID,1,hit
+bi-bench/138548946,AVG,Questionnaire Results.csv.Answer,1,missing_field
+bi-bench/138548946,COUNT,Questionnaire Results.csv.Answer,1,missing_field
+bi-bench/138743598,COUNT,Trainer.csv.TrainerID,1,other
+bi-bench/138743598,SUM,SponsPayments.csv.Sum,1,other
+bi-bench/138743598,COUNT,Competitions.csv.DisqID,1,other
+bi-bench/138743598,COUNT,Swimmer.csv.SwimmerID,1,other
+bi-bench/138743598,COUNT,Competitions.csv.SwimmerId,1,hit
+bi-bench/138743598,COUNT,Competitions.csv.CompID,1,other
+bi-bench/142885391,SUM,orders.csv.price,1,other
+bi-bench/142885391,SUM,warehouse.csv.quantity,1,other
+bi-bench/142885391,SUM,orders.csv.koszt zamówienia,1,other
+bi-bench/142885391,COUNT,orders.csv.order_id,1,other
+bi-bench/142885391,SUM,orders.csv.koszt zamówienia | orders.csv.price,2,multifield
+bi-bench/143360930,SUM,Population.csv.Value,1,missing_field
+bi-bench/143360930,COUNT,US States.csv.state_abbreviation,1,other
+bi-bench/143360930,SUM,GDP.csv.Value,1,missing_field
+bi-bench/144879316,SUM,Sales.csv.Revenue,1,hit
+bi-bench/144879316,COUNT,Sales.csv.csv_row,1,missing_field
+bi-bench/144879316,SUM,Sales.csv.Revenue | Sales.csv.Units,2,multifield
+bi-bench/144879316,SUM,Sales.csv.Units,1,hit
+bi-bench/147349705,SUM,Sales transactions.csv.Cost_Price,1,other
+bi-bench/147349705,COUNT,Sales transactions.csv.csv_row,1,missing_field
+bi-bench/147349705,SUM,Sales transactions.csv.Profit_Margin,1,other
+bi-bench/147349705,SUM,Sales transactions.csv.norm_sales_amount,1,other
+bi-bench/147349705,SUM,Sales transactions.csv.sales_qty,1,other
+bi-bench/147349705,SUM,Sales transactions.csv.Profit_Margin | Sales transactions.csv.norm_sales_amount,2,multifield
+bi-bench/147354242,SUM,Required Bay.csv.Value,1,missing_field
+bi-bench/147354242,COUNT,pdlTest.csv.TestID,1,hit
+bi-bench/147354242,COUNT,Calculated Table.csv.Index,1,other
+bi-bench/148631860,SUM,Sales.csv.Revenue,1,hit
+bi-bench/148631860,COUNT,Sales.csv.csv_row,1,missing_field
+bi-bench/148631860,SUM,Sales.csv.Revenue | Sales.csv.Units,2,multifield
+bi-bench/148631860,SUM,Sales.csv.Units,1,hit
+bi-bench/149483118,AVG,Background information.csv.age,1,hit
+bi-bench/149483118,SUM,q802_Score Sentiment.csv.Points,1,other
+bi-bench/149483118,AVG,Salary analysis.csv.Salary,1,other
+bi-bench/149483118,SUM,Response.csv.Score,1,missing_field
+bi-bench/149483118,COUNT,Response.csv.Score,1,missing_field
+bi-bench/149483118,COUNT,q802_Survey.csv.responseID_primary key_cleaned,1,other
+bi-bench/149483118,MEDIAN,Salary analysis.csv.Salary,1,outside_ops
+bi-bench/149612320,SUM,Attendance.csv.No. of classes attended,1,other
+bi-bench/149612320,COUNT,Students.csv.Student ID,1,other
+bi-bench/149612320,SUM,Attendance.csv.No. of classes attended | Attendance.csv.Total number of classes,2,missing_field
+bi-bench/149612320,SUM,Attendance.csv.Total number of classes,1,missing_field
+bi-bench/149612320,AVG,CSE Performance.csv.Pointer,1,other
+bi-bench/151056735,SUM,Actuals.csv.Sales,1,hit
+bi-bench/151056735,SUM,Plan.csv.Budget Sales,1,hit
+bi-bench/151056735,SUM,Plan.csv.Forecast Sales,1,hit
+bi-bench/151159190,SUM,retail_dw_test vbi_factonlinesales.csv.SalesAmount,1,missing_field
+bi-bench/151159190,SUM,retail_dw_test vbi_factonlinesales.csv.TotalCost,1,missing_field
+bi-bench/151159190,SUM,retail_dw_test vbi_factonlinesales.csv.SalesQuantity,1,missing_field
+bi-bench/151159190,COUNT,retail_dw_test vbi_factonlinesales.csv.CustomerSK,1,missing_field
+bi-bench/151159190,COUNT,retail_dw_test vbi_factonlinesales.csv.SalesOrderNumber,1,missing_field
+bi-bench/151159190,COUNT,retail_dw_test vbi_factonlinesales.csv.SalesOrderLineNumber,1,missing_field
+bi-bench/157434690,COUNT,Sales.csv.OrderNumber,1,other
+bi-bench/157434690,SUM,Sales.csv.Total Revenue,1,other
+bi-bench/157434690,SUM,Sales.csv.Order Quantity,1,hit
+bi-bench/157434690,SUM,Sales.csv.Order Quantity | Sales.csv.Total Unit Cost,2,multifield
+bi-bench/157434690,SUM,Sales.csv.Order Quantity | Sales.csv.Total Revenue | Sales.csv.Total Unit Cost,3,multifield
+bi-bench/157709950,SUM,FACT_STATISTICS.csv.population,1,other
+bi-bench/157709950,SUM,FACT_STATISTICS.csv.population | FACT_STATISTICS.csv.suicides_no,2,multifield
+bi-bench/157709950,SUM,FACT_STATISTICS.csv.suicides_no,1,other
+bi-bench/157709950,SUM,FACT_GDP.csv.gdp_for_year ($),1,missing_field
+bi-bench/159612708,COUNT,Story_ChangeRecords_Limited.csv.history_ID,1,other
+bi-bench/159612708,SUM,StoryXSprintData.csv.Committed Points,1,other
+bi-bench/159612708,AVG,TimeSPtoIP.csv.DaysToIP,1,other
+bi-bench/159612708,SUM,StoryXSprintData.csv.Sprint Completed Story Points,1,other
+bi-bench/159612708,COUNT,All Story Data.csv.Resolution Date,1,other
+bi-bench/159612708,COUNT,All Story Data.csv.DW Unique Issue ID,1,other
+bi-bench/159612708,COUNT,Story_ChangeRecords_Limited.csv.field_name | Story_ChangeRecords_Limited.csv.jira_issue_dwkey | Story_ChangeRecords_Limited.csv.source_created_dt_history,3,multifield
+bi-bench/159612708,SUM,All Story Data.csv.Story Points,1,other
+bi-bench/160743148,SUM,Sales.csv.Quantity,1,hit
+bi-bench/160743148,COUNT,Sales.csv.Customer ID,1,other
+bi-bench/160743148,SUM,Products.csv.Current Price | Sales.csv.Quantity,2,multifield
+bi-bench/160743148,COUNT,Sales.csv.Order ID,1,other
+bi-bench/160743148,SUM,Products.csv.Cost | Products.csv.Current Price | Sales.csv.Quantity,3,multifield
+bi-bench/160743148,SUM,Products.csv.Cost | Sales.csv.Quantity,2,multifield
+bi-bench/162096458,COUNT,QuizResponses.csv.QRespID,1,other
+bi-bench/162096458,COUNT,Q&A.csv.QAGUID,1,other
+bi-bench/162096458,COUNT,Teams.csv.TeamID,1,other
+bi-bench/162096458,SUM,QuizResponses.csv.Points,1,other
+bi-bench/162096458,COUNT,Submitted Answer.csv.SubAnsGUID,1,other
+bi-bench/162096458,SUM,Submitted Answer.csv.Points Received,1,other
+bi-bench/162319649,AVG,Sales.csv.Profit,1,other
+bi-bench/162319649,SUM,Sales.csv.Sales,1,hit
+bi-bench/162319649,SUM,Sales.csv.Quantity,1,hit
+bi-bench/162319649,SUM,Sales.csv.Profit,1,hit
+bi-bench/162319649,COUNT,Sales.csv.Customer ID,1,other
+bi-bench/162319649,COUNT,Sales.csv.Row ID,1,other
+bi-bench/162319649,SUM,Sales.csv.Profit | Sales.csv.Sales,2,multifield
+bi-bench/162319649,COUNT,Sales.csv.Order ID,1,other
+bi-bench/165790004,COUNT,Sales Orders.csv.OrderNumber,1,other
+bi-bench/165790004,SUM,Sales Orders.csv.Order Quantity,1,hit
+bi-bench/165790004,SUM,Sales Orders.csv.Line Total | Sales Orders.csv.Order Quantity | Sales Orders.csv.Total Unit Cost,3,multifield
+bi-bench/165790004,SUM,Sales Orders.csv.Order Quantity | Sales Orders.csv.Total Unit Cost,2,multifield
+bi-bench/165790004,SUM,Sales Orders.csv.Line Total,1,hit
+bi-bench/168073359,SUM,disability disability_rate.csv.number_disability,1,other
+bi-bench/168073359,COUNT,disability city.csv.id_city,1,other
+bi-bench/168584084,COUNT,match_team_rr.csv.match_key,1,other
+bi-bench/168584084,COUNT,ipl_matches.csv.Match_Key | ipl_matches.csv.Winner,2,multifield
+bi-bench/168584084,SUM,batting_details.csv.R,1,other
+bi-bench/168584084,COUNT,ipl_matches.csv.Match_Key,1,other
+bi-bench/168584084,SUM,ipl_matches.csv.is_winner,1,other
+bi-bench/169833271,COUNT,MEMBER.csv.MemberID,1,other
+bi-bench/169833271,COUNT,PAYMENT.csv.PayDate,1,other
+bi-bench/169833271,SUM,PAYMENT.csv.Amount,1,hit
+bi-bench/169833271,COUNT,REGISTRATION.csv.MemberID | REGISTRATION.csv.ScheduleCode | REGISTRATION.csv.StartDate | REGISTRATION.csv.TrainerID,4,multifield
+bi-bench/170685166,AVG,GDP.csv.Value,1,other
+bi-bench/170685166,AVG,Producer Price Index.csv.Value,1,other
+bi-bench/170685166,SUM,Durable Goods.csv.Value,1,other
+bi-bench/170685166,AVG,Industrial Production.csv.Value,1,other
+bi-bench/181749291-1,SUM,Hopkins.csv.recovered_base,1,other
+bi-bench/181749291-1,SUM,RKI.csv.infections_base,1,other
+bi-bench/181749291-1,SUM,ECDC.csv.deaths_base,1,other
+bi-bench/181749291-1,SUM,Hopkins.csv.deaths_base,1,other
+bi-bench/181749291-1,SUM,RKICounty.csv.infections_base,1,other
+bi-bench/181749291-1,SUM,ECDC.csv.infections_base,1,other
+bi-bench/181749291-1,SUM,RKI.csv.deaths_base,1,other
+bi-bench/181749291-1,SUM,RKICounty.csv.deaths_base,1,other
+bi-bench/181749291-1,SUM,Hopkins.csv.infections_base,1,other
+bi-bench/194321012,SUM,Sales.csv.Status | Sales.csv.Unit,2,multifield
+bi-bench/194321012,COUNT,Sales.csv.ID,1,other
+bi-bench/194321012,SUM,Sales.csv.Amount | Sales.csv.Status,2,multifield
+bi-bench/195439535-1,COUNT,FactAccidentCasualties.csv.SourceRowNumber,1,missing_field
+bi-bench/195439535-1,COUNT,FactAccidents.csv.AccidentKey,1,other
+bi-bench/195439535-1,SUM,FactAccidents.csv.NumberOfCasualties,1,other
+bi-bench/195439535-1,COUNT,FactAccidentVehicle.csv.SourceRowNumber,1,missing_field
+bi-bench/196073081,COUNT,tblPurchase.csv.PurchaseId,1,other
+bi-bench/196073081,SUM,tblPurchase.csv.Quantity,1,hit
+bi-bench/196073081,COUNT,tblCentre.csv.CentreId,1,other
+bi-bench/196073081,SUM,tblPurchase.csv.Price | tblPurchase.csv.Quantity,2,multifield
+bi-bench/226605615,MAX,Daily_Cases.csv.Daily_Total_Cases,1,missing_field
+bi-bench/226605615,MAX,Daily_Deaths.csv.Daily_Total_Deaths,1,missing_field
+bi-bench/226605615,SUM,time_series_covid19_recovered_global.csv.7/5/20,1,other
+bi-bench/226605615,MAX,Daily_Recovered.csv.Daily_Total_Recovered,1,missing_field
+bi-bench/226605615,SUM,time_series_covid19_deaths_global.csv.7/5/20,1,other
+bi-bench/226605615,SUM,time_series_covid19_confirmed_global.csv.7/5/20,1,other
+bi-bench/229334275,AVG,Table.csv.Value,1,other
+bi-bench/229334275,COUNT,Table (16).csv.ID,1,other
+bi-bench/229334275,SUM,Table (28).csv.Net Revenue,1,other
+bi-bench/229334275,COUNT,Table (29c).csv.Status,1,other
+bi-bench/229334275,SUM,wagons.csv.Net,1,other
+bi-bench/229334275,AVG,Table (4).csv.INVOICE AMOUNT,1,other
+bi-bench/229334275,AVG,Table (16).csv.Date Resolved | Table (16).csv.Submitted Date,2,multifield
+bi-bench/244046227,SUM,TransactionLines.csv.Debet,1,other
+bi-bench/244046227,COUNT,TransactionLines.csv.nr.1,1,other
+bi-bench/244046227,SUM,TransactionLines.csv.Credit,1,other
+bi-bench/244046227,SUM,OpeningBalanceLedgerLines.csv.Beginbalans,1,other
+bi-bench/244046227,COUNT,TransactionLines.csv.Source.Name | TransactionLines.csv.jrnID | TransactionLines.csv.nr,3,multifield
+bi-bench/244046227,SUM,TransactionLines.csv.Saldo,1,other
+bi-bench/253297541,COUNT,project_facts.csv.id,1,other
+bi-bench/253297541,SUM,project_facts.csv.net_num_units,1,hit
+bi-bench/253297541,SUM,project_facts.csv.num_market_rate_units,1,other
+bi-bench/253297541,AVG,calc_project_timeto_measures.csv.Value,1,other
+bi-bench/253297541,SUM,project_completed_unit_counts.csv.num_units_completed,1,hit
+bi-bench/253297541,SUM,project_facts.csv.synth_total_net_bmr,1,hit
+bi-bench/254342705,SUM,FARS_85_99.csv.FATALS,1,other
+bi-bench/254342705,SUM,airline-safety.csv.fatalities_00_14 | airline-safety.csv.fatalities_85_99,2,multifield
+bi-bench/254342705,COUNT,FARS_00_14.csv.ST_CASE,1,other
+bi-bench/254342705,SUM,Air Traffic.csv.ScheduledASMs (000) | Air Traffic.csv.ScheduledRPMs (000),2,multifield
+bi-bench/254342705,COUNT,FARS_85_99.csv.ST_CASE,1,other
+bi-bench/254342705,SUM,FARS_00_14.csv.FATALS,1,other
+bi-bench/254342705,SUM,airline-safety.csv.Incident_Summary,1,other
+bi-bench/254957695,SUM,ReturnAndExchange.csv.ReturnedQuantity,1,hit
+bi-bench/254957695,COUNT,Orders.csv.OrderID,1,hit
+bi-bench/254957695,SUM,OrderItems.csv.TotalDiscount,1,hit
+bi-bench/254957695,SUM,OrderItems.csv.TotalPrice,1,other
+bi-bench/254957695,SUM,Invoice.csv.BillingAmount,1,hit
+bi-bench/254957695,SUM,OrderItems.csv.Quantity,1,hit
+bi-bench/255513606,COUNT,WebpageActivities.csv.mktoId,1,hit
+bi-bench/255513606,COUNT,Leads.csv.id,1,other
+bi-bench/255513606,SUM,EmailActivities.csv.Activitytypeid,1,missing_field
+bi-bench/255513606,COUNT,ProgramActivities.csv.mktoId,1,hit
+bi-bench/273752476,COUNT,Call Input.csv.Source.Name | Call Input.csv.sentence | Call Input.csv.speaker | Call Input.csv.text,4,multifield
+bi-bench/273752476,COUNT,Call Category.csv.Source.Name,1,other
+bi-bench/273752476,COUNT,Call Input.csv.Source.Name,1,other
+bi-bench/277309008,COUNT,ADA.csv.symbol | BANX.csv.symbol | BCC.csv.symbol | BCH.csv.symbol | BCN.csv.symbol | BNB.csv.symbol | BSV.csv.symbol | BTC.csv.symbol | BTG.csv.symbol | BTS.csv.symbol | CRO.csv.symbol | Coin List.csv.symbol | DAO.csv.symbol | DASH.csv.symbol | DGD.csv.symbol | DOGE.csv.symbol | DOT.csv.symbol | EMC.csv.symbol | EOS.csv.symbol | ETC.csv.symbol | ETH.csv.symbol | FCT.csv.symbol | LINK.csv.symbol | LSK.csv.symbol | LTC.csv.symbol | MAID.csv.symbol | MIOTA.csv.symbol | Master.csv.symbol | NEO.csv.,40,missing_field
+bi-bench/277309008,COUNT,ADA.csv.buyDate | BANX.csv.buyDate | BCC.csv.buyDate | BCH.csv.buyDate | BCN.csv.buyDate | BNB.csv.buyDate | BSV.csv.buyDate | BTC.csv.buyDate | BTG.csv.buyDate | BTS.csv.buyDate | CRO.csv.buyDate | Coin List.csv.buyDate | DAO.csv.buyDate | DASH.csv.buyDate | DGD.csv.buyDate | DOGE.csv.buyDate | DOT.csv.buyDate | EMC.csv.buyDate | EOS.csv.buyDate | ETC.csv.buyDate | ETH.csv.buyDate | FCT.csv.buyDate | LINK.csv.buyDate | LSK.csv.buyDate | LTC.csv.buyDate | MAID.csv.buyDate | MIOTA.csv.buyDate | M,40,missing_field
+bi-bench/277309008,SUM,ADA.csv.buyAmount | BANX.csv.buyAmount | BCC.csv.buyAmount | BCH.csv.buyAmount | BCN.csv.buyAmount | BNB.csv.buyAmount | BSV.csv.buyAmount | BTC.csv.buyAmount | BTG.csv.buyAmount | BTS.csv.buyAmount | CRO.csv.buyAmount | Coin List.csv.buyAmount | DAO.csv.buyAmount | DASH.csv.buyAmount | DGD.csv.buyAmount | DOGE.csv.buyAmount | DOT.csv.buyAmount | EMC.csv.buyAmount | EOS.csv.buyAmount | ETC.csv.buyAmount | ETH.csv.buyAmount | FCT.csv.buyAmount | LINK.csv.buyAmount | LSK.csv.buyAmount | LTC.csv.bu,40,missing_field
+bi-bench/277309008,SUM,ADA.csv.Sub Total Spend | BANX.csv.Sub Total Spend | BCC.csv.Sub Total Spend | BCH.csv.Sub Total Spend | BCN.csv.Sub Total Spend | BNB.csv.Sub Total Spend | BSV.csv.Sub Total Spend | BTC.csv.Sub Total Spend | BTG.csv.Sub Total Spend | BTS.csv.Sub Total Spend | CRO.csv.Sub Total Spend | Coin List.csv.Sub Total Spend | DAO.csv.Sub Total Spend | DASH.csv.Sub Total Spend | DGD.csv.Sub Total Spend | DOGE.csv.Sub Total Spend | DOT.csv.Sub Total Spend | EMC.csv.Sub Total Spend | EOS.csv.Sub Total Spend,40,missing_field
+bi-bench/280113507,SUM,CourseRegistration.csv.RegStatus | CourseRegistration.csv.RegStatusFlag,2,multifield
+bi-bench/280113507,COUNT,Professor.csv.ProfessorID,1,other
+bi-bench/280113507,COUNT,Student.csv.StudentID,1,other
+bi-bench/280113507,SUM,Grades.csv.Result,1,other
+bi-bench/280113507,AVG,Grades.csv.CGPA,1,other
+bi-bench/280113507,COUNT,CourseRegistration.csv.RegID,1,other
+bi-bench/280113507,COUNT,CourseCatalog.csv.CampusID | CourseCatalog.csv.CourseID,2,multifield
+bi-bench/293029633,SUM,Progress Report End.csv.CPUTime,1,missing_field
+bi-bench/293029633,COUNT,Progress Report End.csv.Index,1,other
+bi-bench/293029633,SUM,Progress Report End.csv.EventSubclass | Progress Report End.csv.IntegerData,2,missing_field
+bi-bench/293029633,SUM,Progress Report End.csv.Duration (ms),1,missing_field
+bi-bench/296511271,SUM,Table9.csv.Amount,1,hit
+bi-bench/296511271,SUM,Table7.csv.Value_Sold,1,other
+bi-bench/296511271,SUM,measure_data.csv.Quantity,1,other
+bi-bench/296511271,SUM,Table6.csv.Sales Demand,1,hit
+bi-bench/296511271,SUM,Table10.csv.Amount1,1,other
+bi-bench/296511271,SUM,Table25.csv.Hours,1,other
+bi-bench/296511271,SUM,Table19.csv.Sales,1,hit
+bi-bench/296511271,SUM,measure_data.csv.Import,1,other
+bi-bench/302735597,COUNT,Sales.csv.csv_row,1,missing_field
+bi-bench/302735597,SUM,Sales.csv.Amount,1,hit
+bi-bench/302735597,SUM,Sales.csv.Units,1,hit
+bi-bench/302735597,SUM,Sales.csv.Profit,1,hit
+bi-bench/302735597,COUNT,Sales.csv.CustomerID,1,other
+bi-bench/302735597,SUM,Budget.csv.Loai | Budget.csv.Value,2,missing_field
+bi-bench/302735597,SUM,Sales.csv.Amount | Sales.csv.Profit,2,multifield
+bi-bench/310643525,SUM,Fact_Sales.csv.ORDER_QUANTITY,1,missing_field
+bi-bench/310643525,SUM,Dim_Target.csv.Target,1,other
+bi-bench/310643525,SUM,Fact_Sales.csv.NET_REVENUE,1,missing_field
+bi-bench/310643525,SUM,Fact_Sales.csv.GROSS_SALES,1,missing_field
+bi-bench/310643525,COUNT,Fact_Sales.csv.ORDER_NUMBER,1,missing_field
+bi-bench/310701654,SUM,Repairs.csv.Repair Cost,1,missing_field
+bi-bench/310701654,SUM,Append1.csv.UnitSold,1,other
+bi-bench/310701654,AVG,Model per Year MSRP xlsx.csv.Price,1,hit
+bi-bench/310701654,COUNT,Repairs.csv.ModYear,1,other
+bi-bench/311026747,SUM,Attendance.csv.ExcusedAllDay,1,other
+bi-bench/311026747,COUNT,Students.csv.StudentID,1,other
+bi-bench/311026747,SUM,Attendance.csv.NumofTardies,1,other
+bi-bench/311026747,SUM,Attendance.csv.UnexcusedAllDay,1,other
+bi-bench/311026747,AVG,Students.csv.CumulativeGPA,1,other
+bi-bench/311026747,COUNT,Daily Incident.csv.IncidentID,1,other
+bi-bench/323781751,COUNT,Sales.csv.csv_row,1,missing_field
+bi-bench/323781751,COUNT,International Sales.csv.csv_row | Sales.csv.csv_row,2,missing_field
+bi-bench/323781751,SUM,Sales.csv.Units,1,missing_field
+bi-bench/323781751,SUM,International Sales.csv.Units | Sales.csv.Units,2,missing_field
+bi-bench/323781751,SUM,International Sales.csv.Revenue | Sales.csv.Revenue,2,missing_field
+bi-bench/323781751,SUM,Sales.csv.Revenue,1,missing_field
+bi-bench/329063214,SUM,FARS_85_99.csv.FATALS,1,other
+bi-bench/329063214,SUM,Available Seat Miles.csv.AvailableSeatMiles,1,missing_field
+bi-bench/329063214,COUNT,FARS_00_14.csv.ST_CASE,1,other
+bi-bench/329063214,SUM,airline-safety.csv.Fatality_Summary,1,other
+bi-bench/329063214,SUM,Air Traffic.csv.ScheduledASMs (000) | Air Traffic.csv.ScheduledRPMs (000),2,multifield
+bi-bench/329063214,SUM,Air Accidents.csv.Nb of Crashes,1,other
+bi-bench/329063214,COUNT,FARS_85_99.csv.ST_CASE,1,other
+bi-bench/329063214,SUM,FARS_00_14.csv.FATALS,1,other
+bi-bench/338938979,SUM,Population.csv.Total population,1,other
+bi-bench/338938979,AVG,Economics.csv.Total Income per Person,1,missing_field
+bi-bench/338938979,COUNT,Towns.csv.id,1,other
+bi-bench/338938979,AVG,Economics.csv.Disposable Income per Person,1,missing_field
+bi-bench/365351831,SUM,Annual Revenue.csv.Attribute | Annual Revenue.csv.Revenue,2,missing_field
+bi-bench/365351831,COUNT,Revenue Item Categories.csv.Revenue Item,1,other
+bi-bench/481604864,SUM,coronavirus-deaths_latest.csv.Area type | coronavirus-deaths_latest.csv.Daily change in deaths,2,multifield
+bi-bench/481604864,SUM,Registrations - All data.csv.DeathCause | Registrations - All data.csv.Geo | Registrations - All data.csv.NumDeath,3,multifield
+bi-bench/481604864,SUM,Occurrences - All data.csv.DeathCause | Occurrences - All data.csv.Geo | Occurrences - All data.csv.NumDeath,3,multifield
+bi-bench/514950901,SUM,P&L.csv.EBITDA | P&L.csv.Total Operating Revenues,2,missing_field
+bi-bench/514950901,SUM,P&L.csv.EBITDA,1,missing_field
+bi-bench/514950901,AVG,BSE.csv.Close,1,other
+bi-bench/514950901,SUM,P&L.csv.PAT,1,missing_field
+bi-bench/514950901,SUM,P&L.csv.Total Operating Revenues,1,missing_field
+bi-bench/543577582,SUM,Balance Sheet.csv.Total Assets,1,missing_field
+bi-bench/543577582,AVG,STOCK_PRICE_DATA.csv.Close,1,other
+bi-bench/543577582,SUM,Income Statement.csv.Net Income,1,missing_field
+bi-bench/543577582,SUM,Income Statement.csv.Revenue,1,missing_field
+bi-bench/543577582,SUM,Cash Flow.csv.Capital Expenditures | Cash Flow.csv.Cash from Operating Activities,2,missing_field
+bi-bench/554151827,SUM,ProductInventory.csv.Quantity,1,hit
+bi-bench/554151827,SUM,OrderLine.csv.Quantity,1,other
+bi-bench/554151827,COUNT,OrderLine.csv.OrderLineID,1,other
+bi-bench/554151827,SUM,OrderLine.csv.Quantity | Product.csv.Price,2,multifield
+bi-bench/554151827,COUNT,Customer.csv.CustomerID,1,other
+bi-bench/554151827,COUNT,Product.csv.ProductID,1,other
+bi-bench/750549015,COUNT,Transform-ITData.csv.id,1,hit
+bi-bench/750549015,COUNT,Fans.csv.Serial No,1,other
+bi-bench/750549015,COUNT,Customers.csv.CustomerCode,1,other
+bi-bench/750549015,COUNT,Product.csv.Product,1,other
+bi-bench/940663376,COUNT,Orders.csv.OrderNo,1,other
+bi-bench/940663376,COUNT,Transactions.csv.TransactionID,1,other
+bi-bench/940663376,SUM,Transactions.csv.Debit,1,other
+bi-bench/940663376,SUM,Orders.csv.Total Amount,1,missing_field
+bi-bench/940663376,SUM,Transactions.csv.Credit,1,other
+fdabench/genes,COUNT,Genes.parquet.GeneID,1,other
+fdabench/genes,COUNT,Interactions.parquet.GeneID1 | Interactions.parquet.GeneID2,2,multifield
+fdabench/music_tracker,COUNT,torrents.parquet.id,1,other
+fdabench/music_tracker,COUNT,tags.parquet.index,1,other
+fdabench/music_tracker,SUM,torrents.parquet.totalSnatched,1,hit
+kramabench/archeology,COUNT,roman_cities.csv.work,1,missing_field
+kramabench/archeology,COUNT,roman_cities.csv.Primary Key,1,other
+kramabench/archeology,COUNT,radiocarbon_database_regional.xlsx.ProjCode,1,other
+kramabench/archeology,COUNT,conflict_brecke.csv.Conflict,1,other
+kramabench/archeology,COUNT,worldcities.csv.id,1,other
+kramabench/archeology,AVG,worldcities.csv.population,1,other
+kramabench/astronomy,COUNT,TLE/43180.tle.record_no | TLE/48445.tle.record_no,2,missing_field
+kramabench/astronomy,AVG,STORM-AI/warmup/v2/Sat_Density/swarma-wu001-20140128_to_20140131.csv.Orbit Mean Density (kg/m^3) | STORM-AI/warmup/v2/Sat_Density/swarma-wu002-20140131_to_20140203.csv.Orbit Mean Density (kg/m^3) | STORM-AI/warmup/v2/Sat_Density/swarma-wu003-20140203_to_20140206.csv.Orbit Mean Density (kg/m^3) | STORM-AI/warmup/v2/Sat_Density/swarma-wu004-20140206_to_20140209.csv.Orbit Mean Density (kg/m^3) | STORM-AI/warmup/v2/Sat_Density/swarma-wu005-20140209_to_20140212.csv.Orbit Mean Density (kg/m^3) | STORM,715,hit
+kramabench/astronomy,AVG,SILSO/SN_y_tot_V2.0.csv.year | SILSO/SN_y_tot_V2.0.csv.yearly_mean_total_sunspot_number,2,missing_field
+kramabench/astronomy,AVG,omni2_low_res/omni2_2023.dat.ap_index_nT | omni2_low_res/omni2_2024.dat.ap_index_nT,2,missing_field
+kramabench/astronomy,AVG,swarmb/SB_DNS_POD_2024_01_v02.txt.dens_x | swarmb/SB_DNS_POD_2024_02_v02.txt.dens_x | swarmb/SB_DNS_POD_2024_03_v02.txt.dens_x | swarmb/SB_DNS_POD_2024_04_v02.txt.dens_x | swarmb/SB_DNS_POD_2024_05_v02.txt.dens_x | swarmb/SB_DNS_POD_2024_06_v02.txt.dens_x | swarmb/SB_DNS_POD_2024_07_v02.txt.dens_x | swarmb/SB_DNS_POD_2024_08_v02.txt.dens_x | swarmb/SB_DNS_POD_2024_09_v02.txt.dens_x | swarmb/SB_DNS_POD_2024_10_v02.txt.dens_x | swarmb/SB_DNS_POD_2024_11_v02.txt.dens_x | swarmb/SB_DNS_POD_2024_12_v,12,missing_field
+kramabench/biomedical,AVG,1-s2.0-S0092867420301070-mmc1.xlsx.Age,1,hit
+kramabench/biomedical,COUNT,1-s2.0-S0092867420301070-mmc1.xlsx.idx,1,other
+kramabench/biomedical,COUNT,1-s2.0-S0092867420301070-mmc1.xlsx.case_id,1,missing_field
+kramabench/biomedical,COUNT,1-s2.0-S0092867420301070-mmc2.xlsx.idx,1,other
+kramabench/biomedical,COUNT,1-s2.0-S0092867420301070-mmc6.xlsx.drug_chembl_id | 1-s2.0-S0092867420301070-mmc6.xlsx.gene_name,2,multifield
+kramabench/environment,SUM,monthly_precipitations_amherst.csv.precipitation | monthly_precipitations_ashburnham.csv.precipitation | monthly_precipitations_boston.csv.precipitation | monthly_precipitations_chatham.csv.precipitation,4,missing_field
+kramabench/environment,COUNT,carson_beach_datasheet.csv.Enterococcus | city_point_beach_datasheet.csv.Enterococcus | constitution_beach_datasheet.csv.Enterococcus | m_street_beach_datasheet.csv.Enterococcus | malibu_beach_datasheet.csv.Enterococcus | pleasure_bay_and_castle_island_beach_datasheet.csv.Enterococcus | tenean_beach_datasheet.csv.Enterococcus | wollaston_beach_datasheet.csv.Enterococcus,8,missing_field
+kramabench/environment,COUNT,water-body-testing-2002.csv.Violation | water-body-testing-2003.csv.Violation | water-body-testing-2004.csv.Violation | water-body-testing-2005.csv.Violation | water-body-testing-2006.csv.Violation | water-body-testing-2007.csv.Violation | water-body-testing-2008.csv.Violation | water-body-testing-2009.csv.Violation | water-body-testing-2010.csv.Violation | water-body-testing-2011.csv.Violation | water-body-testing-2012.csv.Violation | water-body-testing-2013.csv.Violation | water-body-testing-2,22,other
+kramabench/environment,COUNT,water-body-testing-2002.csv.file_row | water-body-testing-2003.csv.file_row | water-body-testing-2004.csv.file_row | water-body-testing-2005.csv.file_row | water-body-testing-2006.csv.file_row | water-body-testing-2007.csv.file_row | water-body-testing-2008.csv.file_row | water-body-testing-2009.csv.file_row | water-body-testing-2010.csv.file_row | water-body-testing-2011.csv.file_row | water-body-testing-2012.csv.file_row | water-body-testing-2013.csv.file_row | water-body-testing-2014.csv.file,22,missing_field
+kramabench/environment,COUNT,water-body-testing-2002.csv.Violation | water-body-testing-2002.csv.file_row | water-body-testing-2003.csv.Violation | water-body-testing-2003.csv.file_row | water-body-testing-2004.csv.Violation | water-body-testing-2004.csv.file_row | water-body-testing-2005.csv.Violation | water-body-testing-2005.csv.file_row | water-body-testing-2006.csv.Violation | water-body-testing-2006.csv.file_row | water-body-testing-2007.csv.Violation | water-body-testing-2007.csv.file_row | water-body-testing-2008.cs,44,missing_field
+kramabench/wildfire,SUM,nifc_human_caused_acres.csv.Fires | nifc_human_caused_wildfires.csv.Fires | nifc_lightning_caused_acres.csv.Fires | nifc_lightning_caused_wildfires.csv.Fires,4,missing_field
+kramabench/wildfire,SUM,cleaned_helicopter_requests_by_region.csv.Total Helicopter Requests,1,hit
+kramabench/wildfire,SUM,nifc_wildfires.csv.Fires,1,missing_field
+kramabench/wildfire,SUM,noaa_wildfires.csv.hec,1,other
+kramabench/wildfire,SUM,nifc_suppression_costs.csv.Total,1,hit
+kramabench/wildfire,SUM,annual_aqi_by_county_2024.csv.Days with AQI,1,other
+kramabench/wildfire,SUM,noaa_wildfires_monthly_stats.csv.Acres Burned,1,other
+kramabench/wildfire,SUM,nifc_wildfires.csv.Acres,1,missing_field
+kramabench/wildfire,SUM,noaa_wildfires_monthly_stats.csv.Number of Fires,1,hit
+kramabench/wildfire,SUM,nifc_human_caused_acres.csv.Acres | nifc_human_caused_wildfires.csv.Acres | nifc_lightning_caused_acres.csv.Acres | nifc_lightning_caused_wildfires.csv.Acres,4,missing_field
+kramabench/wildfire,COUNT,noaa_wildfires.csv.incident_number,1,other
