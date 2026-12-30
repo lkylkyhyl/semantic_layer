@@ -8,9 +8,9 @@ import re
 from ..canonical import canonical_json
 from ..config import BROWSE_CAP, RESOLVE_CAP, RESOLVE_LIMIT, RESOLVE_TARGET
 from .parameters import valid_scalar
-from .readable import Renderer, keywords, short, summary, title
+from .readable import NeedsNodes, Renderer, drift_warnings, keywords, short, summary, title
 
-VIEWS = ("raw","readable","readable_indexed")
+VIEWS = ("raw","readable","readable_indexed","readable_compact")
 READABLE_BYTES = 3*1024
 
 SECTIONS = ("nodes", "sources", "params", "checks", "assumptions", "unresolved")
@@ -211,12 +211,109 @@ def _dense(payload,summaries):
                             n.pop(role,None)
 
 
+def _item_state(payload,closure,absent):
+    """Scope the substituted rows, including slots moved into assumptions."""
+    missing = sorted((closure | absent).intersection(payload["missing"]))
+    nodes = [n for n in payload["nodes"] if n["id"] in closure]
+    slots = [s for s in payload["unresolved"] if s["id"] in closure]
+    required = [dict(id=p["id"],name=p.get("name",p["id"]),dtype=p.get("dtype"))
+                for p in payload["params"] if p["id"] in closure and p["id"] in payload["missing_params"]]
+    invalid = {k:v for k,v in payload["invalid_params"].items() if k in closure}
+    checks = [c["id"] for c in payload["checks"]
+              if c["id"] in closure and c.get("status") not in ("PASS","OBSERVED")]
+    checks.extend(n["id"] for n in nodes if next(drift_warnings(n),None) is not None)
+    blocked = ["missing "+k for k in missing]
+    blocked.extend("inapplicable "+n["id"] for n in nodes if n.get("applicable") is False)
+    blocked.extend("restricted "+s["id"] for s in slots if s.get("exposure")=="BLOCKED")
+    unresolved = [s["id"] for s in slots]
+    if blocked:
+        status, action = "BLOCKED", "blocked: "+", ".join(blocked)
+    elif required or invalid:
+        status = "NEEDS_PARAMS"
+        ids = [*(p["id"] for p in required),*invalid]
+        action = "supply required params: "+", ".join(ids) if len(ids)<=5 else "supply the listed params"
+    elif unresolved:
+        status, action = "AMBIGUOUS", "resolve choice: "+", ".join(unresolved)
+    elif checks:
+        status, action = "NEEDS_CHECK", "verify checks and drift"
+    else:
+        status, action = "EXECUTABLE", "apply directly"
+    details = dict(missing=missing,missing_params=required,invalid_params=invalid,
+                   unresolved=unresolved,checks_needed=checks)
+    return dict(status=status,next_action=action,**{k:v for k,v in details.items() if v})
+
+
+def _summary_value(summaries):
+    return next(iter(summaries.values())) if len(summaries)==1 else summaries
+
+
+def _compact_sources(original,summaries,needed):
+    # The summary already contains the projected schema. Preserve the full
+    # field inventory on a direct source or scan lookup.
+    inventory = set(original["roots"]) | needed
+    inventory.update(n["args"][0] for n in original["nodes"]
+                     if n.get("op")=="SCAN" and n["id"] in original["roots"])
+    covered = {name for data in summaries.values() for name in data.get("sources_and_columns",{})}
+    covered.update(ref.rpartition(":")[0] for data in summaries.values() for ref in data.get("provenance",()))
+    sources = []
+    for s in original["sources"]:
+        source = {k:v for k,v in s.items() if k in ("id","name","members") or
+                  (k=="fields" and s["id"] in inventory) or (k=="completeness" and v!="COMPLETE")}
+        if s.get("name") not in covered or s["id"] in inventory or "members" in source or "completeness" in source:
+            sources.append(source)
+    return sources
+
+
+def _detail_page(payload,offset):
+    """Page indivisible details, e.g. an interval inventory larger than RESOLVE_LIMIT.
+
+    Each call recomputes the same projection. Offsets refer to characters in
+    its JSON, before escaping the fragment for transport. No server state.
+    """
+    upper = size(payload)
+    page = dict(offset=upper,next_offset=upper,json="",
+                resume="Concatenate json fragments. Repeat with context.detail_offset set to next_offset until null.")
+    result = payload | dict(detail_overflow=page)
+    details = {}
+    for key in ("summary","nodes","sources","item_states","assumptions","unresolved","params","checks"):
+        details[key] = payload[key]
+        if key=="item_states":
+            result[key] = {k:dict(status=s["status"]) for k,s in payload[key].items()}
+        else:
+            result[key] = {} if key=="summary" else []
+        room = RESOLVE_LIMIT-size(result)
+        if room>=6:  # even a JSON-escaped control character fits
+            break
+    else:
+        return None
+    text = json.dumps(details,ensure_ascii=False,default=str,separators=(",",":"))
+    if type(offset) is not int or not 0<=offset<len(text):
+        offset = 0
+    lo,hi = offset,min(offset+room,len(text))
+    while lo<hi:
+        mid = (lo+hi+1)//2
+        if size(text[offset:mid])-2<=room:
+            lo = mid
+        else:
+            hi = mid-1
+    page.update(offset=offset,next_offset=lo if lo<len(text) else None,json=text[offset:lo])
+    return result
+
+
 class WitnessGraphLayer:
-    def __init__(self, snapshot, view="raw"):
+    def __init__(self, snapshot, view="raw", *, legacy=False):
         """The legacy API and immutable build gate use raw. Evaluation selects
         a presentation explicitly, without rebuilding or editing the snapshot."""
         if view not in VIEWS:
             raise ValueError("invalid contract view")
+        if legacy:
+            # Rebuild the complete lexical index and dependency order from
+            # the original surface. Filtering after scoring changes IDF and
+            # lets new aliases capture previously unambiguous mentions.
+            snapshot = snapshot.get("legacy_snapshot", snapshot)
+            snapshot = {**snapshot, **{
+                section:[row for row in snapshot.get(section, ()) if row.get("introduced_in") != "v1.6"]
+                for section in (*SECTIONS, "catalog")}}
         self.view = view
         self._citations = snapshot.get("citations",{})
         self._catalog = {row["id"]: row for row in snapshot.get("catalog", ())}
@@ -261,12 +358,12 @@ class WitnessGraphLayer:
             self._names[key] = (item["name"] if view=="raw" else title(node,item["name"],renderer))
             aliases = [item["name"], *item.get("aliases", ())]
             words = _tokens(" ".join(aliases + [item.get("dtype", ""), item.get("kind", "")]))
-            self._aliases[key] = {s.casefold() for s in aliases}
+            self._aliases[key] = {s.casefold() for s in (*aliases, self._names[key])}
             self._lengths[key] = len(words)
             weights = Counter(words)
             for word in _tokens(item.get("description","")):
                 weights[word] += .25
-            if view=="readable_indexed" and node:
+            if view in ("readable_indexed","readable_compact") and node:
                 terms = keywords(node,self._closure([root])[0],self._graph,self._citations)
                 for word in set(_tokens(" ".join(terms))):
                     weights[word] += 1
@@ -294,7 +391,12 @@ class WitnessGraphLayer:
                 f"{counts['domain_review']} domain_review · {counts['computation_steps']} calculation plans\n"
                 "Use browse_semantics(query, kind='all') for relevant constraint IDs, formulas and filter policies.\n"
                 "Before writing SQL/Python, call resolve_semantics(mentions, context) on those constraints "
-                "to check grain, defaults, drift and missing inputs.")
+                "to check grain, defaults, drift and missing inputs."
+                + ("\nUse item_states for each root's status and next_action. EXECUTABLE roots can be used "
+                   "independently of NEEDS_PARAMS, NEEDS_CHECK, AMBIGUOUS or BLOCKED roots."
+                   if self.view=="readable_compact" else ""))
+
+    overview = manifest
 
     def browse(self, query="", kind="all", limit=BROWSE_CAP):
         text, words = str(query).strip().casefold(), _tokens(query)
@@ -389,7 +491,7 @@ class WitnessGraphLayer:
         unresolved = set(payload["missing_params"]) | payload["invalid_params"].keys()
         summaries = {k:summary(k,self._closure([k])[0],renderer,unresolved)
                      for k in payload["roots"] if k in graph}
-        payload["summary"] = next(iter(summaries.values())) if len(summaries)==1 else summaries
+        payload["summary"] = _summary_value(summaries)
         columns = defaultdict(set)
         for data in summaries.values():
             for name,fields in data["sources_and_columns"].items():
@@ -419,6 +521,99 @@ class WitnessGraphLayer:
         if wire_bytes(payload)>target:
             _dense(payload,summaries)
         return _budget(payload) if size(payload)>RESOLVE_LIMIT else payload
+
+    def _compact(self,indexed,original,context):
+        """Change presentation only, after the indexed selection is final."""
+        payload = indexed.copy()
+        graph = {n["id"]:n for section in SECTIONS for n in original[section]}
+        renderer = Renderer(graph,lossless=True,citations=self._citations)
+        missing = set(original["missing_params"]) | original["invalid_params"].keys()
+        summaries, states, needed = {}, {}, set()
+        for root in payload["roots"]:
+            closure, absent = self._closure([root])
+            states[root] = _item_state(original,closure,absent)
+            if root not in graph:
+                continue
+            try:
+                data = summary(root,closure,renderer,missing)
+                summaries[root] = {k:v for k,v in data.items() if v not in (None,[],{},"")}
+            except NeedsNodes:
+                needed.update(closure)
+                summaries[root] = {"ast_root":root}
+
+        payload["item_states"] = states
+        payload["summary"] = _summary_value(summaries)
+        payload["nodes"] = [n for n in original["nodes"] if n["id"] in needed]
+        payload["sources"] = _compact_sources(original,summaries,needed)
+        payload["checks"] = [{k:v for k,v in c.items() if k in ("id","status","reason") and v is not None}
+                             for c in original["checks"] if c.get("status")!="PASS"]
+        supplied = context.get("params") or {}
+        by_slot = {p["slot"]:p for p in original["params"] if "slot" in p}
+        payload["params"] = []
+        for p in original["params"]:
+            param = p.copy()
+            # A supplied override has its own row, even if it equals the default.
+            if (p.get("slot") in graph and p["id"] not in supplied and p.get("policy")=="OVERRIDABLE"
+                    and p.get("value") is not None and p["value"]==graph[p["slot"]].get("selected")):
+                param.pop("value",None)
+            payload["params"].append(param)
+        for section in ("assumptions","unresolved"):
+            payload[section] = []
+            for row in original[section]:
+                omit = {"proof","backbone","state"}
+                param = by_slot.get(row["id"],{})
+                if param and param.get("policy")==row.get("param"):
+                    omit.add("param")
+                if section=="assumptions":
+                    omit.update(("domain","exposure"))
+                elif [v for v in row.get("domain",()) if v!="UNRESOLVED"]==param.get("domain"):
+                    omit.add("domain")
+                payload[section].append({k:v for k,v in row.items() if k not in omit and v is not None})
+        if size(payload)>RESOLVE_LIMIT:
+            return self._compact_budget(payload,original,summaries,indexed,context.get("detail_offset",0))
+        return payload
+
+    def _compact_budget(self,payload,original,summaries,indexed,offset):
+        """Fit the already selected roots. Never rerun selection on a smaller set."""
+        # Required names and types are already present in each item's state.
+        # Keep the remaining validation constraints and all supplied values.
+        required = set(payload["missing_params"])
+        if required:
+            payload["params"] = [{k:v for k,v in p.items() if k not in ("name","dtype","policy")}
+                                 if p["id"] in required else p for p in payload["params"]]
+            for root,data in summaries.items():
+                if "dependency_plan" not in self._graph[root]:
+                    data.pop("unresolved_params",None)
+        best = _budget(payload.copy())
+        if size(best)<=RESOLVE_LIMIT:
+            return best
+
+        # Several large expressions may share a much smaller DAG. Restore
+        # reachable nodes once, in dependency order, never a clipped formula.
+        needed = {n["id"] for n in payload["nodes"]}
+        by_size = sorted(summaries,key=lambda k:size(summaries[k]),reverse=True)
+        for root in by_size:
+            if "ast_root" in summaries[root] or "dependency_plan" in self._graph[root]:
+                continue
+            needed.update(self._closure([root])[0])
+            summaries = summaries | {root:{"ast_root":root}}
+            nodes = [n for n in original["nodes"] if n["id"] in needed]
+            sources = _compact_sources(original,summaries,needed)
+            candidate = payload | dict(nodes=nodes,sources=sources,summary=_summary_value(summaries))
+            if size(candidate)>RESOLVE_LIMIT:
+                candidate = _budget(candidate)
+            if size(candidate)<size(best):
+                best = candidate
+        if size(best)<=RESOLVE_LIMIT:
+            return best
+
+        page = _detail_page(best,offset)
+        if page is not None:
+            return page
+        # An oversized ID can itself fill the envelope. Avoid repeating it.
+        states = {k:dict(status=s["status"]) for k,s in payload["item_states"].items()}
+        fallback = indexed | dict(summary=_summary_value(states))
+        return fallback if size(fallback)<=RESOLVE_LIMIT else indexed | dict(summary={})
 
     def resolve(self, mentions, context=None):
         if isinstance(context,str) and context.lstrip().startswith("{"):
@@ -459,14 +654,18 @@ class WitnessGraphLayer:
                     if size(p)>RESOLVE_LIMIT:
                         p["citations"] = {k:{f:c[f] for f in ("relative_path","line_start","excerpt_sha256")}
                                           for k,c in p["citations"].items()}
-                return p
+                return p, None
+            if self.view=="readable_compact":
+                # Selection must measure the indexed representation. _readable replaces
+                # section lists, so a shallow copy keeps the substituted rows intact.
+                return self._readable(p.copy()), p
             if self.view!="raw":
-                return self._readable(p)
-            return _budget(p)
+                return self._readable(p), None
+            return _budget(p), None
 
         roots = requested[:RESOLVE_CAP]
         while roots:
-            payload = project(roots)
+            payload, original = project(roots)
             if size(payload) <= RESOLVE_LIMIT:
                 if related and payload["complete"] and not verbose:
                     links = []
@@ -475,11 +674,11 @@ class WitnessGraphLayer:
                         root = item.get("root",key)
                         if item.get("kind")!="constraint" or root in payload["roots"]:
                             continue
-                        candidate = project([*payload["roots"],root])
+                        candidate, candidate_original = project([*payload["roots"],root])
                         fits = (size(candidate)<=RESOLVE_TARGET if self.view=="raw" else
                                 wire_bytes(candidate)<=READABLE_BYTES)
                         if candidate["complete"] and fits:
-                            payload = candidate
+                            payload, original = candidate, candidate_original
                         elif self.view!="raw" and root in self._graph:
                             links.append(dict(id=root,name=self._names[key]))
                     if links:
@@ -488,11 +687,11 @@ class WitnessGraphLayer:
                             payload = expanded
                         elif wire_bytes(payload | dict(related_constraints=[r["id"] for r in links]))<=READABLE_BYTES:
                             payload["related_constraints"] = [r["id"] for r in links]
-                return payload
+                return self._compact(payload, original, context) if original is not None else payload
             roots = roots[:-1]
         # No closure fits. Report actual missing references separately from
         # valid but undeliverable roots and offer smaller dependency lookups.
-        payload = project([])
+        payload, original = project([])
         missing = self._closure(requested)[1]
         payload["delivery"]["missing_refs"] = sorted(missing)
         payload.update(complete=False, executable=False,missing=[])
@@ -506,7 +705,7 @@ class WitnessGraphLayer:
             for k,v in payload["delivery"].items():
                 if isinstance(v,list):
                     payload["delivery"][k] = [short(x,96) for x in v[:RESOLVE_CAP]]
-        return payload
+        return self._compact(payload, original, context) if original is not None else payload
 
     def execute(self, name, args):
         if name == "browse_semantics":

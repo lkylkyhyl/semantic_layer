@@ -160,3 +160,13 @@ def test_non_equi_join_must_retain_all_equality_pairs(tmp_path):
     e["data"]=json.dumps(dict(json.loads(e["data"]),condition="a.i=b.i AND a.t<b.t"))
     with pytest.raises(ValueError,match="incomplete non-equi"):
         OBCompiler(OfficialOB(dm.registry),dm.recovered,relations=[rel]).project(dm.graph)
+
+
+@pytest.mark.parametrize("first,second",[("winner","loser"),("payer","payee"),("origin","destination")])
+def test_distinct_roles_to_same_target_survive(tmp_path,first,second):
+    from wg_experiments.validation.cases.helpers import model as build_tables
+    rows = [f"P{i%12},"+("unknown" if i==35 else f"name{i%12}") for i in range(36)]
+    target = "id,party_name\n"+"\n".join(f"P{i},name{i}" for i in range(12))
+    result = build_tables(tmp_path,parties=target,events=f"{first}_id,{second}_name\n"+"\n".join(rows))
+    chosen = [j for k in result.pool.links if (j:=result.pool.choices[k].values[result.solver.assignment[k]])]
+    assert {j.source_cols for j in chosen} == {(first+"_id",),(second+"_name",)}

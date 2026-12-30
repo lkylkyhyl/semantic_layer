@@ -16,6 +16,8 @@ from .revisions import versions
 PYTHON = BASE/".venv/bin/python"
 ARMS = ("wg_l0_full","wg_27b_auto","wg_27b_strict")
 PORTS = (18188,18166,18080)
+NEURAL_PORTS = (8001,8002)
+DECISION_PORTS = (8003,)
 
 
 def _workspace(path):
@@ -55,22 +57,32 @@ def options(target):
     parser.add_argument("--out-dir",type=Path)
     if target=="dab":
         parser.add_argument("--split",choices=("open80","open200"),default="open80")
-        parser.add_argument("--view",choices=("raw","readable","readable_indexed"),default="readable_indexed")
+        parser.add_argument("--view",choices=("raw","readable","readable_indexed","readable_compact"))
+        parser.add_argument("--mcp",action="store_true",help="discover readable_compact tools over stdio")
         parser.add_argument("--contract-path",type=Path,help="verified released contract.json for a single arm")
     else:
         parser.add_argument("--split",choices=("dev","full"),default="dev")
     args = parser.parse_args()
+    if target=="dab":
+        if args.mcp and args.view not in (None,"readable_compact"):
+            parser.error("--mcp requires the readable_compact view")
+        args.view = args.view or ("readable_compact" if args.mcp else "readable_indexed")
     if not 1<=args.workers<=4 or len(set(args.arms))!=len(args.arms):
         parser.error("Use one to four workers and distinct arms")
-    sandbox(ports=PORTS if target=="dab" or set(args.arms)!={"wg_l0_full"} else (),null_sink=True)
+    neural_on = os.environ.get("WG_NEURAL")=="1"
+    decision_on = os.environ.get("WG_DECISION")=="1"
+    m2_mixed = os.environ.get("WG_M2")=="1" and os.environ.get("WG_M2_MIXED")=="1"
+    sandbox(ports=(*(PORTS if target=="dab" or set(args.arms)!={"wg_l0_full"} else ()),*(NEURAL_PORTS if neural_on else ()),*(DECISION_PORTS if (decision_on or m2_mixed) else ())),null_sink=True)
     _environment()
     from witnessgraph.induction.client import endpoints
     endpoints(args.base_url)
     suffix = target + ("_"+args.split+"_"+args.view if target=="dab" else ("_full" if args.split=="full" else "")) + ("_smoke" if args.smoke else "")
+    if target=="dab" and args.mcp:
+        suffix += "_mcp"
     sprint = "sprint4a" if target=="dab" else "sprint3"
     args.out_dir = _workspace(args.out_dir or ROOT/"wg_experiments/results"/sprint/suffix)
     args.out_dir.mkdir(parents=True,exist_ok=True)
-    args.versions = versions(target,getattr(args,"view",None))
+    args.versions = versions(target,getattr(args,"view",None),mcp=target=="dab" and args.mcp)
     return args
 
 
@@ -110,6 +122,17 @@ def append(path,rec):
 
 def fingerprint(*values):
     return sha256(json.dumps(values,sort_keys=True).encode()).hexdigest()
+
+
+def _build_signature(revision,target,unit,arm,manifest,*,neural_env):
+    """Only neural settings can be blanked for the disabled-service resume check."""
+    from witnessgraph.v16_flags import modules
+    env = neural_env
+    m2_tag = tuple(sorted((k,v) for k,v in env.items() if k.startswith("WG_M2"))) if env.get("WG_M2")=="1" else ()
+    neural_tag = (env.get("WG_NEURAL","0"),env.get("WG_EMBED_MODEL",""),env.get("WG_RERANK_MODEL",""),
+                  *(("d2",) if env.get("WG_DECISION")=="1" else ()),*m2_tag)
+    v16_modules = sorted(modules())
+    return fingerprint(revision,target,unit,arm,manifest,neural_tag,v16_modules),v16_modules
 
 
 def _sources(target,unit):
@@ -167,7 +190,10 @@ def _verify(directory,info):
 def _worker(job):
     # No task, scenario, gold path, or scoring code is passed to the builder process.
     arm,unit,target = (job[k] for k in ("arm","unit","target"))
-    sandbox(ports=() if arm=="wg_l0_full" else PORTS)
+    neural_on = os.environ.get("WG_NEURAL")=="1"
+    decision_on = os.environ.get("WG_DECISION")=="1"
+    m2_mixed = os.environ.get("WG_M2")=="1" and os.environ.get("WG_M2_MIXED")=="1"
+    sandbox(ports=(*( () if arm=="wg_l0_full" else PORTS ), *(NEURAL_PORTS if neural_on else ()), *(DECISION_PORTS if (decision_on or m2_mixed) else ())))
     _environment()
     from witnessgraph.build import build, compile_ob, compile_burr, compile_dab
     from ..validation.official import OfficialOB, catalog
@@ -178,7 +204,8 @@ def _worker(job):
     if target=="burr" and registry.sources["schema.sql"].sha256!=job["schema_hash"]:
         raise ValueError("packaged schema revision changed")
     provenance = job["versions"]
-    signature = fingerprint(provenance["build_revision"],target,unit,arm,registry.manifest_hash)
+    signature,v16_modules = _build_signature(provenance["build_revision"],target,unit,arm,
+                                             registry.manifest_hash,neural_env=os.environ)
     marker = directory/"build.json"
     if marker.is_file():
         info = json.loads(marker.read_bytes())
@@ -192,6 +219,8 @@ def _worker(job):
     if arm!="wg_l0_full":
         from witnessgraph.induction.client import QwenClient
         client = QwenClient(job["base_url"],workers=job["workers"])
+    from witnessgraph.induction.client import reset_neural_stats, get_neural_stats
+    reset_neural_stats()
     mode = "l0_full" if arm=="wg_l0_full" else arm
     result = build(registry,mode=mode,llm_client=client,workers=job["workers"])
     if target=="ob":
@@ -206,9 +235,10 @@ def _worker(job):
     epochs = list(result.epoch_telemetry) or [dict(epoch=0,llm_usage=usage)]
     info = dict(signature=signature,arm=arm,unit=unit,target=target,manifest=registry.manifest_hash,
                 snapshot_id=snap.id,native_hash=snap.native_hash,snapshots=[s.id for s in result.snapshots],
-                validation=compiler.validation,epochs=epochs,llm_usage=usage,seconds=perf_counter()-start,
+                validation=compiler.validation,epochs=epochs,llm_usage=usage,neural_usage=get_neural_stats(),seconds=perf_counter()-start,
                 degraded=any("fallback" in e for e in epochs),**provenance,
-                build_options=dict(workers=job["workers"],base_url=job["base_url"],mode=mode),
+                build_options=dict(workers=job["workers"],base_url=job["base_url"],mode=mode,
+                                   v16_modules=v16_modules),
                 sources=[dict(path=k,sha256=v.sha256,kind=v.kind,completeness=str(v.completeness))
                          for k,v in sorted(registry.sources.items())])
     _verify(directory,info)
@@ -220,8 +250,20 @@ def freeze(args,target,arm,unit,schema_hash=None):
     directory = args.out_dir/arm/"builds"/unit.replace("/","-")
     job = dict(target=target,arm=arm,unit=unit,directory=str(directory),schema_hash=schema_hash,
                workers=args.workers,base_url=args.base_url,versions=args.versions)
+    # Disabled neural services: preserve an existing build's empty model-name
+    # environment. The worker still checks revision, physical manifest, full
+    # signature, degradation and the entire release chain before any resume.
+    env = os.environ.copy()
+    marker = directory/"build.json"
+    if env.get("WG_NEURAL","0")=="0" and marker.is_file():
+        previous = json.loads(marker.read_bytes())
+        unconfigured,_ = _build_signature(args.versions["build_revision"],target,unit,arm,
+                                           previous["manifest"],neural_env={})
+        if previous["signature"]==unconfigured and not any(previous.get("neural_usage",{}).values()):
+            env.pop("WG_EMBED_MODEL",None)
+            env.pop("WG_RERANK_MODEL",None)
     subprocess.run([sys.executable,"-B","-m","wg_experiments.runners.phase3"],cwd=ROOT,
-                   input=json.dumps(job),text=True,check=True)
+                   input=json.dumps(job),text=True,check=True,env=env)
     info = json.loads((directory/"build.json").read_text())
     return info,_verify(directory,info)
 
@@ -230,7 +272,14 @@ def build_stats(infos):
     from witnessgraph.induction.client import COUNTERS
     usage = {k:sum(i["llm_usage"].get(k,0) for i in infos) for k in COUNTERS}
     usage["endpoints"] = sorted({i["llm_usage"]["endpoint_used"] for i in infos if i["llm_usage"]["endpoint_used"]})
-    return dict(build_seconds=sum(i["seconds"] for i in infos),llm_usage=usage,
+    n_keys = ("lakes","cols_encoded","candidates_retrieved","pairs_reranked","neg_anchors","gated_to_measure","verified_by_measure","rejected_by_measure","t4_slots_scored","t4_decisive","t4_voi_queued","d2_calls","d2_questions","d2_join_verified","d2_join_rejected","errors")
+    n_tot = {k:sum((i.get("neural_usage") or {}).get(k,0) for i in infos) for k in n_keys}
+    n_obs = sum((i.get("neural_usage") or {}).get("n_cal_obs",0) for i in infos)
+    if n_obs:
+        n_tot["brier_score"] = round(sum((i.get("neural_usage") or {}).get("brier_score",0)*(i.get("neural_usage") or {}).get("n_cal_obs",0) for i in infos)/n_obs, 4)
+        n_tot["ece_5bin"] = round(sum((i.get("neural_usage") or {}).get("ece_5bin",0)*(i.get("neural_usage") or {}).get("n_cal_obs",0) for i in infos)/n_obs, 4)
+    n_tot["n_cal_obs"] = n_obs
+    return dict(build_seconds=sum(i["seconds"] for i in infos),llm_usage=usage,neural_usage=n_tot,
                 degraded=sum(i["degraded"] for i in infos),
                 builds=[dict(unit=i["unit"],snapshot_id=i["snapshot_id"],manifest=i["manifest"],
                              signature=i["signature"],build_revision=i.get("build_revision","legacy-unversioned"))

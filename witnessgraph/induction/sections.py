@@ -63,6 +63,11 @@ def shape(clause):
                  r"valid values|scalar|boolean|bool|numeric|integer|float|string|text)\b",desc,re.I):
         return "scalar"
     if re.search(r"\[[^\]]*\](?!\()",desc):
+        from ..v16_flags import enabled
+        if enabled("mb"):
+            from ..candidates.domains import documented
+            if documented(clause.text):
+                return "scalar"
         return "collection"
 
 

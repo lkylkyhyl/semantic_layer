@@ -5,10 +5,15 @@ from functools import reduce
 
 from ..canonical import canonical_json, digest
 from ..ir import (Atom, Backbone, ConflictClause, ConflictWitness, DecisionSlot, EvidenceState as E,
-                  ExposurePolicy as X, Expr, ParamPolicy as P, SourceBindingKind as B, View, make)
+                  ExposurePolicy as X, Expr, FieldRef, ParamPolicy as P, SourceBindingKind as B, View, make)
 from ..runtime.typecheck import family
-from .attributes import distinct_items, linked_facts
+from ..solver.backbone import proposition_backbone
+from ..solver.cegis import WitnessCEGIS
+from ..v16_flags import enabled
+from ..verify.decomposition import owns
+from .attributes import linked_facts
 from .hierarchy import signature
+from .identity import participant_paths
 
 
 class Programs:
@@ -23,18 +28,58 @@ class Programs:
         self.slots = {}
         self.chosen = {}
         self.columns = {}
+        self.layouts = {}
+        self.filters = {}
+        self.reverse = None
         self._decisions(solution)
         self.outgoing = defaultdict(list)
         for key in pool.links:
             j = self.chosen[key]
-            if j and (j.declared or j.kind=="STRICT_FK"):
+            if j and not j.guard and not j.left_layout and not j.right_layout and (j.declared or j.kind=="STRICT_FK"):
                 self.outgoing[j.left].append(j)
+        if enabled("mb"):
+            # A dictionary field can itself reference another table. Resolve
+            # competing definitions on both ends before authorizing a domain.
+            self.linked = {r.id:linked_facts(r,self.outgoing[r.id],self.relations) for r in pool.relations}
 
     def add(self,obj,*,root=False):
         self.ids[obj.id] = obj
         if root and obj.id not in self.roots:
             self.roots.append(obj.id)
         return obj.id
+
+    def _ownership(self, name, choice, solution):
+        rel = self.relations[choice.owner]
+        selected = choice.values[solution.assignment[name]]
+        verified = rel.diagnostics.get("lossless",set())
+        if not selected or not verified:
+            return
+        identity = choice.owner+":identity"
+        for part in selected.projections or (selected,):
+            attrs = set(part.attributes)
+            # A rival base identity can reserve a proposed dependent as
+            # part of its own identifier, even if the bundle never changes.
+            reserved = {v for v,k in self.pool.choices[identity].values.items()
+                        if k and attrs.intersection(k.columns)}
+            scope = (name,identity) if reserved else (name,)
+            def proposition(h):
+                return (not reserved or h[identity] not in reserved) and owns(
+                    choice.values[h[name]],part.key,attrs,verified)
+            if not proposition(solution.assignment):
+                continue
+            if any(solution.proofs[k].state != Backbone.DETERMINED for k in scope):
+                # Recheck the unconditional problem even in a policy-pinned epoch.
+                if self.reverse is None:
+                    self.reverse = WitnessCEGIS(self.pool.domains,self.pool.factors,self.pool.verifier())
+                proof = proposition_backbone(self.reverse.verified,solution.assignment,solution.score,
+                                             proposition,scope=scope)
+                if proof.state != Backbone.DETERMINED:
+                    continue
+            rows = sum(t.rows for t in rel.members)
+            claim = dict(key=part.key,attributes=sorted(attrs),selection=selected.id,
+                         optimum=solution.score[:4],occurrences=rows)
+            yield self.add(rel.context.evidence("LOSSLESS_OWNERSHIP",claim,support=(rows,rows),
+                anchors=tuple(rel.fields[c].id for c in (*part.key,*part.attributes))))
 
     def _decisions(self,solution):
         h = solution.assignment
@@ -52,6 +97,8 @@ class Programs:
             elif choice.kind=="cardinality":
                 tag = "CARD_MAXENT_V1"
             ev = tuple(dict.fromkeys(self.add(e) for e in choice.evidence))
+            if enabled("ma") and choice.kind=="entity_bundle":
+                ev = (*ev,*self._ownership(name,choice,solution))
             if self.enrichment and name in self.enrichment.policies:
                 self.slots[name] = self.add(self.enrichment.decision(name))
                 self.chosen[name] = choice.values[selected]
@@ -92,6 +139,21 @@ class Programs:
     def col(self,rel,name):
         return self.columns[rel.id,name]
 
+    def branch(self,rel,col,value):
+        key = rel.id,col,value
+        if key not in self.filters:
+            if enabled("mc"):
+                from ..verify.populations import Guard, Term
+                condition = col if isinstance(col,Guard) else Guard((Term(rel.fields[col],"EQ",(value,)),))
+                guard,literal = condition.emit(self,rel)
+            else:
+                field = rel.fields[col]
+                literal = self.atom(rel,value,field.dtype,"LIT",field.id)
+                lit = self.expr("LIT",(literal,),field.dtype)
+                guard = self.expr("EQ",(self.col(rel,col),lit),"BOOL")
+            self.filters[key] = guard,self.expr("FILTER",(rel.view.q,guard)),literal
+        return self.filters[key]
+
     def view(self,rel,kind,query,*,keys=(),grain=None,bindings=(),roles=(),binding=None,
              sources=None,guard=None,evidence=()):
         if self.enrichment:
@@ -111,47 +173,121 @@ class Programs:
             policy.append(("family",self.slots[rel.id+":family"]))
         identity = tuple(self.col(rel,k) for k in key.columns) if key else ()
         evidence = []
+        if enabled("ma"):
+            if member:=rel.diagnostics.get("member_identity"):
+                evidence.append(member)
+            if not key:
+                rows = sum(t.rows for t in rel.members)
+                evidence.append(rel.context.evidence("OCCURRENCE_ID",
+                    dict(identity_kind="occurrence",locator=rel.view.g,rows=rows),
+                    valid=True if rows else None,support=(rows,rows)))
         if key and key.kind=="LOGICAL":
             evidence.extend(key.evidence)
-        for name,facts in linked_facts(rel,self.outgoing[rel.id],self.relations).items():
-            items = {k:v for k,v in distinct_items(facts.items).items() if k in ("unit","na_values","value_labels")}
+        if enabled("mb"):
+            for plan in rel.diagnostics.get("row_domains",()):
+                n = plan["support"]
+                evidence.append(rel.context.evidence("ROW_DOMAIN",plan,support=(n,n),
+                    anchors=(plan["left"],plan["right"])))
+        if enabled("mb"):
+            from ..verify.domains import certify_lookups
+            certify_lookups(rel,self.linked,self.outgoing[rel.id],self.relations,self.ids)
+            linked = self.linked[rel.id]
+        else:
+            linked = linked_facts(rel,self.outgoing[rel.id],self.relations)
+        for name,facts in linked.items():
+            items = {k:v for k,v in facts.confirmed_items().items() if k in ("unit","na_values","value_labels")}
+            if enabled("mb"):
+                field = rel.fields[name].id
+                if facts.enum_basis=="boolean" and "value_labels" not in items and not facts.conflict:
+                    items["enum"] = facts.items["enum"]
+                if facts.contract:
+                    atom = self.atom(rel,facts.contract,"BOOL","DOMAIN",field)
+                    n = facts.contract["support"]
+                    evidence.append(rel.context.evidence("DOMAIN_REPLAY",dict(field=field,atom=atom),
+                        support=(n,n),anchors=(field,atom)))
+                if "value_labels" in items or "na_values" in items or facts.marker_classes:
+                    sources = facts.decoder_anchors(field)
+                    ctx = rel.context.at_anchors(self.ids,sources)
+                    evidence.append(ctx.evidence("FIELD_DECODER",
+                        dict(field=field,unresolved=facts.unresolved() if "value_labels" in items else [],
+                             definitions=facts.definitions,classifications=facts.classifications(),
+                             decoded=items.get("value_labels",{}),missing=items.get("na_values",())),
+                        anchors=sources))
             if items:
                 field = rel.fields[name].id
                 anchors = dict.fromkeys([field,*(a for k in items for a in facts.anchors[k])])
                 ctx = rel.context.at_anchors(self.ids,anchors)
                 evidence.append(ctx.evidence("FIELD_SEMANTICS",dict(field=field,items=items),
                                              anchors=tuple(anchors)))
+        if key and key.kind!="LOGICAL":
+            for prefix,items in self.pool.boolean_families.get(rel.id,{}).items():
+                evidence.append(rel.context.evidence("BOOLEAN_FAMILY",dict(prefix=prefix,items=items),
+                    anchors=tuple(rel.fields[c].id for _,c in items)))
         if role := signature(rel,key,self.outgoing[rel.id],self.relations,self.ids):
             evidence.append(role)
         for ev in evidence:
             self.add(ev)
-        self.view(rel,"entity",q,keys=identity,bindings=policy,evidence=evidence)
+        subject = self.view(rel,"entity",q,keys=identity,bindings=policy,evidence=evidence)
         name = rel.id+":bundle"
         bundle = self.chosen.get(name)
         if bundle:
-            self.bundle(rel,bundle,self.slots[name])
-        for k,choice in self.pool.choices.items():
-            if choice.owner!=rel.id or choice.kind!="guard" or not self.chosen[k]:
+            for part in bundle.projections or (bundle,):
+                self.bundle(rel,part,self.slots[name])
+        for col,plan in rel.guards.items():
+            k = rel.id+":guard:"+col
+            if not self.chosen[k]:
                 continue
-            col,values = self.chosen[k]
-            field = rel.fields[col]
+            kind = self.ids[self.slots[k]].selected
+            _,values = self.chosen[k]
             for value in values:
-                literal = self.atom(rel,value,field.dtype,"LIT",field.id)
-                lit = self.expr("LIT",(literal,),field.dtype)
-                guard = self.expr("EQ",(self.col(rel,col),lit),"BOOL")
-                filtered = self.expr("FILTER",(q,guard))
-                self.view(rel,self.ids[self.slots[k]].selected,filtered,keys=identity,
-                          roles=(("src",rel.view.id),("dst",literal)),guard=guard,
-                          binding=B.GUARDED_CONSTANT,bindings=(("guard",self.slots[k]),),evidence=choice.evidence)
+                plan_def = plan.definitions.get(value) if kind=="GUARDED_SUBTYPE" else None
+                guard,filtered,literal = self.branch(rel,plan_def[0] if plan_def else col,value)
+                roles = [("src",subject)]
+                if kind=="GUARDED_CONSTANT":
+                    roles.append(("dst",literal))
+                else:
+                    roles.extend((f"payload{i}",self.col(rel,c)) for i,c in enumerate(plan.payloads.get(value,())))
+                witnesses = plan.evidence
+                if enabled("mc") and kind=="GUARDED_SUBTYPE" and (n:=plan.counts.get(value)):
+                    field = rel.fields[col].id
+                    anchors = [field]
+                    # View roles are canonicalized by name, including multi-digit suffixes.
+                    claim = dict(predicate=guard,subject=subject,keys=identity,payload=sorted(roles[1:]),
+                                 field=field,value=value,count=n)
+                    if plan_def:
+                        clause,text = plan_def
+                        claim.update(definition=text,declaration=rel.view.evidence[0],physical=rel.view.id)
+                        anchors.extend(t.field.id for t in clause.terms)
+                    population = rel.context.evidence("GUARD_POPULATION",claim,
+                        support=(n,sum(t.rows for t in rel.members)),anchors=tuple(dict.fromkeys(anchors)))
+                    self.add(population)
+                    witnesses = (*witnesses,population)
+                self.view(rel,kind,filtered,keys=identity,roles=roles,guard=guard,binding=B(kind),
+                          bindings=(("guard",self.slots[k]),),evidence=witnesses)
 
     def bundle(self,rel,bundle,sid):
         roles = tuple((f"key{i}",self.col(rel,k)) for i,k in enumerate(bundle.key))
         bindings = (("entity_bundle",sid),)
         if bundle.layout:
             plan = self.atom(rel,bundle.layout.program)
-            q = self.expr("UNPIVOT",(rel.view.q,plan))
+            transpose = bundle.mode=="TRANSPOSE_TABLE"
+            q = self.expr("TRANSPOSE" if transpose else "UNPIVOT",(rel.view.q,plan))
             ordinal = self.expr("REF",(self.atom(rel,"column_ordinal","RID"),),"RID")
-            self.view(rel,bundle.mode,q,grain=(*rel.view.g,ordinal),bindings=bindings,evidence=bundle.evidence)
+            grain = (ordinal,) if transpose else (*rel.view.g,ordinal)
+            owner = self.view(rel,bundle.mode,q,grain=grain,bindings=bindings,evidence=bundle.evidence)
+            self.layouts[rel.id,bundle.id] = self.ids[owner]
+            if transpose:
+                names = bundle.layout.attributes
+                lineage = tuple(f.id for f in rel.fields.values())
+            elif bundle.layout.kind=="PERIOD":
+                names = (bundle.layout.period_type,)
+                lineage = tuple(rel.fields[rel.columns[g[0]]].id for g in bundle.layout.groups)
+            else:
+                return
+            for i,name in enumerate(names):
+                field = make(FieldRef,owner=owner,ordinal=i,raw=name,name=name,dtype="string",unit=None,
+                             nullable=False,lineage=lineage)
+                self.columns[owner,name] = self.expr("COL",(owner,self.add(field)),field.dtype)
         elif bundle.mode=="SAME_ROW_RELATION":
             self.view(rel,bundle.mode,rel.view.q,roles=roles,binding=B.SAME_ROW,
                       bindings=bindings,evidence=bundle.evidence)
@@ -160,12 +296,18 @@ class Programs:
             q = self.expr("PROJECT",(rel.view.q,plan))
             self.view(rel,bundle.mode,q,keys=tuple(v for _,v in roles),bindings=bindings,evidence=bundle.evidence)
 
+    def endpoints(self,j):
+        return (self.layouts.get((j.left,j.left_layout),self.relations[j.left].view),
+                self.layouts.get((j.right,j.right_layout),self.relations[j.right].view))
+
     def join(self,j,base=None,link=None):
         left,right = self.relations[j.left],self.relations[j.right]
-        eqs = [self.expr("EQ",(self.col(left,a),self.col(right,b)),"BOOL") for a,b in j.pairs]
+        src,dst = self.endpoints(j)
+        eqs = [self.expr("EQ",(self.columns[src.id if j.left_layout else left.id,a],
+                               self.columns[dst.id if j.right_layout else right.id,b]),"BOOL") for a,b in j.pairs]
         pred = reduce(lambda x,y:self.expr("AND",(x,y),"BOOL"),eqs)
         slots = self.enrichment.bindings(self,link) if self.enrichment and link else ()
-        return self.expr("JOIN",(self.atom(left,"INNER"),base or left.view.q,right.view.q,pred),slots=slots)
+        return self.expr("JOIN",(self.atom(left,"INNER"),base or src.q,dst.q,pred),slots=slots)
 
     def links(self):
         for label,(a,b) in self.pool.alignments.items():
@@ -184,9 +326,15 @@ class Programs:
             slots = [("join_key",self.slots[key]),("cardinality",self.slots[card])]
             if key+":layout" in self.slots:
                 slots.append(("entity_layout",self.slots[key+":layout"]))
-            grain = tuple(dict.fromkeys(left.view.g+right.view.g))
-            self.view(left,"relationship",self.join(j,link=key),grain=grain,bindings=slots,
-                      roles=(("src",left.view.id),("dst",right.view.id)),binding=j.binding,
+                if key+":layout:explanation" in self.slots:
+                    slots.append(("identity_explanation",self.slots[key+":layout:explanation"]))
+            src,dst = self.endpoints(j)
+            grain = tuple(dict.fromkeys(src.g+dst.g))
+            guard,base = None,None
+            if j.guard:
+                guard,base,_ = self.branch(left,*j.guard)
+            self.view(left,"relationship",self.join(j,base,link=key),grain=grain,bindings=slots,guard=guard,
+                      roles=(("src",src.id),("dst",dst.id)),binding=j.binding,
                       sources=tuple(dict.fromkeys((left.context.root,right.context.root))),evidence=j.evidence)
         for label,keys in self.pool.topology.items():
             if self.pool.choices[label].kind!="association" or self.ids[self.slots[label]].selected=="UNRESOLVED":
@@ -200,8 +348,18 @@ class Programs:
                 query = self.join(j,query,keys[i])
                 sources.append(right.context.root)
                 roles.append((f"endpoint{i}",right.view.id))
+            evidence = ()
+            if enabled("ma"):
+                paths = [dict(left=a.id,right=b.id,basis=basis) for a,b,basis in participant_paths(left,joins)]
+                if paths:
+                    anchors = tuple(dict.fromkeys([left.context.root,*(self.relations[j.right].context.root
+                        for j in joins if any(j.id in (p["left"],p["right"]) for p in paths))]))
+                    ctx = left.context.at_anchors(self.ids,anchors)
+                    ev = ctx.evidence("PARTICIPANT_PATHS",paths,anchors=anchors)
+                    self.add(ev)
+                    evidence = (ev,)
             self.view(left,"association",query,bindings=(("association",self.slots[label]),),
-                      roles=roles,binding=B.VIA_ASSOCIATION,sources=tuple(dict.fromkeys(sources)))
+                      roles=roles,binding=B.VIA_ASSOCIATION,sources=tuple(dict.fromkeys(sources)),evidence=evidence)
 
     def analytics(self,rel):
         """Parameterize ranges and denominator policy. This introduces no business thresholds."""

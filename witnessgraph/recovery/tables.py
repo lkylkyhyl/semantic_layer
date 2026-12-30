@@ -64,7 +64,11 @@ class Table:
             raw = {h.name: h.raw for h in self.headers}
             selected = tuple(columns) if columns is not None else self.names
             with pq.ParquetFile(self.parquet) as file:
-                return file.read(columns=[raw[k] for k in selected]).rename_columns(selected)
+                tbl = file.read(columns=[raw[k] for k in selected]).rename_columns(selected)
+            for idx_c, fld in enumerate(tbl.schema):
+                if (pa.types.is_string(fld.type) or pa.types.is_large_string(fld.type)) and tbl.column(idx_c).nbytes > (1 << 30):
+                    tbl = tbl.set_column(idx_c, fld.name, tbl.column(idx_c).cast(pa.large_string()))
+            return tbl
         if self.data is None:
             raise ValueError("unavailable table")
         return self.data.select(columns) if columns is not None else self.data

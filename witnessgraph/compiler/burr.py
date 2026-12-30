@@ -8,6 +8,7 @@ from ..candidates.keys import tokens
 from ..canonical import canonical_json
 from ..ir import SourceBindingKind as Binding
 from ..runtime.gates import require
+from ..v16_flags import enabled
 
 XSD = "http://www.w3.org/2001/XMLSchema#"
 _COLUMN = r"[A-Za-z_]\w*\.[A-Za-z_]\w*"
@@ -44,8 +45,8 @@ def reference_columns(bridges, declared=(), inferred=None):
     for edge in bridges:
         key = edge["mapping_id"]
         claim = (inferred or {}).get(key, {})
-        if key not in declared and not (claim.get("kind")=="STRICT_FK" and claim.get("target_unique")
-                                        and not claim.get("orphans") and not edge.get("condition")):
+        if edge.get("condition") or key not in declared and not (
+                claim.get("kind")=="STRICT_FK" and claim.get("target_unique") and not claim.get("orphans")):
             continue
         for equation in edge.get("join",()):
             left,right = equation.split(" = ")
@@ -68,7 +69,7 @@ def publication_role(ddl,table,col,reference,decision=None):
     if len(primary)==1 and col in primary and (col in ddl.get("generated_ids",()) or integer and technical):
         return "SURROGATE"
     if reference:
-        if technical:
+        if technical or reference=="PARTICIPANT":
             return "REFERENCE"
         if col in primary:
             return "KEY_ATTRIBUTE"
@@ -78,6 +79,34 @@ def publication_role(ddl,table,col,reference,decision=None):
             return "ATTRIBUTE"
         return "REFERENCE"
     return "ATTRIBUTE"
+
+
+def participant_identifiers(declarations, verified, bridges):
+    """Bind each part of a participant key to a single, verified target."""
+    by_owner = {}
+    for edge in bridges:
+        if edge.get("condition") or len(edge.get("join",()))!=1:
+            continue
+        left,right = edge["join"][0].split(" = ")
+        owner,col = left.split(".")
+        target,key = right.split(".")
+        if edge["belongsToClassMap"]==owner+"_map" and edge.get("refersToClassMap")==target+"_map":
+            by_owner.setdefault(owner,{}).setdefault(col,[]).append((target,key))
+    for owner,links in by_owner.items():
+        ddl = declarations.get(owner,{})
+        primary = ddl.get("primary_key",())
+        if len(primary)<2 or not all(len(links.get(c,()))==1 for c in primary):
+            continue
+        targets = {c:links[c][0] for c in primary}
+        if any((owner+"."+c,t+"."+k) not in verified for c,(t,k) in targets.items()):
+            continue
+        for col,(target,key) in targets.items():
+            dest = declarations.get(target,{})
+            if (not any(col in cols for cols in ddl.get("unique",()))
+                    and datatype(ddl["columns"][col])==f"<{XSD}integer>"
+                    and col.casefold() in (target.casefold()+"id",target[:1].casefold()+"id")
+                    and publication_role(dest,target,key,None)=="SURROGATE"):
+                yield owner+"."+col
 
 
 def atoms(conditions, *, join=False):
@@ -135,6 +164,15 @@ def bridge(mapping_id, prop, owner, target, pairs=(), *, binding=Binding.DIRECT_
     if conditions:
         obj["condition"] = atoms(conditions)
     return obj
+
+
+def participant_bridge(mapping_id, prop, src, dst, left, right):
+    """Reverse the first incidence edge, preserving the declared hub joins."""
+    if src==dst:  # This subset has no distinct aliases for repeated endpoints.
+        return
+    path = [(b,a) for a,b in left]+list(right)
+    if all(re.fullmatch(_COLUMN,c) for edge in path for c in edge):
+        return bridge(mapping_id,prop,src,dst,path,binding=Binding.VIA_ASSOCIATION)
 
 
 def direct_mapping(schema):
@@ -269,8 +307,56 @@ def normalize(model):
                 obj["condition"] = atoms(obj["condition"])
             out[kind].append(obj)
     require(out["classes"], "empty mapping")
+    from graphlib import TopologicalSorter
+    ancestry = TopologicalSorter()
+    for c in out["classes"]:
+        parents = c.get("subClassOf",())
+        # Standalone mappings may reference an external ontology superclass.
+        ancestry.add(c["class"],*parents)
+    ancestry.prepare()
     _endpoints(out)
     return out
+
+
+def _populations(model):
+    """A filtered subclass keeps the ordered URI template of its parent."""
+    templates = {}
+    for c in model["classes"]:
+        templates.setdefault(c["class"],set()).add(c["id"])
+    rows = {}
+    for c in model["classes"]:
+        if c.get("subClassOf") and c.get("condition"):
+            for p in c["subClassOf"]:
+                require(c["id"] and c["id"] in templates.get(p,()),"conditional identity mismatch")
+            rows[c["name"]] = (c["id"],c["class"],tuple(c["subClassOf"]),tuple(c["condition"]))
+    return rows
+
+
+def static_iri_probe(roundtrip):
+    """Probe the public adapter with two constant identities and two independent guards.
+
+    The injected prediction reader returns JSON/D2RQ/RDF identities and the
+    evaluator's comparison, plus the results of applying the parsed guards.
+    A successful serialization alone cannot enable an entity projection.
+    """
+    names = ("a","b")
+    iris = tuple("/fixed/"+k for k in names)
+    guards = tuple(f"s.{k} = 1" for k in names)
+    model = dict(classes=[class_map("s","Subject",["s.n"])]+[
+        dict(name=k,**{"class":"Role"},id=iri) for k,iri in zip(names,iris)],
+        object_properties=[dict(mapping_id="edge_"+k,property="has_role",belongsToClassMap="s",
+            refersToClassMap=k,condition=[g]) for k,g in zip(names,guards)],
+        data_properties=[],translation_tables=[])
+    samples = ((1,1,0),(2,0,1),(3,None,None),(4,0,0))
+    observations = roundtrip(model,samples)
+    def observed(key):
+        return tuple(observations.get(key,()))
+    checks = dict(fixed_iris=observed("rdf")==iris,
+                  conditional_references=observed("conditions")==guards and observed("targets")==names,
+                  roundtrip=all(observed(key)==iris for key in ("json","d2rq","rdf")),
+                  distinguishable=observations.get("equal") is False,
+                  truth_table=observed("matches")==((1,iris[0]),(2,iris[1])))
+    return dict(checks=checks,passed=all(checks.values()))
 
 
 class BurrCompiler(TargetCompiler):
@@ -279,10 +365,13 @@ class BurrCompiler(TargetCompiler):
     def __init__(self, adapter, *, schema=None, model=None, semantic=False):
         self.adapter, self.schema, self.model = adapter, schema, model
         self.missing_datatypes = ()
+        self.ledger = {}
         self.semantic = semantic
+        self.guarded = None
 
     def capabilities(self):
-        return {"composite_id": True, "join": "equi", "condition": "atomic conjunction", "datatype": XSD}
+        return {"composite_id": True, "join": "equi", "condition": "atomic conjunction", "datatype": XSD,
+                "guarded_entity":False}
 
     def project(self, native_snapshot):
         if self.schema is not None:
@@ -297,7 +386,11 @@ class BurrCompiler(TargetCompiler):
             reasons = {}
         if self.semantic:
             from .semantic import burr_views
-            burr_views(native_snapshot,model,coverage,reasons)
+            self.ledger = {}
+            burr_views(native_snapshot,model,coverage,reasons,ledger=self.ledger if enabled("p0") else None)
+            concepts = {c["class"] for c in model["classes"]}
+            require(all(set(c.get("subClassOf",()))<=concepts for c in model["classes"]),
+                    "missing parent class")
         normalized = normalize(model)
         if native_snapshot is not None and self.schema is None:
             _, tables = native_tables(native_snapshot)
@@ -318,6 +411,8 @@ class BurrCompiler(TargetCompiler):
         for item in normalized["data_properties"]:
             if "datatype" in item:
                 coverage[f"{item['mapping_id']}:object.datatype"] = Loss.EXACT
+        if self.semantic and enabled("mc"):
+            self.guarded = _populations(normalized)
         return Projection(normalized, coverage, tuple(coverage), reasons=reasons)
 
     def serialize(self, projection, staging_dir):
@@ -329,8 +424,12 @@ class BurrCompiler(TargetCompiler):
     def validate(self, staging_dir):
         model = self._validated = self.readback(staging_dir)
         require(model == normalize(model), "non-normalized mapping")
+        if self.guarded is not None:
+            require(self.guarded==_populations(model),"guarded class population changed")
         result = self.adapter(model, staging_dir)
         self.missing_datatypes = result.pop("missing_datatype_ids", ())
+        if self.ledger:
+            result = dict(result,expected_views=self.ledger)
         return result
 
     def compare(self, projection, readback):

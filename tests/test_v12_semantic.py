@@ -136,3 +136,66 @@ def test_boolean_declaration_and_date_dimension_are_never_added_as_money(tmp_pat
     compiler = compile_ob(result,OfficialOB(reg))
     result.release(tmp_path/"run",compiler)
     assert compiler.validation["metrics"]=={"avg_totals_elapsed_seconds":18}
+
+
+def test_ordinal_band_codes_do_not_publish_average(tmp_path):
+    rows = "id,score_band,cost_class,grade,grade_label\n" + "\n".join(
+        f"{i},{i%3},{i%4},{i%2},{'Upper' if i%2 else 'Lower'}" for i in range(30))
+    doc,val = release(tmp_path,{"records":rows})
+    assert not val["metrics"] and "metrics" not in doc["semantic_model"]
+    assert aggregate("score_band")=="AVG" and aggregate("cost_class")=="SUM"
+
+
+def test_numeric_text_codes_require_measurement_evidence(tmp_path):
+    rows = "id,score,weight,amount\n" + "\n".join(
+        f"{i},{i%3:02d},{i%4}.00,{i%3:02d}" for i in range(40))
+    _,val = release(tmp_path,{"observations":rows})
+    assert not val["metrics"]
+
+
+def test_average_of_preaggregates_requires_weight_semantics(tmp_path):
+    _,val = release(tmp_path,{"intervals":"id,avg_speed,mean_mass_kg,median_cost\n1,12.3,2.1,101\n2,45.1,5.5,99"})
+    assert not val["metrics"]
+
+
+def test_low_cardinality_real_quantity_remains_valid(tmp_path):
+    rows = "row_id,quantity,mass_kg,score\n" + "\n".join(
+        f"{i},{i%2+1},{i%3+1},{i%3}" for i in range(30))
+    _,val = release(tmp_path,{"events":rows})
+    assert val["metrics"]=={"sum_events_quantity":45,"avg_events_mass_kg":2}
+
+
+def test_supported_rating_average_retains_input_grain(tmp_path):
+    from witnessgraph.compiler.ob_checks import _eob
+    doc,val = release(tmp_path,{"observations":"entry_id,rating_pct\n1,10\n2,20\n3,10\n4,20"})
+    metric, = doc["semantic_model"]["metrics"]
+    assert val["metrics"]=={"avg_observations_rating_pct":15}
+    assert _eob(metric)==dict(inferred=True,input_dataset="observations",input_grain=["entry_id"])
+
+
+def test_measure_filter_does_not_change_join_candidate_discovery(tmp_path):
+    from witnessgraph.candidates import measures
+    reg = files(tmp_path/"lake",{"meters.csv":"meter_id,name\n1,A\n2,B\n",
+        "checks.csv":"id,meter_id,score\n1,1,2\n2,2,3\n3,1,2\n4,2,3\n"})
+    result = build(reg)
+    candidates = [(j.id,j.pairs,j.kind) for j in result.pool.joins]
+    assert any(pairs == (("meter_id","meter_id"),) for _,pairs,_ in candidates)
+    rel = next(r for r in result.pool.relations if r.name=="checks")
+    measure = rel.members[0].tags["numeric_measures"]["score"]
+    assert aggregate("score")=="AVG" and measures.publication_aggregate("score",measure,{}) is None
+    assert not compile_ob(result,OfficialOB(reg)).project(result.graph).documents["semantic_model"].get("metrics")
+    assert [(j.id,j.pairs,j.kind) for j in result.pool.joins] == candidates
+
+
+def test_missing_cells_do_not_turn_distinct_observations_into_repeated_codes(tmp_path):
+    _,val = release(tmp_path,{"readings":"id,weight\n1,10\n2,20\n3,NA\n4,30"})
+    assert val["metrics"] == {"avg_readings_weight":20}
+
+
+def test_documented_measurement_and_numeric_dictionary_have_different_scales(tmp_path):
+    reg = files(tmp_path/"lake",{"items.csv":"entry_id,weight,amount\n1,1,5\n2,2,10\n3,1,5\n4,2,10\n",
+        "readme.md":"weight: measured in kg.\n\namount: 5 = Basic, 10 = Premium.\n"})
+    result = build(reg)
+    compiler = compile_ob(result,OfficialOB(reg))
+    result.release(tmp_path/"run",compiler)
+    assert compiler.validation["metrics"] == {"avg_items_weight":1.5}

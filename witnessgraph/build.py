@@ -9,11 +9,11 @@ import duckdb
 import pyarrow as pa
 
 from .candidates.bundles import discover_bundles
-from .candidates.attributes import observe_attributes
+from .candidates.attributes import ground_numeric_attributes, observe_attributes
 from .candidates.contracts import synthesize
 from .candidates.joins import discover_joins, discover_logical
 from .candidates.keys import Context, Relation, discover_keys
-from .candidates.topology import generate
+from .candidates.topology import discover_guards, generate
 from .compiler.burr import BurrCompiler
 from .compiler.dab import DABCompiler
 from .compiler.ob import OBCompiler
@@ -21,10 +21,11 @@ from .direct import DirectMapping, build_direct, declaration
 from .ir import FieldRef, View
 from .recovery import recover
 from .recovery.folding import fold_families
-from .recovery.layouts import unpivot_candidates
+from .recovery.layouts import transpose_candidate, unpivot_candidates
 from .runtime.snapshot import SnapshotStore
 from .solver.cegis import WitnessCEGIS, Status
 from .verify.indexes import ColumnarIndex
+from .v16_flags import enabled
 
 
 @dataclass(slots=True)
@@ -36,6 +37,11 @@ class BuildResult(DirectMapping):
     epochs: tuple = ()
     snapshots: tuple = ()
     llm_usage: dict | None = None
+
+    @property
+    def shadow_telemetry(self):
+        return tuple(dict(right=r.id,**entry) for r in self.pool.relations
+                     for entry in r.shadow) if self.pool else ()
 
     @property
     def epoch_telemetry(self):
@@ -63,6 +69,12 @@ def _relations(direct,con):
         first = members[0]
         name = Path(first.source.path).stem
         decl = declaration(direct.schema,first.source.path)
+        diagnostics = {}
+        if enabled("mb") and decl:
+            # An unbound table declaration cannot authorize a rule, but a
+            # check on the same heading can veto a narrower inferred domain.
+            from .candidates.domains import checked_columns
+            diagnostics["checked_columns"] = checked_columns(decl)
         # For other formats only an explicitly bound schema can establish
         # roles. A file basename alone is not a declaration.
         if decl and first.source.kind not in ("csv","tsv") and not decl.bindings:
@@ -73,7 +85,8 @@ def _relations(direct,con):
         data = first.scan() if len(members)==1 else pa.concat_tables([t.scan() for t in members],
                                                                       promote_options="permissive")
         index = ColumnarIndex(data,con=con,missing=first.tags.get("missing") if len(members)==1 else None)
-        yield Relation(f"r{i}",name,context,obj,members,fields[source.id],index,decl,unpivot_candidates(first))
+        yield Relation(f"r{i}",name,context,obj,members,fields[source.id],index,decl,unpivot_candidates(first),
+                       diagnostics=diagnostics)
         i += 1
 
 
@@ -97,9 +110,23 @@ def _full(dm,con):
             _keys(rel)
             rel.index._dict.clear()
             rel.bundles = discover_bundles(rel)
-            rel.attributes = observe_attributes(rel)
+            missing = {}
+            rel.attributes = observe_attributes(rel,missing)
+            rel.guards = discover_guards(rel,missing)
+            del missing
+            if len(rel.members)==1 and not rel.ddl:
+                rel.diagnostics["transpose"] = transpose_candidate(rel.members[0])
+        ground_numeric_attributes(relations,dm.recovered)
+        if enabled("mb"):
+            from .verify.domains import certify
+            for rel in relations:
+                certify(rel)
         times["keys_bundles"] = perf_counter()-start
         start = perf_counter()
+        if enabled("ma") and dm.schema and any(t.foreign_keys for t in dm.schema.tables.values()):
+            # Even an unbound declaration establishes the schema's FK policy.
+            for rel in relations:
+                rel.diagnostics["schema_has_fk"] = True
         joins = discover_joins(relations)
         discover_logical(relations,joins)
         pool = generate(relations,joins)
@@ -111,6 +138,11 @@ def _full(dm,con):
     start = perf_counter()
     solver = WitnessCEGIS(pool.domains,pool.factors,pool.verifier())
     solution = solver.solve()
+    from .induction.review import deterministic_review, finish_review
+    if solution.status==Status.OPTIMAL_VERIFIED and deterministic_review(pool,solution):
+        solution = WitnessCEGIS(pool.domains,pool.factors,pool.verifier()).solve()
+    if solution.status==Status.OPTIMAL_VERIFIED:
+        finish_review(pool,solution)
     times["joint"] = perf_counter()-start
     if solution.status!=Status.OPTIMAL_VERIFIED:
         raise TimeoutError(f"unverified candidate program: {solution.status}")
@@ -172,7 +204,7 @@ def release_snapshot(build_result,run_dir,compilers,**kwargs):
 
 def compile_ob(build_result,official):
     return OBCompiler(official,build_result.recovered,semantic=build_result.mode!="l0_dm",
-                      before_load=build_result.discard_data)
+                      before_load=build_result.discard_data,traces=getattr(build_result.pool,"traces",None))
 
 
 def compile_burr(build_result,adapter):

@@ -293,6 +293,7 @@ def test_dirty_join_has_exact_evidence_and_is_published_to_ob(tmp_path):
     edge, = [s for s in c.last_readback["semantic_model"]["relationships"] if s["from"]=="payments"]
     assert edge["to"]=="owners" and edge["from_columns"]==edge["to_columns"]==["owner_id"]
     assert _eob(edge)["reference_kind"]=="PARTIAL_REF" and _eob(edge)["orphans"]==1
+    assert _eob(edge)["source_nulls"]==2 and _eob(edge)["scope"]=="non_null"
     assert c.validation["matches"][edge["name"]]==999
 
 
@@ -479,6 +480,78 @@ def test_reversed_association_path_does_not_consume_endpoint_literals(tmp_path):
     assert len(doc["object_properties"])==1 and len(doc["object_properties"][0]["join"])==2
 
 
+def _bridge_registry(root,evidence):
+    payload = evidence=="payload"
+    schema = ("CREATE TABLE notes(code TEXT PRIMARY KEY); CREATE TABLE tags(label TEXT PRIMARY KEY);"
+              "CREATE TABLE marked(code TEXT REFERENCES notes(code),label TEXT REFERENCES tags(label),"
+              + ("cost INT," if payload else "") + "PRIMARY KEY(code,label));")
+    inputs = {"notes.csv":"code\nx\ny\n","tags.csv":"label\na\nb\n",
+              "marked.csv":"code,label,cost\nx,a,1\ny,b,2\nx,b,3\n" if payload else "code,label\nx,a\ny,b\nx,b\n"}
+    if evidence=="incoming":
+        schema += ("CREATE TABLE entries(seq INT PRIMARY KEY,code TEXT,label TEXT,"
+                   "FOREIGN KEY(code,label) REFERENCES marked(code,label));")
+        inputs["entries.csv"] = "seq,code,label\n1,x,a\n2,y,b\n3,x,b\n"
+    return files(root,inputs | {"schema.sql":schema})
+
+
+@pytest.mark.parametrize("evidence",["endpoints","payload","incoming"])
+def test_bridge_vote_requires_evidence_of_a_separate_occurrence(tmp_path,evidence):
+    registry = _bridge_registry(tmp_path/"lake",evidence)
+    payload = evidence=="payload"
+    offered = []
+    def reify(req):
+        options = {row[1]:row[0] for row in req["options"]}
+        if "REIFY" in options:
+            offered.append(set(options))
+            return dict(pick=options["REIFY"],cite=["e0"],alt=[])
+        return dict(abstain="NO_ANCHOR")
+    result = build(registry,mode="wg_27b_auto",llm_client=reify)
+    collapse = evidence=="endpoints"
+    choices, = offered
+    assert ("COLLAPSE" in choices)==collapse
+    for epoch in result.epochs:
+        index = ProgramIndex(epoch.graph)
+        association, = [v for v in index.views if v.kind=="association"]
+        assert index.selected(association,"association")==("COLLAPSE" if collapse else "REIFY")
+        assert "fallback" not in epoch.telemetry
+    burr = compile_burr(result,burr_reader)
+    result.release(tmp_path/"out",burr)
+    assert burr.validation["passed"]
+    doc = burr.last_readback
+    assert ("marked_map" in {c["name"] for c in doc["classes"]})==(not collapse)
+    if collapse:
+        path, = doc["object_properties"]
+        assert len(path["join"])==2
+    elif payload:
+        assert "marked.cost" in _attrs(doc)
+    else:
+        assert any(p["refersToClassMap"]=="marked_map" for p in doc["object_properties"])
+
+
+def test_bridge_review_requires_a_new_cited_distinguishing_witness(tmp_path):
+    from dataclasses import replace
+    from witnessgraph.induction.documents import Documents
+    from witnessgraph.induction.enrichment import Enrichment
+    from witnessgraph.induction.tasks import structural
+
+    r = build(_bridge_registry(tmp_path,"endpoints"))
+    objects = ProgramIndex(r.graph).objects
+    docs = Documents(r,objects)
+    task, = (t for t in structural(r.pool,r.solver,objects) if t.target.endswith(":association"))
+    patch, = (option.patch for option in task.registry.options.values() if option.patch.value=="REIFY")
+    choice = r.pool.choices[task.target]
+    rel = next(t for t in r.pool.relations if t.id==choice.owner)
+    # Simulate the review planner returning a separate declaration about the bridge itself.
+    witness = rel.context.evidence("ASSOCIATION_IDENTITY",rel.name,declared=True)
+    existing = choice.evidence[0]
+    for finding,cited,expected in [(None,witness,"COLLAPSE"),(existing,existing,"COLLAPSE"),
+                                   (witness,existing,"COLLAPSE"),(witness,witness,"REIFY")]:
+        layer = Enrichment(r.pool,docs,{},{},{},{})
+        review = replace(task,distinction=("REIFY",finding)) if finding else task
+        layer.propose(review,patch,(cited,))
+        assert layer.solve("strict").assignment[task.target]==expected
+
+
 @pytest.mark.parametrize("key",["code","email","isbn","name"])
 def test_natural_singleton_identity_remains_a_literal(tmp_path,key):
     r = model(tmp_path,sql=f"CREATE TABLE entries({key} text PRIMARY KEY,amount int);",
@@ -558,3 +631,106 @@ def test_xlsx_mixed_boolean_and_string_enum_passes_unitdb_requires(tmp_path,monk
     layers,prediction,parsed = _layers(monkeypatch,folder,lake)
     checked = layers.validate_model_constraints(prediction,parsed,lake,None)
     assert checked["invalid_syntax"]==checked["violated"]==0
+
+
+def _label_paths(root, *, include_code=True, disagree=False, role="account", level=Completeness.COMPLETE):
+    people = "account_id,display_name\n"+"\n".join(f"K{i},person{i}" for i in range(12))
+    header = ("account_id," if include_code else "") + role + "_name,event_id"
+    rows = []
+    for i in range(48):
+        ident = i%12
+        name = "unknown" if i==47 else "person"+str((ident+int(disagree and i==35))%12)
+        rows.append((f"K{ident}," if include_code else "")+f"{name},E{i}")
+    return model(root,accounts=people,events=header+"\n"+"\n".join(rows),level=level)
+
+
+def test_complete_reference_dominates_equivalent_partial_label_path(tmp_path):
+    result = _label_paths(tmp_path/"src")
+    raw = [j for j in result.pool.joins if j.source_cols==("account_name",)]
+    assert len(raw)==1 and raw[0].kind=="PARTIAL_REF" and raw[0].stats.pairs==47
+    assert [j.source_cols for j in _chosen(result)]==[("account_id",)]
+    proof, = [e for e in result.graph.objects if getattr(e,"test",None)=="EQUIVALENT_LABEL_PATH"]
+    assert proof.support==(47,47)
+    compiler,_ = _ob(result,tmp_path/"out")
+    edge, = compiler.last_readback["semantic_model"]["relationships"]
+    assert edge["from_columns"]==["account_id"] and compiler.validation["matches"][edge["name"]]==48
+
+
+def test_partial_only_reference_is_preserved(tmp_path):
+    result = _label_paths(tmp_path,include_code=False)
+    edge, = _chosen(result)
+    assert edge.kind=="PARTIAL_REF" and edge.source_cols==("account_name",)
+
+
+def test_guarded_id_cannot_dominate_a_whole_table_label_path(tmp_path):
+    people = "account_id,display_name\n"+"\n".join(f"K{i},person{i}" for i in range(12))
+    events = "account_id,account_name,event_id,kind\n"+"\n".join(
+        f"K{i%12},person{i%12},E{i},linked" if i<46 else f",unmatched,E{i},local" for i in range(48))
+    result = model(tmp_path/"lake",accounts=people,events=events)
+    assert not any(getattr(e,"test",None)=="EQUIVALENT_LABEL_PATH" for e in result.graph.objects)
+    compiler,_ = _ob(result,tmp_path/"out")
+    edges = {r["from_columns"][0]:_eob(r) for r in compiler.last_readback["semantic_model"]["relationships"]}
+    assert '"events"."kind" = \'linked\'' in edges["account_id"]["condition"]
+    assert edges["account_name"]["reference_kind"]=="PARTIAL_REF"
+    assert edges["account_name"]["orphans"]==2 and "condition" not in edges["account_name"]
+    assert list(compiler.validation["matches"].values())==[46,46]
+
+
+@pytest.mark.parametrize("role,disagree",[("account",True),("alternate",False),("alternate",True)])
+def test_distinct_roles_or_one_different_target_survive(tmp_path,role,disagree):
+    result = _label_paths(tmp_path,role=role,disagree=disagree)
+    assert {j.source_cols for j in _chosen(result)}=={("account_id",),(role+"_name",)}
+
+
+def test_measure_overlap_with_dense_surrogate_is_insufficient(tmp_path):
+    records = "record_id,observed\n"+"\n".join(f"R{i},{i%31}" for i in range(160))
+    targets = "id,caption\n"+"\n".join(f"{i},entry{i}" for i in range(1,31))
+    result = model(tmp_path,recordings=records,devices=targets)
+    assert not any(j.source_cols==("observed",) for j in result.pool.joins)
+    assert any(r.pruned.get("dense_surrogate_overlap") for r in result.pool.relations)
+
+
+def test_unaligned_but_grounded_identifier_domain_still_binds(tmp_path):
+    data = "contract_ref,entry_id\n"+"\n".join(f"{i%24},K{i}" for i in range(72))
+    targets = "id,caption\n"+"\n".join(f"{i},entry{i}" for i in range(24))
+    result = model(tmp_path,activity=data,agreements=targets)
+    j, = [j for j in _chosen(result) if j.source_cols==("contract_ref",)]
+    assert j.kind=="STRICT_FK" and not j.alignment
+
+
+def test_partition_member_description_does_not_leak_first_member_name(tmp_path):
+    lake = tmp_path/"lake"
+    lake.mkdir()
+    for n in range(2):
+        parquet.write_table(pa.table({"entry_id":[n*2,n*2+1],"amount":[4,5]}),lake/f"slice_{n}.parquet")
+    result = build(SourceRegistry(lake).scan(),mode="wg_27b_auto",llm_client=_pick)
+    assert len(result.pool.relations)==1
+    compiler,_ = _ob(result,tmp_path/"out")
+    ds = compiler.last_readback["semantic_model"]["datasets"]
+    assert len(ds)==2
+    for d in ds:
+        assert d["description"]==d["name"].replace("_"," ")
+
+
+def test_partial_sample_cannot_prove_equivalence_of_paths(tmp_path):
+    result = _label_paths(tmp_path,level=Completeness.SAMPLE)
+    assert not any(getattr(e,"test",None)=="EQUIVALENT_LABEL_PATH" for e in result.graph.objects)
+    assert {j.source_cols for j in _chosen(result)} == {("account_id",),("account_name",)}
+
+
+def test_repeated_integer_lookups_with_verified_descriptors_survive(tmp_path):
+    data = "sponsor,entry_id,caption\n"+"\n".join(f"{i%24},K{i},unit-{i%24}" for i in range(72))
+    targets = "id,caption\n"+"\n".join(f"{i},unit-{i}" for i in range(24))
+    result = model(tmp_path,activity=data,agreements=targets)
+    j, = [j for j in _chosen(result) if j.source_cols==("sponsor",)]
+    assert j.kind=="STRICT_FK" and not j.alignment
+
+
+def test_declared_reference_is_not_removed_by_dense_overlap(tmp_path):
+    data = "foreign_value,entry_id\n"+"\n".join(f"{i%24},K{i}" for i in range(72))
+    targets = "id,caption\n"+"\n".join(f"{i},unit-{i}" for i in range(24))
+    sql = ("CREATE TABLE agreements(id INTEGER PRIMARY KEY,caption TEXT);"
+           "CREATE TABLE activity(foreign_value INTEGER REFERENCES agreements(id),entry_id TEXT PRIMARY KEY);")
+    result = model(tmp_path,activity=data,agreements=targets,sql=sql)
+    j, = [j for j in _chosen(result) if j.source_cols==("foreign_value",)]
+    assert j.declared and j.kind=="STRICT_FK"

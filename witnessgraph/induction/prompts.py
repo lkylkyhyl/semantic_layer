@@ -62,9 +62,33 @@ def fits(task, messages):
     return sum(len(m["content"].encode()) + 24 for m in messages) + 48 <= CAPS[task][0]
 
 
+_AST_HINTS = (
+    ("relation as output", " Hint: root and PROJECT/GROUP_BY outputs must reference scalar expression nodes (e.g. COL/ADD/DIV/SUM/RATIO), never relational nodes (SCAN/FILTER/JOIN/GROUP_BY)."),
+    ("detached ast node", " Hint: every node 0..N-1 must be transitively reachable from root, key, grain, or guard; remove unused nodes and renumber n0..nK."),
+    ("expected relational input", " Hint: the first operand of FILTER/PROJECT/GROUP_BY/JOIN must be a relation node (SCAN/FILTER/JOIN/GROUP_BY), not COL."),
+    ("numeric input required", " Hint: arithmetic and SUM/AVG/DIV/RATIO require numeric nodes; use COUNT_ROWS on FILTER for boolean counts or CAST to NUMERIC."),
+    ("expected a collection", " Hint: MEMBER_OF takes [scalar_node, collection_col_node]; IS_EMPTY/UNNEST require a collection column."),
+    ("membership type", " Hint: MEMBER_OF requires [element_expr, collection_expr] with compatible element types."),
+    ("definition outside document subject", " Hint: include SCAN of the documented subject table and COL of the defined subject column."),
+    ("expression outside input scope", " Hint: every COL node must read from the active relation branch feeding its parent operator."),
+    ("unbound", " Hint: bind join predicates to columns from both joined relations and bind all rule operands to physical symbols."),
+)
+
+
 def repair(messages, response, error, task):
-    msg = {"role":"user", "content":f"Invalid JSON proposal at {error}. Return one corrected complete object."}
+    hint = ""
+    if task == "DocClauseToAST":
+        low = str(error).lower()
+        for key, text in _AST_HINTS:
+            if key in low:
+                hint = text
+                break
+    msg = {"role":"user", "content":f"Invalid JSON proposal at {error}.{hint} Return one corrected complete object."}
     history = [*messages, {"role":"assistant", "content":response}, msg]
     if fits(task, history):
         return history
-    return [*messages, msg]
+    fallback = [messages[0], messages[1], msg]
+    if fits(task, fallback):
+        return fallback
+    short = {"role":"user", "content":f"Invalid JSON proposal at {str(error)[:96]}. Return one corrected complete object."}
+    return [messages[0], messages[1], short]

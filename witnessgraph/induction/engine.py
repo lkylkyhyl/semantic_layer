@@ -15,6 +15,8 @@ from .enrichment import Enrichment
 from .policies import POLICY_SHA256
 from .reconcile import definition_conflicts, lower_doc
 from .replay import compare_definitions, replay
+from .review import finish_review, review_telemetry
+from .router import apply_program_decision, load_config, plan, summary
 from .schemas import bind, error_location
 from .tasks import presentation, structural
 
@@ -41,14 +43,22 @@ def _base(index):
                 llm_usage=dict.fromkeys(COUNTERS,0)|dict(endpoint_used=None),**dict.fromkeys(REJECTIONS,0))
 
 
-def _proposals(tasks,client,workers,telemetry):
+def _proposals(tasks,client,workers,telemetry,*,docs=None,actions=None):
     start = _usage(client)
     call = getattr(client,"propose",client)
+    can_validate = bool(getattr(client,"supports_validator",False))
     telemetry["tasks"] = dict(Counter(t.registry.task for t in tasks))
     def run(task):
         try:
             req = task.registry.request()
-            response = call(req)
+            kwargs = {} if actions is None else {"action": actions[task.key]}
+            if can_validate and docs is not None and getattr(task,"document",None):
+                def _check(res,_t=task):
+                    prog = lower_doc(_t.registry,res,name=_t.document.concept,logical=_t.logical)
+                    docs.reconcile(prog)
+                response = call(req,validator=_check,**kwargs)
+            else:
+                response = call(req,**kwargs)
             if response == INVALID_PROPOSAL:
                 return None,(getattr(client,"rejection",None) or "schema_invalid",INVALID_PROPOSAL)
             # Re-bind even a mock or an already validated transport against the original table.
@@ -104,6 +114,8 @@ def induce(direct,full,mode,client,workers):
     workers = max(1,min(workers,getattr(client,"workers",workers)))
     epoch0 = _base(0)
     epoch0["elapsed_s"] = sum(full.timings.values())
+    epoch0["review_trace"] = review_telemetry(full.pool)
+    epoch0["shadow"] = full.shadow_telemetry
     Gates(full.graph,full.registry).native()
     epochs = [Epoch(0,full.graph,epoch0)]
     objects = {o.id:o for o in full.graph.objects}
@@ -112,6 +124,7 @@ def induce(direct,full,mode,client,workers):
     picked, programs, observations = {},{},{}
     conflicts, sensitivities = {},{}
     fallback = False
+    cfg = load_config()
     for level in (1,2):
         start = perf_counter()
         info = _base(level)
@@ -132,10 +145,22 @@ def induce(direct,full,mode,client,workers):
                 *docs.review(programs,conflicts,observations)]
             info["policy_sha256"] = POLICY_SHA256
             info["structural_reviews"] = sum(t.distinction is not None for t in tasks)
-        info["attribute_items"] = dict(candidates=sum(len(c.facts)+bool(c.codes)+bool(c.unit_symbol) for t in tasks
+        info["attribute_items"] = dict(candidates=sum(c.candidate_count for t in tasks
             for c in (t.attributes or {}).values()),proposed=0,accepted=0,rejected=0)
         current = {}
-        for task,response in _proposals(tasks,client,workers,info):
+        model_tasks, actions = tasks, None
+        if cfg is not None:
+            decisions = plan(tasks, pool if level == 1 else full.pool, solutions, epoch=level,
+                             programs=programs, observations=observations, cfg=cfg)
+            info["m2_router"] = summary(cfg, decisions)
+            model_tasks, actions = [], {}
+            for task, dec in zip(tasks, decisions, strict=True):
+                if dec.action == "Program":
+                    current[task.key] = apply_program_decision(task, dec)
+                elif dec.action in ("D2", "27B"):
+                    model_tasks.append(task)
+                    actions[task.key] = dec.action
+        for task,response in _proposals(model_tasks,client,workers,info,docs=docs,actions=actions):
             category = "lowering_errors"
             try:
                 if task.document:
@@ -212,6 +237,9 @@ def induce(direct,full,mode,client,workers):
                 previous,pool,solutions = graph,layer.pool,solved
         else:
             info["fallback"] = "no valid model proposals"
+        if level==2:
+            finish_review(pool,solutions)
+            info["review_trace"] = review_telemetry(pool)
         _finish(info,start)
         epochs.append(Epoch(level,previous,info))
     usage = {k:sum(e.telemetry["llm_usage"][k] for e in epochs) for k in COUNTERS}

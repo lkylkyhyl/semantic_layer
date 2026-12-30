@@ -1,7 +1,11 @@
 """Static type, scope and ownership checks for a topologically ordered IR."""
-from ..ir import Atom, DecisionSlot, Expr, FieldRef, SourceRef, View
+import json
 
-RELATIONS = frozenset("SCAN PROJECT FILTER UNION_ALL UNPIVOT UNNEST JOIN GROUP_BY WINDOW".split())
+from ..config import TRANSPOSE_COLUMNS, TRANSPOSE_ROWS
+from ..ir import Atom, DecisionSlot, Evidence, Expr, FieldRef, SourceRef, View
+from ..v16_flags import enabled
+
+RELATIONS = frozenset("SCAN PROJECT FILTER UNION_ALL UNPIVOT TRANSPOSE UNNEST JOIN GROUP_BY WINDOW".split())
 COMPARISONS = frozenset("EQ NE LT LE GT GE".split())
 BOOLEANS = COMPARISONS | set("AND OR NOT IS_NULL IS_EMPTY MEMBER_OF RANGE_CONTAINS".split())
 POLICIES = {
@@ -38,10 +42,31 @@ def check(ok, message):
 
 def typecheck(index, order):
     owners = {}
+    domain_bindings = None
     for key in order:
         o = index[key]
+        if isinstance(o,Evidence) and o.test=="ROW_DOMAIN":
+            plan = json.loads(o.claim)
+            a,b = index[plan["left"]],index[plan["right"]]
+            check(isinstance(a,FieldRef) and isinstance(b,FieldRef) and a.owner==b.owner==o.root
+                  and a.id!=b.id and set(o.anchors)=={a.id,b.id} and plan["op"] in ("<","<=",">",">=")
+                  and plan["dtype"] in ("DATE","TIMESTAMP","DECIMAL(38,12)")
+                  and o.support==(plan["support"],plan["support"]), "invalid row domain")
+        if isinstance(o,Atom) and o.kind=="DOMAIN" and enabled("mb"):
+            from ..verify.domains import DomainBindings, validated_rules
+            if domain_bindings is None:
+                domain_bindings = DomainBindings(index)
+            check(o.dtype=="BOOL" and len(o.anchors)==1 and isinstance(index[o.anchors[0]],FieldRef),
+                  "expected unary field domain")
+            validated_rules(json.loads(o.value_json),index[o.anchors[0]],index,bindings=domain_bindings)
         if isinstance(o, DecisionSlot) and o.kind in POLICIES:
             check(set(o.domain) <= set(POLICIES[o.kind].split()) | {"OFF", "UNRESOLVED"}, "invalid policy domain")
+        if isinstance(o, View) and o.kind=="GUARDED_SUBTYPE":
+            if enabled("mc"):
+                from ..verify.populations import native_guard
+                query = index[o.q]
+                check(query.op=="FILTER" and query.args[1]==o.guard,"guard scope mismatch")
+                native_guard(index,o.guard,o.sources[0],query.args[0])
         if isinstance(o, View):
             owners[key] = owners.get(o.q, set()) | {key}
         if not isinstance(o, Expr):
@@ -56,6 +81,16 @@ def typecheck(index, order):
                 continue
             inputs = args[1:3] if op == "JOIN" else args[:2] if op == "UNION_ALL" else args[:1]
             check(all(a.id in owners for a in inputs), "expected relational input")
+            if op in ("TRANSPOSE","UNPIVOT"):
+                check(isinstance(args[1],Atom) and args[1].kind=="PLAN","layout requires a fixed plan")
+                if op=="TRANSPOSE":
+                    plan = json.loads(args[1].value_json)
+                    check(isinstance(plan,dict) and plan.get("kind")=="TRANSPOSE","invalid transpose plan")
+                    for field,limits,offset in (("attributes",TRANSPOSE_ROWS,0),("keys",TRANSPOSE_COLUMNS,1)):
+                        items = plan.get(field)
+                        check(isinstance(items,list) and limits[0]<=len(items)+offset<=limits[1]
+                              and all(isinstance(x,str) and x.strip() for x in items)
+                              and len(set(items))==len(items),"invalid transpose coordinates")
             owners[key] = set().union(*(owners[a.id] for a in inputs))
         elif op == "COL":
             rel, field = args

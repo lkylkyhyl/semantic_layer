@@ -1,9 +1,9 @@
 """Bounded field-item protocol. Transport batches never share a solver decision."""
 from collections import Counter
 from dataclasses import dataclass, replace
-import json
 import re
 
+from ..v16_flags import enabled
 from ..canonical import canonical_json
 from ..candidates.attributes import canonical_unit, distinct_items, genuine_label, unit_field
 from ..candidates.keys import tokens
@@ -18,6 +18,12 @@ class ColumnItems:
     unit_symbol: str | None
     origin: str
     extra: dict
+    omitted: frozenset = frozenset()
+    unresolved: tuple = ()
+
+    @property
+    def candidate_count(self):
+        return len(self.facts)-len(self.omitted)+bool(self.codes)+bool(self.unit_symbol)
 
 
 def _explicit_symbol(field):
@@ -47,15 +53,19 @@ def field_items(reg,rel,refs,observations,dictionary,units):
     for key in refs[1:]:
         f = reg.symbols[key]
         local = rel.attributes[f.name]
-        facts = local.items.copy()
-        extra = {}
+        observed,extra = {},{}
+        conflicts = set(local.conflict)
         anchors = [f.id]
-        if obs:=observations.get(f.id):
-            anchors.extend(obs.anchors)
-            facts.update(json.loads(obs.claim)["items"])
+        for items,origins in observations.get(f.id,()):
+            anchors.extend(origins)
+            conflicts.update(k for k,v in items.items() if k in observed and observed[k]!=v)
+            observed.update(items)
+        facts = observed | local.confirmed_items()
         if f.id in dictionary and "value_labels" not in local.conflict:
             mapping,doc,_ = dictionary[f.id]
             labels = _document_pairs(mapping,local.domain)
+            if enabled("mb") and (len(rel.members)!=1 or "value_labels" in conflicts):
+                labels = None
             if labels:
                 if any(k in facts.get("value_labels",{}) and facts["value_labels"][k]!=v
                        for k,v in labels.items()):
@@ -72,7 +82,12 @@ def field_items(reg,rel,refs,observations,dictionary,units):
                 extra["unit"] = doc
             else:
                 facts.pop("unit",None)
-        candidates = facts.copy()
+        # Keep the full facts for grounding and code/symbol eligibility. Only
+        # skip an identical, uncontested assertion already published at L0.
+        omitted = frozenset(k for k in ("unit","na_values","value_labels")
+                            if k in facts and k in observed and facts[k]==observed[k]
+                            and k not in conflicts and extra.get(k) is None)
+        candidates = {k:v for k,v in facts.items() if k not in omitted}
         codes = local.codes if (len(local.codes)<=16 and "value_labels" not in facts and
                                 "value_labels" not in local.conflict) else ()
         if codes:
@@ -84,14 +99,15 @@ def field_items(reg,rel,refs,observations,dictionary,units):
                 candidates["unit_symbol"] = symbol
         if not candidates:
             continue
-        declared = bool(rel.ddl and candidates.keys()<={"enum","compare"})
+        declared = bool(rel.ddl and candidates.keys()<={"enum","compare"}
+                        and not (enabled("mb") and local.enum_basis))
         anchors.extend(d.root for d in extra.values())
         ctx = rel.context.at_anchors(reg.objects,anchors)
         ev = ctx.evidence("COLUMN_ITEMS",dict(field=f.id,values=candidates),declared=declared,
                           anchors=tuple(dict.fromkeys(anchors)))
         if rel.ddl and not declared:
             for kind in ("enum","compare"):
-                if kind in facts:
+                if kind in facts and not (enabled("mb") and kind=="enum" and local.enum_basis):
                     extra[kind] = rel.context.evidence("COLUMN_CONSTRAINT",
                         dict(field=f.id,values={kind:facts[kind]}),declared=True,anchors=(f.id,))
         # Local symbols keep the request small even for very wide headers.
@@ -105,11 +121,19 @@ def field_items(reg,rel,refs,observations,dictionary,units):
             visible["enum"] = {"domain_size":len(visible["enum"])}
         text = canonical_json([key,visible])
         origin = reg.add_evidence(ev,"DDL" if declared else "DOC" if extra else "STAT",text)
-        result[key] = ColumnItems(f,facts,codes,symbol,origin,extra)
+        unresolved = ()
+        if enabled("mb") and "value_labels" in facts:
+            unresolved = tuple(sorted(set(local.domain)-facts["value_labels"].keys()
+                                      -set(facts.get("na_values",()))-{""}))
+        result[key] = ColumnItems(f,facts,codes,symbol,origin,extra,omitted,unresolved)
     return result
 
 
 def _decode(item, pairs):
+    # Letter prefixes, initials and Boolean-looking codes do not ground a label.
+    # In domain mode accepted() can only confirm independently supplied pairs.
+    if enabled("mb"):
+        return None
     if not item.codes or not isinstance(pairs,list) or not pairs:
         return None
     labels = dict(pairs)
@@ -142,6 +166,8 @@ def _decode(item, pairs):
 
 
 def accepted(item,kind,proposed):
+    if kind in item.omitted:
+        return None
     default = item.facts.get(kind)
     if proposed is None:
         return default
@@ -154,7 +180,7 @@ def accepted(item,kind,proposed):
         if default is not None:
             return default if len(proposed)==len(default) and dict(proposed)==default else None
         return _decode(item,proposed)
-    if kind=="na_values" and default and set(proposed)<=set(default):
+    if kind=="na_values" and default and proposed and set(proposed)<=set(default):
         return sorted(set(proposed))
     if kind=="enum" and default and set(proposed)==set(default):
         return default
@@ -171,7 +197,7 @@ def selections(task,response,info):
         # still get separate decisions, counterexamples, and acceptance.
         if not reg.options[response["pick"]].patch.metadata:
             return
-        rows = [(s,k,c.origin) for s,c in items.items() for k in c.facts]
+        rows = [(s,k,c.origin) for s,c in items.items() for k in c.facts if k not in c.omitted]
     else:
         rows = []
         for i,row in enumerate(response["items"]):
@@ -197,5 +223,8 @@ def selections(task,response,info):
         cited = [reg.evidence[origin]]
         if kind in item.extra:
             cited.append(item.extra[kind])
-        patch = Patch(metadata={"fields":{item.field.id:{kind:value}}},item=kind)
+        attributes = {kind:value}
+        if kind=="value_labels" and item.unresolved:
+            attributes["unresolved_codes"] = item.unresolved
+        patch = Patch(metadata={"fields":{item.field.id:attributes}},item=kind)
         yield replace(task,key=f"{task.key}:{s}:{kind}"),patch,tuple(cited)

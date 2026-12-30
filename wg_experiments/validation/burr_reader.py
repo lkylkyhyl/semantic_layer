@@ -100,18 +100,14 @@ def _expect(actual, expected, what):
 def _read(model,metadata):
     from evaluator.mapping_parser.mapping import JsonMapping
     from rdflib import URIRef, Namespace, RDF
-    def folded(predicate):
-        return re.sub(r"'(?:[^']|'')*'",lambda m:m[0].lower(),predicate)
-
     source = JsonMapping(model, "sample", metadata)
-    # The parser lowercases string literals. Check that transformation and keep the
-    # original SQL spelling for guarded subtypes and constants. Ordinary mappings
-    # still require an exact, unassisted parser roundtrip.
+    # The parser folds both identifiers and literals. Verify that exact
+    # transformation before preserving the original guard in the RDF.
     guards = {c["name"] for c in model["classes"] if c.get("subClassOf")}
-    guards.update(p["mapping_id"] for p in model["object_properties"] if "constantValue" in p)
+    guards.update(p["mapping_id"] for p in model["object_properties"] if "constantValue" in p or p.get("join"))
     for obj in (*source.classes,*source.relations):
-        if obj.mapping_id in guards and obj.condition and any(folded(c)!=c for c in obj.condition):
-            _expect(list(map(str,obj.sql_condition)),list(map(folded,obj.condition)),"parsed condition")
+        if obj.mapping_id in guards and obj.condition and any(c.lower()!=c for c in obj.condition):
+            _expect(list(map(str,obj.sql_condition)),list(map(str.lower,obj.condition)),"parsed condition")
             obj.sql_condition = obj.condition
     mapping = source.to_D2RQ_Mapping()
     graph = mapping.graph

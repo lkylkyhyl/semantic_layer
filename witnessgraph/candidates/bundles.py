@@ -1,12 +1,15 @@
 """Wide-table alternatives. Never throw away the direct physical occurrence view."""
 from collections import defaultdict
 from dataclasses import dataclass
+from itertools import combinations
 
 import numpy as np
 import pyarrow as pa
 
 from ..canonical import digest
+from ..v16_flags import enabled
 from ..config import APPROX_FD_ERROR, BUNDLE_CANDIDATES, NON_NULL_ROWS, REPEATED_GROUPS, REPEAT_SUPPORT
+from ..ir import EvidenceState
 from ..solver.factors import coding_gain, structure_bits
 from ..verify.indexes import ColumnarIndex
 from ..verify.structural import NON_NULL_SUPPORT, fd
@@ -22,9 +25,12 @@ class Bundle:
     support: tuple
     layout: object = None
     evidence: tuple = ()
+    projections: tuple = ()
 
     @property
     def id(self):
+        if self.projections:
+            return "b"+digest(tuple((p.key,p.attributes) for p in self.projections))[:16]
         return "b"+digest((self.mode,self.key,self.attributes,self.layout.program if self.layout else None))[:16]
 
     def supported(self,references):
@@ -33,6 +39,45 @@ class Bundle:
         dependent = set(self.attributes)-set(self.key)
         return bool(dependent or frozenset(self.key) in references or
                     any(e.state=="DECLARED" and e.test in ("DDL_ENTITY","DOC_ENTITY") for e in self.evidence))
+
+
+def _joint(parts):
+    return Bundle("ENTITY_PROJECTIONS",tuple(k for b in parts for k in b.key),
+                  tuple(a for b in parts for a in b.attributes),sum(b.gain for b in parts),
+                  parts[0].support,evidence=tuple(e for b in parts for e in b.evidence),projections=tuple(parts))
+
+
+def joint_projections(bundles,rows):
+    """Enumerate equal-coverage alternatives only in the bounded projection domain."""
+    if any(b.layout or "SAME_ROW" in b.support for b in bundles):
+        return bundles
+    parts = [b for b in bundles if b.mode=="ENTITY_PROJECTION" and b.gain>0
+             and "IDENTIFIER_STRUCTURE" in b.support and b.evidence
+             and all(e.state==EvidenceState.VERIFIED_INSTANCE and e.support==(rows,rows) for e in b.evidence)]
+    if len(parts)<2:
+        return bundles
+
+    def disjoint(group):
+        seen = set()
+        for b in group:
+            if not seen.isdisjoint(b.key) or not seen.isdisjoint(b.attributes):
+                return False
+            seen.update(b.key)
+            seen.update(b.attributes)
+        return True
+
+    if disjoint(parts):
+        joint = _joint(parts)
+        return tuple(joint if b is parts[0] else b for b in bundles if b not in parts[1:])
+    if enabled("ma") and len(parts)==len(bundles)<=BUNDLE_CANDIDATES:
+        # Do not break ties by enumeration order or truncate a competing set.
+        for size in range(len(parts)-1,1,-1):
+            alternatives = [group for group in combinations(parts,size) if disjoint(group)]
+            if alternatives:
+                if len(alternatives)<=BUNDLE_CANDIDATES:
+                    return tuple(_joint(group) for group in alternatives)
+                break
+    return bundles
 
 
 def _roles(names):
@@ -65,7 +110,7 @@ def _eligible(rel):
                 or p["ndv"]>p["n"]*(1-REPEAT_SUPPORT/2)):
             continue
         marked = identifier(x)
-        if not marked and (p["integer"] or not pa.types.is_string(index.data[x].type)):
+        if not marked and (p["integer"] or not (pa.types.is_string(index.data[x].type) or pa.types.is_large_string(index.data[x].type))):
             continue
         if not marked and (p["ndv"]<3 or len(fields)<4):
             continue

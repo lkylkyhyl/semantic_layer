@@ -13,7 +13,7 @@ RUNNERS = ROOT/"wg_experiments/runners"
 VALIDATION = ROOT/"wg_experiments/validation"
 DAB = CONTEXT.parents[2]
 _VIEWS = {"runtime/catalog.py","runtime/parameters.py","runtime/readable.py"}
-_BUILD_FUNCTIONS = {"_worker","_environment","_sources","_verify","_workspace","fingerprint"}
+_BUILD_FUNCTIONS = {"_worker","_build_signature","_environment","_sources","_verify","_workspace","fingerprint"}
 
 
 def _digest(value):
@@ -57,15 +57,28 @@ def layered_digests(code,dependencies,config):
             for layer in ("build","solver","scorer")}
 
 
-def versions(target,view=None):
+def mcp_sources(target):
+    core = ROOT/"witnessgraph"
+    paths = [*sorted((core/"mcp").glob("*.py")), core/"runtime/joins.py", RUNNERS/"mcp_tools.py"]
+    paths.extend(core/p for p in _VIEWS)
+    if target == "dab":
+        paths.append(RUNNERS/"mcp_dab.py")
+    if target == "ob_t2":
+        paths.append(RUNNERS/"mcp_ontology.py")
+    return _files(paths)
+
+
+def versions(target,view=None,*,mcp=False):
     from witnessgraph.canonical import canonical_json
     from witnessgraph.config import EXECUTOR_CONFIG
     from witnessgraph.induction.client import MODEL
     from witnessgraph.induction.policies import POLICY_SHA256,POLICY_VERSION
+    from witnessgraph.v16_flags import modules
     phase = RUNNERS/"phase3.py"
     runner = RUNNERS/f"eval_27b_{target}.py"
     core = ROOT/"witnessgraph"
-    native = [p for p in core.rglob("*.py") if p.relative_to(core).as_posix() not in _VIEWS]
+    native = [p for p in core.rglob("*.py") if not p.is_relative_to(core/"mcp")
+              and p.relative_to(core).as_posix() not in _VIEWS | {"runtime/joins.py"}]
     native.extend([VALIDATION/"isolated.py",VALIDATION/"official.py"])
     if target=="burr":
         native.append(VALIDATION/"burr_reader.py")
@@ -78,6 +91,8 @@ def versions(target,view=None):
         scoring = [DAB/"dabstep_eval/scorer.py",
                    DAB/"external/agentic-data-contracts/experiments/dabstep-contract-eval/vendor/dabstep_scorer.py"]
         solver = _files(solving) | _section(runner,{"_Monitor","_solve","_open_tasks"})
+        if mcp:
+            solver.update(mcp_sources(target))
     elif target=="ob":
         solver = _section(runner,{"_export"})
         scoring = [BASE/"bin/score_ob.py",BASE/"baselines_eval/ob_harness.py",
@@ -98,11 +113,14 @@ def versions(target,view=None):
     code = dict(build=build,solver=solver,scorer=_files([*scoring,runner,RUNNERS/"common.py"]),
                 launchers=_files([phase,Path(__file__),runner]))
     config = dict(build=dict(target=target,model=MODEL,policy=POLICY_VERSION,policy_sha256=POLICY_SHA256,
-                             executor=json.loads(canonical_json(EXECUTOR_CONFIG))),
+                             executor=json.loads(canonical_json(EXECUTOR_CONFIG)),v16_modules=sorted(modules())),
                   solver=dict(target=target),scorer=dict(target=target))
     if target=="dab":
         from .eval_27b_dab import SOLVER_CONFIG
         config["solver"].update(view=view,model=MODEL,**SOLVER_CONFIG)
+        if mcp:
+            config["solver"]["transport"] = "mcp-stdio"
+            dependencies["solver"]["pydantic"] = version("pydantic")
     return dict(**layered_digests(code,dependencies,config),code=code,dependencies=dependencies,config=config)
 
 

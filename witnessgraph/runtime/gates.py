@@ -2,8 +2,10 @@
 from collections import defaultdict
 from dataclasses import dataclass
 from graphlib import TopologicalSorter
+import json
 
 from ..config import MAX_AST_NODES
+from ..v16_flags import enabled
 from ..evidence.scopes import deduplicate, validate_evidence, validate_slot
 from ..ir import Completeness, EvidenceState, ObservationScope
 from .typecheck import RELATIONS, typecheck
@@ -12,13 +14,26 @@ from ..ir import (Atom, ConflictClause, ConflictWitness, DecisionSlot, Evidence,
 
 ARITY = {op: i for i, ops in enumerate((
     "", "SCAN LIT PARAM REF NOT IS_NULL IS_EMPTY COUNT_ROWS COUNT COUNT_DISTINCT SUM MIN MAX AVG",
-    "PROJECT FILTER UNION_ALL UNPIVOT UNNEST COL EQ NE LT LE GT GE AND OR MEMBER_OF ADD SUB MUL DIV "
+    "PROJECT FILTER UNION_ALL UNPIVOT TRANSPOSE UNNEST COL EQ NE LT LE GT GE AND OR MEMBER_OF ADD SUB MUL DIV "
     "CAST ROUND RATIO ARG_MIN ARG_MAX", "GROUP_BY RANGE_CONTAINS CASE DATE_PART PERIOD_OF",
     "JOIN WINDOW")) for op in ops.split()}
 
 def require(ok, reason):
     if not ok:
         raise ValueError(reason)
+
+
+def guard_term(index, view):
+    """An atomic selection on the source occurrence, with its own typed literal."""
+    expr = index.get(view.guard)
+    if not isinstance(expr,Expr) or expr.op!="EQ":
+        return
+    col,lit = (index[k] for k in expr.args)
+    if not (isinstance(col,Expr) and col.op=="COL" and isinstance(lit,Expr) and lit.op=="LIT"):
+        return
+    field,atom = index[col.args[1]],index[lit.args[0]]
+    if field.owner==view.sources[0] and field.id in atom.anchors:
+        return field,atom
 
 
 def references(obj):
@@ -177,12 +192,44 @@ class Gates:
                         "invalid composite identity/grain")
             if view.guard:
                 require(getattr(self.index[view.guard], "dtype", "").upper() in ("BOOL", "BOOLEAN"), "guard")
+            if view.kind in ("GUARDED_SUBTYPE","GUARDED_CONSTANT"):
+                roles = dict(view.roles)
+                src = self.index.get(roles.get("src"))
+                slot = self.index.get(dict(view.slots).get("guard"))
+                term = guard_term(self.index,view)
+                if enabled("mc") and view.kind=="GUARDED_SUBTYPE":
+                    fields = {json.loads(self.index[k].claim)["field"] for k in view.evidence
+                              if self.index[k].test=="GUARD_POPULATION"}
+                    if not fields and term:
+                        fields.add(term[0].id)
+                else:
+                    fields = {term[0].id} if term else set()
+                require(fields and view.binding==view.kind and isinstance(src,View) and src.kind=="entity"
+                        and src.sources==view.sources and src.k==view.k and src.g==view.g
+                        and src.namespace==view.namespace
+                        and q.op=="FILTER" and q.args==(src.q,view.guard)
+                        and slot and slot.kind=="guard" and slot.selected==view.kind,
+                        "guarded subject or decision mismatch")
+                if view.binding==Binding.GUARDED_CONSTANT:
+                    _,atom = term
+                    require(len(roles)==2 and roles.get("dst")==atom.id,"guarded constant target mismatch")
+                else:
+                    for role,key in view.roles:
+                        if role!="src":
+                            payload = self.index[key]
+                            require(role.startswith("payload") and isinstance(payload,Expr) and payload.op=="COL"
+                                    and payload.args[0]==src.q and payload.args[1] not in fields,"invalid subtype payload")
             q = unwrap(view.q,("FILTER","PROJECT"))
             if view.binding == Binding.SAME_ROW:
                 require(len(view.sources) == 1 and q.op != "JOIN" and len(view.roles) >= 2,
                         "SAME_ROW needs two roles on one bound occurrence")
             if view.binding in (Binding.SELF_REFERENCE, Binding.DIRECT_JOIN):
                 require(q.op == "JOIN" and len(view.roles) >= 2, "unbound join endpoints")
+                left = self.index[q.args[1]]
+                if isinstance(left,Expr) and left.op=="FILTER":
+                    require(view.guard==left.args[1],"missing join guard")
+                else:
+                    require(not view.guard,"join guard missing from source")
             if view.binding == Binding.SELF_REFERENCE:
                 require(self.owners[q.args[1]] == self.owners[q.args[2]], "different self-reference sources")
                 predicate = [self.index[q.args[-1]]]
@@ -248,6 +295,26 @@ class Gates:
                         and c.scope_hash in scopes, "stale clause")
                 require(set(c.forbidden) <= set(w.support), "clause outside witness support")
                 require(not all(slots[i] == v for i, v in c.forbidden), "violated nogood")
+        if enabled("mc"):
+            from ..verify.populations import population, shared_identity
+            order = TopologicalSorter()
+            for view in self.index.values():
+                if not isinstance(view,View):
+                    continue
+                if view.kind=="GUARDED_SUBTYPE":
+                    population(self.index,view)
+                elif view.kind=="relationship" and "entity_layout" in dict(view.slots):
+                    slot = self.index[dict(view.slots)["entity_layout"]]
+                    reason = self.index.get(dict(view.slots).get("identity_explanation"))
+                    if slot.selected=="SAME_CONCEPT":
+                        require(shared_identity(self.index,view,slot,reason),"unsupported shared identity")
+                    if slot.selected=="PK_INHERITANCE":
+                        require(reason and reason.selected=="SPECIALIZATION" and
+                                any(self.index[k].test in ("DECLARED_SUBSET_ROLES","SUBSET_DESCRIPTION",
+                                                          "ROLE_SPECIALIZATION") for k in slot.evidence),
+                                "unsupported inheritance")
+                        order.add(*view.sources)
+            order.prepare()
         definitions = defaultdict(set)
         for name, definition in self.graph.declarations:
             definitions[name].add(definition)

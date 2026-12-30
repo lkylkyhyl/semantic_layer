@@ -363,3 +363,16 @@ def test_unsafe_condition_does_not_execute(ob):
     cm = dict(target="Owner",when="event.value IS NULL; SELECT 1",roles={"Owner":"event.owner"})
     with pytest.raises(ValueError,match="SQL expression"):
         OBCompiler(*ob,concepts=[owner],conditional=[cm]).project(None)
+
+
+def test_ob_grain_is_checked_independently_of_identity(ob,tmp_path):
+    compiler = OBCompiler(*ob,keys={"person":{"unique_keys":[["id"]],"grain":["region"],"grain_unique":True}})
+    target = tmp_path/"projection"
+    projection = prepare(compiler,None,target)
+    with pytest.raises(ValueError,match="key not unique"):
+        roundtrip(compiler,projection,target,"test")
+
+
+def test_ob_grain_uniqueness_is_a_boolean(ob):
+    with pytest.raises(ValueError,match="boolean"):
+        OBCompiler(*ob,keys={"person":{"grain":["id"],"grain_unique":"false"}}).project(None)

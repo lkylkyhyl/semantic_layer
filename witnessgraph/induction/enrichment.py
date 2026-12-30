@@ -10,6 +10,7 @@ from ..candidates.topology import Choice
 from ..ir import Atom, DecisionSlot, make
 from ..solver.cegis import Status, WitnessCEGIS
 from ..solver.factors import Factor, ZERO, score, tabulate
+from ..v16_flags import enabled
 from ..verify.dispatch import Check, Verification
 from .lowering import control
 from .policies import Policy, apply_policies, decision, wildcard
@@ -18,7 +19,12 @@ from .replay import replay
 
 class Enrichment:
     def __init__(self, base, docs, programs, observations, conflicts, sensitivities):
-        self.pool = replace(base,domains=dict(base.domains),choices=dict(base.choices),
+        traces = {k:replace(t,excluded=dict(t.excluded),comparisons=list(t.comparisons),
+                            attempted=list(t.attempted),passed=list(t.passed),
+                            new_evidence=list(t.new_evidence),stages=list(t.stages))
+                  for k,t in base.traces.items()}
+        choices = {k:replace(c,values=dict(c.values)) for k,c in base.choices.items()}
+        self.pool = replace(base,domains=dict(base.domains),choices=choices,traces=traces,
                             factors=list(base.factors),checks=list(base.checks),contested=dict(base.contested))
         self.docs, self.programs, self.observations = docs, programs, dict(observations)
         self._observed_choices = {}
@@ -72,6 +78,11 @@ class Enrichment:
             active = "program:"+origin
             self._add(active,"program",("ON","OFF"),(program.origin,))
             self._prefer(active,"ON")
+            if enabled("me") and origin not in self.declarations:
+                from ..candidates.metrics import certified_program
+                if certified_program(program,observations[origin],self.by_source,docs.objects):
+                    self.policies[active] = Policy("program",(program.origin,))
+                    self.pool.factors.append(Factor((active,),{("ON",):score(s=1),("OFF",):ZERO},origin))
             self._program_check(active,program,observations[origin],slots)
 
     def _program_check(self,active,program,observation,slots):
@@ -141,15 +152,39 @@ class Enrichment:
         self.pool.checks.append(Check(key,(key,),(self.scope,plan),fn))
 
     def propose(self,task,patch,evidence):
+        prefer = True
         if patch.slot:
             if patch.value not in self.pool.domains[patch.slot]:
                 raise ValueError("proposal outside original finite domain")
+            choice = self.pool.choices[patch.slot]
+            if (enabled("mc") and choice.kind=="entity_layout" and patch.slot+":explanation" in self.pool.domains
+                    and patch.value!="LOCAL"):
+                # Do not turn an unconstrained model preference into shared identity.
+                if not any(e.test=="ROLE_SPECIALIZATION" for e in choice.evidence) and (
+                        patch.value!="PK_INHERITANCE" or not any(e.test=="DECLARED_SUBSET_ROLES" for e in choice.evidence)):
+                    if not (task.distinction and task.distinction[1].test=="SUBSET_DESCRIPTION"
+                            and task.distinction[1] in evidence):
+                        return
+            # _bridge offers COLLAPSE only for an unreferenced, key-covered
+            # pair of endpoints with no payload. Neither a vote nor the bonus
+            # for its label distinguishes a separate association occurrence.
+            if (choice.kind=="association" and "COLLAPSE" in choice.values
+                    and patch.value=="REIFY" and not choice.declared):
+                prefer = False
             if task.distinction and patch.value==task.distinction[0]:
                 # Only an independent, candidate-specific test performed by
                 # the review planner earns a new evidence coordinate.
                 witness = task.distinction[1]
-                choice = self.pool.choices[patch.slot]
-                if witness in evidence and witness not in choice.evidence:
+                trace = self.pool.traces.get(patch.slot)
+                if (witness in evidence and witness not in choice.evidence
+                        and not (trace and witness.id in trace.new_evidence)):
+                    prefer = True
+                    if trace:
+                        test = "T4" if witness.scope=="DOCUMENT" else witness.test
+                        trace.attempt(test)
+                        trace.passed.append(test)
+                        trace.new_evidence.append(witness.id)
+                        trace.stages.append("Discriminated")
                     values = dict(choice.values)
                     if choice.kind=="join_key":
                         j = values[patch.value]
@@ -165,14 +200,16 @@ class Enrichment:
             if patch.slot in self.pool.contested and patch.value!="OFF":
                 self._prefer(patch.slot,patch.value,Fraction(1,2))
                 return
-            self._prefer(patch.slot,patch.value,2)
+            if prefer:
+                self._prefer(patch.slot,patch.value,2)
         if patch.metadata is None:
             return
         key = "annotation:"+task.key
         text = canonical_json(patch.metadata)
         self._add(key,"annotation",("OFF",text),evidence)
         self.annotations[task.target].append(key)
-        self._prefer(key,text)
+        if prefer:
+            self._prefer(key,text)
         if patch.slot:
             self.pool.factors.append(tabulate(self.pool.domains,(key,patch.slot),
                        lambda label,v: ZERO if label=="OFF" or v==patch.value else None))
@@ -187,6 +224,14 @@ class Enrichment:
                     f = self.docs.objects[fid]
                     if f.owner!=rel.context.root:
                         return "local field",f.name
+                    if enabled("mb") and "value_labels" in meta:
+                        facts = rel.attributes[f.name]
+                        known = facts.items.get("value_labels",{})
+                        documented = self.docs.dictionary.get(fid,({},))[0]
+                        if ("value_labels" in facts.conflict or fid in self.docs.dictionary_conflicts
+                                or any(k not in facts.domain or v not in (known.get(k),documented.get(k))
+                                       for k,v in meta["value_labels"].items())):
+                            return "unverified decoder",f.name
                     if "enum" in meta or "compare" in meta:
                         from .documents import check_constraint
                         if not check_constraint(rel,f,meta):

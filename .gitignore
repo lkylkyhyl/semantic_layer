@@ -32,3 +32,5 @@ data/
 runs/
 papers/
 wg_experiments/results/
+
+wg_experiments/autonomous*/

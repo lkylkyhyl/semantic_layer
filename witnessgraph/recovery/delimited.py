@@ -11,6 +11,7 @@ import pyarrow as pa
 import pyarrow.compute as pc
 import pyarrow.csv as csv
 
+from ..canonical import digest
 from ..config import ENCODINGS
 from .detect import clean, compose_header, probe
 from .tables import Accounting, Recovery, Table
@@ -100,6 +101,65 @@ def _stream(p):
     return stream
 
 
+def certified_eof_prefix(r, t=None):
+    """Only a positioned, isolated final logical record may be excluded."""
+    c = r.counts
+    if (r.status!="OK" or len(r.tables)!=1 or c.rejected!=1 or c.conversion_errors or c.footers
+            or c.physical!=c.accepted+c.metadata+1 or "block_limit_at" in r.metadata):
+        return False
+    table = r.tables[0]
+    if (t is not None and t is not table or not table.reader or not table.rows or table.rows!=c.accepted
+            or table.block.stop is not None or table.tags.get("blank_boundary")):
+        return False
+    proof = r.metadata.get("eof",{})
+    last = table.row_ids[-1].as_py() if table.row_ids is not None else table.block.body+table.rows-1
+    return (proof.get("physical_eof") is True and proof.get("last_accepted_position")==last
+            and isinstance(proof.get("rejected_suffix_start"),int) and proof["rejected_suffix_start"]>0
+            and proof.get("first_rejected_position")==c.physical-1>last
+            and proof.get("reader_spec_hash")==digest(table.reader)
+            and proof.get("accepted_scope_hash")==digest((r.source.sha256,table.block,last,table.rows)))
+
+
+def _certify(p, result, stats, position, byte_start=None):
+    # Positions are zero-based LOGICAL records. Registry counts exclude embedded
+    # LF. Independently require the exact rejected bytes at a record boundary.
+    c = result.counts
+    if (not stats or position is None or c.rejected!=1 or len(result.tables)!=1
+            or stats[0]!=c.physical or not c.accepted):
+        return result
+    t = result.tables[0]
+    text, = result.metadata["rejected"]
+    encoding = "utf8" if t.reader.encoding=="utf-8-sig" else t.reader.encoding
+    raw = text.removeprefix("\n").encode(encoding)
+    if not raw:
+        return result
+    with open(p.path,"rb") as f:
+        size = f.seek(0,2)
+        f.seek(max(0,size-len(raw)-4))
+        tail = f.read()
+    end = next((e for e in (b"\r\n",b"\n",b"") if tail.endswith(b"\n"+raw+e)),None)
+    if end is None:
+        return result
+    if position!=c.physical-1:
+        # A parallel reject can include the preceding LF in csv_line and
+        # report the next line number. Check the absolute byte locator as
+        # well as the independent logical record count in that case.
+        if (byte_start is None or not text.startswith("\n") or position!=c.physical
+                or byte_start-1!=size-len(text.encode(encoding))-len(end)):
+            return result
+        position = c.physical-1
+    last = t.row_ids[-1].as_py() if t.row_ids is not None else t.block.body+t.rows-1
+    result.metadata["eof"] = dict(physical_eof=True,first_rejected_position=position,
+        last_accepted_position=last,rejected_suffix_start=size-len(raw)-len(end),
+        reader_spec_hash=digest(t.reader),accepted_scope_hash=digest((result.source.sha256,t.block,last,t.rows)))
+    if certified_eof_prefix(result):
+        t.tags.update(bounded=True,eof_truncated=True)
+        result.metadata.update(reason="PARTIAL_EOF",eof_truncated=True)
+    else:
+        del result.metadata["eof"]
+    return result
+
+
 def _read_arrow(p, ref, stats):
     reader = p.reader
     counts, metadata = _account(p)
@@ -122,7 +182,7 @@ def _read_arrow(p, ref, stats):
     start = p.blocks[0].body
     widths = {b.width for b in p.blocks}
     encoding = "utf8" if reader.encoding in ("utf-8-sig","utf-16","utf-32") else reader.encoding
-    physical = None
+    physical = position = None
     for width in sorted(widths):
         names = [f"c{j}" for j in range(width)]
         if len(p.blocks) > 1 or (p.blocks[0].stop is not None and p.blocks[0].stop < len(p.rows)):
@@ -145,6 +205,8 @@ def _read_arrow(p, ref, stats):
             if malformed:
                 n = data.num_rows
                 data, skipped, padded = _restore_suffixes(data,malformed,rejected,reader.delimiter)
+                if len(skipped)==1 and skipped[0] is not None:
+                    position = b.body+skipped[0]-1
                 malformed.clear()
                 if padded:
                     tags["ragged"] = True
@@ -178,7 +240,7 @@ def _read_arrow(p, ref, stats):
         counts.rejected += stats[0] - counts.physical
         counts.physical = stats[0]
     counts.check()
-    return result
+    return _certify(p,result,stats,position)
 
 
 def _csv(stream, names, encoding, delimiter, invalid):
@@ -255,7 +317,7 @@ def _strict(p, ref, stats, con=None, embedded=0, blanks=None):
              rejects_table='{errors_name}',rejects_scan='{scan_name}')"""
     try:
         table = con.sql(sql,params=[p.path,reader.delimiter,block.body,columns,names]).to_arrow_table()
-        errors = con.sql(f"""SELECT line, first(csv_line) AS raw,
+        errors = con.sql(f"""SELECT line, first(csv_line) AS raw, min(line_byte_position) AS byte_start,
                           bool_or(error_type::VARCHAR LIKE '%ENCOD%') encoding_error,
                           bool_or(error_type::VARCHAR LIKE '%MISSING COLUMN%') missing_columns
                           FROM {errors_name}
@@ -268,7 +330,15 @@ def _strict(p, ref, stats, con=None, embedded=0, blanks=None):
     observed = table.num_rows + counts.metadata + counts.rejected
     # A physically empty line can be elided by the CSV scanner. Quote parity alone
     # is never evidence against a successful scan (unquoted literal quotes are legal).
-    gap = max(0,stats[0]-observed) if stats and not stats[1]%2 else 0
+    # An unclosed last field absorbs the terminal LF into the reject.
+    # The registry counts LF outside quotes, so this one record is missing
+    # from its count. Require the parser's single positioned reject and
+    # independently check the terminal bytes in _certify.
+    if stats and stats[1]%2 and errors.num_rows==1:
+        raw = errors["raw"][0].as_py()
+        if raw and raw.endswith("\n") and raw.count('"')%2:
+            stats = (stats[0]+1,stats[1])
+    gap = max(0,stats[0]-observed) if stats else 0
     skipped = _blank_ids(blanks,block.body,gap,counts)
     missing_cols = bool(errors.num_rows and pc.any(errors["missing_columns"]).as_py())
     if (errors.num_rows and (embedded or (block.width>2 and missing_cols)) and not p.quoting_error) or (gap and skipped is None):
@@ -286,7 +356,9 @@ def _strict(p, ref, stats, con=None, embedded=0, blanks=None):
     table, ids = _filter(table,counts,block.body,ids)
     t = Table(ref,headers,block,table.num_rows,table.rename_columns([h.name for h in headers]),
               reader,types=p.types,row_ids=ids,tags=_layout(p,block))
-    return Recovery(ref,[t],counts.check(),metadata=meta,alternatives=p.alternatives)
+    result = Recovery(ref,[t],counts.check(),metadata=meta,alternatives=p.alternatives)
+    return _certify(p,result,stats,int(bad[0]) if errors.num_rows==1 else None,
+                    errors["byte_start"][0].as_py() if errors.num_rows==1 else None)
 
 
 def _late_footer(result):
@@ -332,9 +404,18 @@ def read_delimited(registry, ref, p=None, con=None):
         if p.reader and p.reader.encoding == ENCODINGS[0] and len(p.blocks)==1:
             block = p.reader.block
             if block.stop is None or block.stop == len(p.rows) or p.quoting_error:
-                return _late_footer(_strict(p,ref,stats,con=con,embedded=registry.csv_embedded.get(ref.path,0),
-                                           blanks=registry.csv_blanks.get(ref.path)))
-        return _late_footer(_read_arrow(p,ref,stats))
+                result = _strict(p,ref,stats,con=con,embedded=registry.csv_embedded.get(ref.path,0),
+                                 blanks=registry.csv_blanks.get(ref.path))
+            else:
+                result = _read_arrow(p,ref,stats)
+        else:
+            result = _read_arrow(p,ref,stats)
+        blanks = registry.csv_blanks.get(ref.path)
+        if blanks is not None and certified_eof_prefix(result):
+            t, = result.tables
+            last = result.metadata["eof"]["last_accepted_position"]
+            t.tags["skipped_empty_lines"] = int(np.count_nonzero((blanks>=t.block.body)&(blanks<=last)))
+        return _late_footer(result)
     except (pa.ArrowInvalid, UnicodeDecodeError, duckdb.InvalidInputException) as exc:
         enc = p.reader.encoding
         remaining = ENCODINGS[ENCODINGS.index(enc)+1:]
